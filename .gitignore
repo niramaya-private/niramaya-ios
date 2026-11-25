@@ -5,3 +5,5 @@ DerivedData/
 xcuserdata/
 *.xcodeproj
 .env
+build-device/
+build-*/
