@@ -38,7 +38,7 @@ final class QRVM {
     struct QRBody: Encodable { let scopes: [String]; let duration_minutes: Int }
 
     static func render(_ s: String) -> UIImage? {
-        let f = CIFilter.qrCodeGenerator(); f.message = Data(s.utf8); f.correctionLevel = "M"
+        let f = CIFilter.qrCodeGenerator(); f.message = Data(s.utf8); f.correctionLevel = "L"  // fewer squares per side, easier for a small camera
         guard let out = f.outputImage?.transformed(by: CGAffineTransform(scaleX: 10, y: 10)), let cg = CIContext().createCGImage(out, from: out.extent) else { return nil }
         return UIImage(cgImage: cg)
     }
