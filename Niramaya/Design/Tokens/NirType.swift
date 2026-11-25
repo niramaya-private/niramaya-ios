@@ -61,14 +61,10 @@ public struct NirTextStyle: Sendable, Hashable {
     }
 }
 
-/// Nir · the 12 rung type scale, from `web/app/tokens.css`.
+/// Niramaya · the type scale.
 ///
 /// Three faces, no overlap. `display` is never used below 22pt. `mono` is used
-/// for EVERY rupee figure without exception, so amounts align in a column and
-/// the eye can scan a ledger down its right edge.
-///
-/// The two load-bearing rungs are `figure1` (the Guilt-Free number, the
-/// emotional centre of the product, one per screen and never two) and `body`.
+/// for every figure (doses, times, lab values), so numbers align in a column.
 public enum NirType {
     /// 12 · Geist medium · row sub-labels (was mono caps; see the page template)
     public static let micro = NirTextStyle(
@@ -87,10 +83,6 @@ public enum NirType {
     /// 13.5 · ui · notice body, helper copy
     public static let caption = NirTextStyle(
         face: .ui, size: 13.5, lineHeight: 1.45, relativeTo: .footnote
-    )
-    /// 14.5 · ui · row names, nav labels
-    public static let bodyS = NirTextStyle(
-        face: .ui, size: 14.5, lineHeight: 1.45, relativeTo: .subheadline
     )
     /// 15 · ui · the default paragraph
     public static let body = NirTextStyle(
@@ -123,37 +115,10 @@ public enum NirType {
         face: .mono, size: 11, trackingEm: 0.13, lineHeight: 1.2,
         relativeTo: .caption2, isUppercase: true
     )
-    /// 16 · Geist Mono · a rupee figure in a list row (`.money`).
+    /// 16 · Geist Mono · a figure in a list row (`.money`).
     public static let money = NirTextStyle(
         face: .mono, size: 16, trackingEm: -0.02, lineHeight: 1.2, relativeTo: .body
     )
-    /// 20 · Geist Mono · a figure in a tile or a stat strip (`.money text-h4`).
-    public static let moneyL = NirTextStyle(
-        face: .mono, size: 20, trackingEm: -0.02, lineHeight: 1.15, relativeTo: .title3
-    )
-    /// 26 · Geist Mono · the lead figure of a panel (`.money text-h3`).
-    public static let moneyXL = NirTextStyle(
-        face: .mono, size: 26, trackingEm: -0.02, lineHeight: 1.1, relativeTo: .title2
-    )
-    /// 112 · Bricolage 800 · THE poster figure (`DisplayFigure`). One per
-    /// screen. Fixed size: `PosterFigure` fits it to its width.
-    public static let poster = NirTextStyle(
-        face: .display, size: 112, trackingEm: -0.04, lineHeight: 1.02,
-        relativeTo: .largeTitle, scales: false
-    )
-    /// 52 · mono · Net Worth. The number you admire. Half the weight of
-    /// attention of `figure1`, deliberately.
-    public static let figure2 = NirTextStyle(
-        face: .mono, size: 52, trackingEm: -0.02, lineHeight: 1.05,
-        relativeTo: .largeTitle, scales: false
-    )
-    /// 108 · mono · Guilt-Free Money. The number that changes behaviour.
-    /// ONE per screen, never two.
-    public static let figure1 = NirTextStyle(
-        face: .mono, size: 108, trackingEm: -0.02, lineHeight: 1.05,
-        relativeTo: .largeTitle, scales: false
-    )
-
     /// A strong variant of any UI rung, for the one word in a sentence that has
     /// to carry (`--weight-strong`, 600). Only meaningful on a `ui` rung.
     public static func strong(_ style: NirTextStyle) -> NirTextStyle {

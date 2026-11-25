@@ -10,8 +10,6 @@ struct NirmayaMascotView: View {
     /// Diameter of the body area. The layout is `size * 1.72` square; the ring and bubble may draw
     /// past the body.
     var size: CGFloat = 176
-    /// Kept for the call sites that draw the page background themselves; the mascot has no backdrop.
-    var drawsBackdrop = false
     var input: () -> NirmayaMascotInput
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,9 +20,8 @@ struct NirmayaMascotView: View {
     private var engine: NirmayaMascotEngine { sharedEngine ?? ownEngine }
 
     /// Driven by the assistant: the `OrbSignal` is mapped onto the mascot every frame.
-    init(size: CGFloat = 176, drawsBackdrop: Bool = false, engine: NirmayaMascotEngine? = nil, signal: @escaping () -> OrbSignal) {
+    init(size: CGFloat = 176, engine: NirmayaMascotEngine? = nil, signal: @escaping () -> OrbSignal) {
         self.size = size
-        self.drawsBackdrop = drawsBackdrop
         self.input = {
             let s = signal()
             return NirmayaMascotInput.from(s.state, userLevel: s.isMuted ? 0 : s.userLevel, agentLevel: s.agentLevel,

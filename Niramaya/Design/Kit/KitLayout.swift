@@ -40,23 +40,10 @@ enum KitLayout {
     static let stackGap: CGFloat = 12
     /// Inside every container: panel, colour field, ink stage, hero card.
     static let panelPadding: CGFloat = NirSpace.panel
-    /// Between blocks inside a container.
-    static let innerGap: CGFloat = 12
     /// Inside a window or inner tile placed in a container.
     static let innerPadding: CGFloat = 12
     /// The page title's distance below the navigation bar.
     static let titleTop: CGFloat = 4
     /// From the page title block to the first section.
     static let titleGap: CGFloat = 22
-}
-
-/// The four figure rungs. A figure's size says its role; two figures with the
-/// same role on two pages are the same size.
-enum KitFigure {
-    /// The subject of a hero card or ink stage (a balance, an amount to file).
-    static let hero: CGFloat = 34
-    /// A tile, a figure strip column, a panel's lead number.
-    static let tile: CGFloat = 20
-    /// A list row.
-    static let row: CGFloat = 16
 }

@@ -5,7 +5,6 @@ import SwiftUI
 struct FirstRunView: View {
     @Environment(AppState.self) private var app
     @Environment(Session.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduce
     @AppStorage("lang") private var lang = "en"
     @AppStorage("remindersOn") private var reminders = true
     @State private var page = Int(Launch.value("-frpage") ?? "0") ?? 0

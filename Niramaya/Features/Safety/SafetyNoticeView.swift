@@ -38,7 +38,7 @@ struct SafetyNoticeView: View {
                 }
                 HStack(spacing: 12) {
                     MascotBadge(size: 36, needsYou: true)
-                    SeverityChip(severity: .info)
+                    SeverityChip(severity: .check)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L.t("safety.plan", procedure)).font(.display(28, relativeTo: .title)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)

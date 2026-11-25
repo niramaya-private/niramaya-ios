@@ -159,9 +159,10 @@ struct Segments<T: Hashable>: View {
                 let on = i == index
                 Button { if !on { Haptic.selection(); withAnimation(.smooth(duration: 0.34)) { selection = options[i].0 } } } label: {
                     Text(options[i].1)
-                        .font(.ui(15, .uiStrong, relativeTo: .body))
+                        .font(.ui(14, .uiStrong, relativeTo: .body))
                         .foregroundStyle(on ? NirColor.background : NirColor.dim2)
-                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(on ? NirColor.ink : Color.clear, in: Capsule())
                         .contentShape(Capsule())
@@ -188,7 +189,7 @@ struct Segments<T: Hashable>: View {
 }
 
 /// A coloured tile: a field of one fill, a display title, a mono figure, and a dark fill rising
-/// with `progress` (the way a budget tile fills). No progress draws no fill. A tile never sizes to its text.
+/// with `progress` (the way a gauge fills). No progress draws no fill. A tile never sizes to its text.
 struct FieldTile: View {
     let fill: Color
     let title: LocalizedStringKey

@@ -1,25 +1,19 @@
 import SwiftUI
 
-/// Nir · spacing. 2pt base, 14 rungs, from `web/app/tokens.css`.
+/// Nir · spacing. 2pt base, 14 rungs.
 ///
 /// Two rungs are structural and should be treated as fixed:
 ///   `row`   the row grid gap
 ///   `panel` the panel inner padding
 public enum NirSpace {
     public static let x2: CGFloat = 2
-    public static let x4: CGFloat = 4
-    public static let x6: CGFloat = 6
     public static let x8: CGFloat = 8
-    public static let x10: CGFloat = 10
     public static let x12: CGFloat = 12
     public static let x14: CGFloat = 14
     public static let x18: CGFloat = 18
     public static let x22: CGFloat = 22
     public static let x26: CGFloat = 26
     public static let x32: CGFloat = 32
-    public static let x44: CGFloat = 44
-    public static let x64: CGFloat = 64
-    public static let x96: CGFloat = 96
 
     /// The row grid gap. Structural.
     public static let row = x14
@@ -41,12 +35,6 @@ public enum NirSpace {
     /// The chip's diameter in a row, and the diameter of the dense variant used
     /// in legends. Fixed so the chip column never wavers as the eye scans down.
     public static let chip: CGFloat = 30
-    public static let chipDense: CGFloat = 22
-    /// The summary-panel chip, where the mark is the subject rather than a
-    /// marker in a column.
-    public static let chipHero: CGFloat = 36
-    /// The budget bar's height.
-    public static let barTrack: CGFloat = 16
 }
 
 /// Nir · stroke.
@@ -71,8 +59,6 @@ public enum NirStroke {
     /// Hero chips.
     public static let display: CGFloat = 2
 
-    /// The tether's dash pattern and its round caps.
-    public static let tetherDash: [CGFloat] = [4, 6]
 }
 
 /// Nir · radius. One radius per level of nesting, and only two levels.
@@ -101,7 +87,7 @@ public enum NirRadius {
     public static let panel: CGFloat = 22
     /// Same as `panel`. Kept for call sites from the 26pt era.
     public static let card: CGFloat = 22
-    /// Buttons, fields, chips, budget bars. A true pill, so this is only ever
+    /// Buttons, fields, chips, bars. A true pill, so this is only ever
     /// used through `Capsule()`.
     public static let pill: CGFloat = 999
 }

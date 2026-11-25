@@ -39,7 +39,7 @@ private struct StatusPill: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: icon).font(.system(size: 10, weight: .heavy))
-            text.font(.ui(13, .uiStrong, relativeTo: .footnote)).multilineTextAlignment(.leading)
+            text.font(.ui(13, .uiStrong, relativeTo: .footnote)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(ink)
         .padding(.horizontal, 10)
@@ -49,7 +49,7 @@ private struct StatusPill: View {
             if let dashed { Capsule().strokeBorder(dashed, style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
             if let ring { Capsule().strokeBorder(ring, lineWidth: 1) }
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 

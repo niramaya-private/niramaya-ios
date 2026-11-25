@@ -8,7 +8,7 @@ import AppKit
 
 /// Nir · colour
 ///
-/// Mirrors `web/app/tokens.css` one for one. Every light value below is the
+/// Mirrors the website tokens one for one. Every light value below is the
 /// web's hex exactly; the contrast ratios in the comments are the measured ones
 /// from that file and are only true on cream, so do not reuse them to justify a
 /// colour on any other ground.
@@ -33,8 +33,6 @@ public enum NirColor {
     public static let rule = Color(light: 0xE2D8D0, dark: 0x3B342E)
     /// `--ink-wash` #F1E8E2. Row hover/pressed fill. A whisper, not a surface.
     public static let wash = Color(light: 0xF1E8E2, dark: 0x2D2722)
-    /// `--hero-field` #FCE4CA. The sign-in hero panel only.
-    public static let heroField = Color(light: 0xFCE4CA, dark: 0x3A2C1C)
     /// The panel ground. A touch lighter than the canvas in light mode and a
     /// touch lifted in dark, so a panel reads as a surface held by a `rule`
     /// hairline rather than by a heavy ink stroke. Matches the website.
@@ -73,13 +71,13 @@ public enum NirColor {
     // attention, never decoration. Green on a field means "done" or
     // "confirmed", and Unknown is never filled green.
 
-    /// `--bucket-fixed` amber. Clinical attention only.
+    /// Amber. Clinical attention only.
     public static let amber = Color(light: 0xF1A007, dark: 0xD99A2B)
-    /// `--bucket-invest` green. Taken, done, confirmed.
+    /// Green. Taken, done, confirmed.
     public static let green = Color(light: 0x23B471, dark: 0x3AA874)
-    /// `--bucket-savings` blue. Records, results, reading.
+    /// Blue. Records, results, reading.
     public static let blue = Color(light: 0x5483D3, dark: 0x7096DC)
-    /// `--bucket-guiltfree` pink. The hero field.
+    /// Pink. The hero field.
     public static let pink = Color(light: 0xF9ACCE, dark: 0xE6A3C1)
 
     // system colours · never a category
@@ -97,9 +95,9 @@ public enum NirColor {
     /// error.
     public static let alert = Color(light: 0xA61B2B, dark: 0xF58A94)
 
-    // on-bucket, stage and scrim
+    // on-field, stage and scrim
 
-    /// `--on-bucket` #1A1A1A. Text and glyphs ON a bucket fill. The fills stay
+    /// `--on-field` #1A1A1A. Text and glyphs ON a field fill. The fills stay
     /// bright in both themes, so this stays near black in both.
     public static let onField = Color(hex: 0x1A1A1A)
     /// `--rail` the ink stage ground (the dark block inside a light page). In

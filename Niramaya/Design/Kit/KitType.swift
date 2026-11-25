@@ -6,13 +6,13 @@ import SwiftUI
 // MARK: - Page title
 
 /// The page's one title in Bricolage 800 with the accent dot the web puts
-/// before it ("• Budgets"), an optional meta line, and optional trailing
+/// before it ("• Medicines"), an optional meta line, and optional trailing
 /// actions. Use it at the top of a scroll view when the navigation title is
 /// hidden, or as the large title of a pushed screen.
 struct KitPageTitle<Trailing: View>: View {
     let title: Text
     var meta: String?
-    /// The page accent: a bucket colour or ink. `nil` draws no dot.
+    /// The page accent: a field colour or ink. `nil` draws no dot.
     var accent: Color?
     @ViewBuilder var trailing: Trailing
 
@@ -66,7 +66,7 @@ struct KitPageTitle<Trailing: View>: View {
 // MARK: - Section head
 
 /// The web's `SectionHead`: an h3 in Bricolage 800 with an optional caption on
-/// the right ("Where your income goes" ... "Tap a bucket to filter"). More
+/// the right ("Health today" ... "Last synced just now"). More
 /// space above a heading than below it: give the section 32pt above.
 struct KitSectionHead<Trailing: View>: View {
     let title: Text
@@ -175,70 +175,6 @@ struct KitDataCaption: View {
 
 // MARK: - Figure strip
 
-/// The web's figure strip (EarnedPerDay's `dl`, Budgets' answer card): a
-/// hairline on top, then two to four columns, each a caption over a mono
-/// figure, split by vertical hairlines. Wraps to rows at accessibility sizes.
-struct KitFigureStrip: View {
-    struct Item: Identifiable {
-        var id: String { label }
-        let label: String
-        let value: String
-        var tone: Color = NirColor.ink
-        var note: String?
-    }
-
-    let items: [Item]
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Rectangle().fill(NirColor.rule).frame(height: 1)
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(items) { cell($0) }
-                }
-                .padding(.top, 12)
-            } else {
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-                        if i > 0 {
-                            Rectangle().fill(NirColor.rule).frame(width: 1)
-                                .padding(.trailing, 12)
-                        }
-                        cell(item).frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
-            }
-        }
-    }
-
-    private func cell(_ item: Item) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(item.label)
-                .font(.ui(12.5, relativeTo: .caption))
-                .foregroundStyle(NirColor.dim2)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(item.value)
-                .font(.figure(KitFigure.tile, relativeTo: .title3))
-                .tracking(-KitFigure.tile * 0.02)
-                .foregroundStyle(item.tone)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            if let note = item.note {
-                Text(note)
-                    .font(.ui(12.5, relativeTo: .caption))
-                    .foregroundStyle(NirColor.dim2)
-                    .lineLimit(2)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
 // MARK: - Footnote
 
 /// The honest one-line caveat at the foot of a panel (`PanelFooter`).
@@ -258,17 +194,3 @@ struct KitFootnote: View {
 }
 
 // MARK: - Field label
-
-/// The label above a form control ("Email", "Import into"): Geist 600 at 13.5
-/// in ink, sentence case. Mono caps are for captions beside figures only.
-struct KitFieldLabel: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-
-    var body: some View {
-        Text(text)
-            .font(.ui(13.5, .uiStrong, relativeTo: .footnote))
-            .foregroundStyle(NirColor.ink)
-            .accessibilityAddTraits(.isHeader)
-    }
-}

@@ -133,12 +133,9 @@ struct TodayView: View {
         let parts = figureParts(due)
         return ColorField(NirColor.pink, padding: 20, waves: true) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 10) {
-                    Image(systemName: missed ? "clock.badge.questionmark" : "pills.fill").font(.system(size: 14, weight: .bold))
-                        .frame(width: 30, height: 30).overlay(Circle().strokeBorder(NirColor.onField, lineWidth: 1.5))
-                    Text(missed ? "today.missed_dose" : "today.next_dose").font(.ui(14.5, .uiMedium, relativeTo: .subheadline))
-                    Spacer(minLength: 0)
-                    Text(verbatim: Fmt.time(due)).nirType(NirType.dataCaption)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { heroLabel(missed); Spacer(minLength: 0); heroTime(due) }
+                    VStack(alignment: .leading, spacing: 8) { heroLabel(missed); heroTime(due) }
                 }
                 if missed {
                     Text("today.missed_figure").nirType(NirType.h1).padding(.top, 18)
@@ -181,6 +178,18 @@ struct TodayView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(L.t("today.hero.a11y", d.name, d.doseText, relative(due))))
+    }
+
+    private func heroLabel(_ missed: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: missed ? "clock.badge.questionmark" : "pills.fill").font(.system(size: 14, weight: .bold))
+                .frame(width: 30, height: 30).overlay(Circle().strokeBorder(NirColor.onField, lineWidth: 1.5))
+            Text(missed ? "today.missed_dose" : "today.next_dose").font(.ui(14.5, .uiMedium, relativeTo: .subheadline))
+        }
+    }
+
+    private func heroTime(_ due: Date) -> some View {
+        Text(verbatim: Fmt.time(due)).nirType(NirType.dataCaption).fixedSize()
     }
 
     /// The figure is the number in "in 25 min" or "in 2 h 5 min", with its unit beside it.

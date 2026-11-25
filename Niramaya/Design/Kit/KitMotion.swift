@@ -40,11 +40,6 @@ extension View {
         modifier(RiseIn(index: index, delay: delay, lift: lift))
     }
 
-    /// Staggered rows: the first `limit` rise in 40ms apart, the rest appear
-    /// at once (a long list must not take seconds to settle).
-    func staggered(_ index: Int, limit: Int = 8) -> some View {
-        modifier(RiseIn(index: 0, delay: Double(min(index, limit)) * 0.04, lift: 6))
-    }
 }
 
 // MARK: - Draw progress
@@ -113,23 +108,5 @@ extension ButtonStyle where Self == KitPressStyle {
 
 // MARK: - Haptics
 
-/// Haptics are for outcomes only: success, warning, error. Never on a scroll,
-/// a tab change or a plain tap.
-enum KitHaptic {
-    case success, warning, error
-
-    var feedback: SensoryFeedback {
-        switch self {
-        case .success: .success
-        case .warning: .warning
-        case .error: .error
-        }
-    }
-}
-
 extension View {
-    /// Plays `haptic` each time `trigger` changes.
-    func kitHaptic<T: Equatable>(_ haptic: KitHaptic, trigger: T) -> some View {
-        sensoryFeedback(haptic.feedback, trigger: trigger)
-    }
 }

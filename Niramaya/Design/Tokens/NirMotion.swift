@@ -37,10 +37,6 @@ public enum NirMotion {
 
     public static let press: Double = Duration.instant
     public static let hover: Double = 0.150
-    public static let tooltip: Double = Duration.quick
-    public static let dropdown: Double = 0.200
-    public static let drawer: Double = Duration.sheet
-    public static let modal: Double = 0.400
 
     // the website's authored moments (overview-motion.css)
     //
@@ -55,24 +51,16 @@ public enum NirMotion {
         public static let riseStagger: Double = 0.070
         /// `ov-sweep`: a dial ring sweeping from empty to its value.
         public static let sweep: Double = 1.200
-        /// The stagger between rings (`--d * 140ms + 150ms`).
-        public static let sweepStagger: Double = 0.140
-        public static let sweepDelay: Double = 0.150
         /// `ov-draw`: a line drawing itself (sparkline, tether).
         public static let draw: Double = 1.100
         /// `ov-fill` / `bd-liquid`: a tile or treemap cell's liquid rising.
         public static let fill: Double = 0.800
-        /// `bd-liquid` stagger per cell (`--i * 40ms`).
-        public static let fillStagger: Double = 0.040
         /// `ov-bar`: a chart bar growing from its baseline.
         public static let bar: Double = 0.700
-        /// `md-bar` stagger per day column (`--i * 16ms`).
-        public static let barStagger: Double = 0.016
         /// `ov-pop`: a disc or a marker scaling in from 0.6.
         public static let pop: Double = 0.420
         /// `ov-tick`: one bezel tick fading in (`--d * 18ms + 120ms`).
         public static let tick: Double = 0.360
-        public static let tickStagger: Double = 0.018
     }
 
     /// An authored one-shot moment on the web's ease-out curve. Under Reduce
@@ -87,12 +75,6 @@ public enum NirMotion {
 
     public static let easeOut = UnitCurve.bezier(
         startControlPoint: .init(x: 0.23, y: 1), endControlPoint: .init(x: 0.32, y: 1)
-    )
-    public static let easeInOut = UnitCurve.bezier(
-        startControlPoint: .init(x: 0.77, y: 0), endControlPoint: .init(x: 0.175, y: 1)
-    )
-    public static let easeDrawer = UnitCurve.bezier(
-        startControlPoint: .init(x: 0.32, y: 0.72), endControlPoint: .init(x: 0, y: 1)
     )
 
     /// What `duration` becomes for the current accessibility setting. `hover`
@@ -128,12 +110,3 @@ public enum NirMotion {
     public static func dialog(reduceMotion: Bool = false) -> Animation { smooth(Duration.sheet, reduceMotion: reduceMotion) }
 }
 
-/// The web's `row-in` / `reveal-in`: opacity only, ~190ms, and nothing at all
-/// under Reduce Motion. Re-animating a list a person is already reading is a
-/// flicker, not a transition, so this belongs to the skeleton-to-data swap and
-/// to a single element mounting where a person just caused it to.
-public extension AnyTransition {
-    static func nirReveal(reduceMotion: Bool) -> AnyTransition {
-        reduceMotion ? .identity : .opacity
-    }
-}
