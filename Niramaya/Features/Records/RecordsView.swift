@@ -44,6 +44,7 @@ struct RecordsView: View {
     @State private var addKind: AddKind?
     @State private var importing = false
     @State private var showRx = Launch.value("-open")?.hasPrefix("rx") == true
+    @State private var showPrivacy = Launch.value("-open") == "privacy"
 
     enum AddKind: String, Identifiable { case allergy, condition, medicine; var id: String { rawValue } }
 
@@ -53,6 +54,9 @@ struct RecordsView: View {
             NavigationLink { PrescriptionsView() } label: {
                 Card { HStack { Label("records.prescriptions", systemImage: "doc.richtext"); Spacer(); Image(systemName: "chevron.right").foregroundStyle(Color.muted) } }
             }.buttonStyle(.plain).accessibilityIdentifier("open-prescriptions")
+            NavigationLink { PrivacyView() } label: {
+                Card { HStack { Label("records.privacy", systemImage: "lock.shield"); Spacer(); Image(systemName: "chevron.right").foregroundStyle(Color.muted) } }
+            }.buttonStyle(.plain).accessibilityIdentifier("open-privacy")
             Card(title: "care.title") {
                 if vm.plan.isEmpty { Text("care.none").foregroundStyle(Color.muted) }
                 ForEach(vm.plan) { i in
@@ -124,6 +128,7 @@ struct RecordsView: View {
         .task { await vm.load() }
         .refreshable { await vm.load() }
         .navigationDestination(isPresented: $showRx) { PrescriptionsView() }
+        .navigationDestination(isPresented: $showPrivacy) { PrivacyView() }
         .sheet(item: $addKind) { k in AddRecordSheet(kind: k) { await vm.load() } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .jpeg, .png, .plainText]) { r in
             if case .success(let u) = r { Task { await vm.upload(u) } }
