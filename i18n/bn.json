@@ -195,5 +195,16 @@
  "source.vital": "রিডিং",
  "source.appointment": "অ্যাপয়েন্টমেন্ট",
  "source.profile": "প্রোফাইল",
- "source.safety": "নিরাপত্তা পরীক্ষা"
+ "source.safety": "নিরাপত্তা পরীক্ষা",
+ "care.title": "আপনার যত্ন পরিকল্পনা",
+ "care.none": "আপনার চিকিৎসকের তরফ থেকে এখনই কিছু করার নেই।",
+ "care.kind.advice": "পরামর্শ",
+ "care.kind.test": "পরীক্ষা",
+ "care.kind.follow_up": "পরবর্তী দেখা",
+ "care.status.pending": "করণীয়",
+ "care.status.received": "রিপোর্ট পেয়েছি, চিকিৎসক নিশ্চিত করার জন্য অপেক্ষা করছি।",
+ "care.status.done": "সম্পন্ন",
+ "care.due": "শেষ তারিখ: %@",
+ "care.mark_done": "সম্পন্ন চিহ্নিত করুন",
+ "care.note": "আপনি অ্যাপ-এ আপলোড করা রিপোর্টগুলি স্বয়ংক্রিয়ভাবে পরীক্ষার সঙ্গে মিলিয়ে দেখা হয়।"
 }

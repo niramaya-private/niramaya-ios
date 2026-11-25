@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 @Observable @MainActor
 final class RecordsVM {
-    var allergies: [Allergy] = []; var conditions: [Condition] = []; var meds: [Medication] = []; var labs: [Lab] = []; var docs: [Doc] = []
+    var plan: [CareItem] = []; var allergies: [Allergy] = []; var conditions: [Condition] = []; var meds: [Medication] = []; var labs: [Lab] = []; var docs: [Doc] = []
     var error: String?
 
     func load() async {
@@ -14,7 +14,9 @@ final class RecordsVM {
             async let m: [Medication] = APIClient.shared.get("/api/patients/me/medications")
             async let l: [Lab] = APIClient.shared.get("/api/patients/me/labs")
             async let d: [Doc] = APIClient.shared.get("/api/patients/me/documents")
+            async let cp: CarePlan = APIClient.shared.get("/api/patients/me/care-plan")
             (allergies, conditions, meds, labs, docs) = try await (a, c, m, l, d)
+            plan = (try? await cp.items) ?? []
         } catch { self.error = error.localizedDescription }
     }
 
@@ -26,6 +28,10 @@ final class RecordsVM {
             let _: Doc = try await APIClient.shared.multipart("/api/patients/me/documents", file: ("file", url.lastPathComponent, mime, data))
             await load()
         } catch { self.error = error.localizedDescription }
+    }
+
+    func markDone(_ i: CareItem) async {
+        do { try await APIClient.shared.fire("PATCH", "/api/care-items/\(i.id)", body: ["status": "done"]); await load() } catch { self.error = error.localizedDescription }
     }
 
     func stop(_ m: Medication) async {
@@ -47,6 +53,21 @@ struct RecordsView: View {
             NavigationLink { PrescriptionsView() } label: {
                 Card { HStack { Label("records.prescriptions", systemImage: "doc.richtext"); Spacer(); Image(systemName: "chevron.right").foregroundStyle(Color.muted) } }
             }.buttonStyle(.plain).accessibilityIdentifier("open-prescriptions")
+            Card(title: "care.title") {
+                if vm.plan.isEmpty { Text("care.none").foregroundStyle(Color.muted) }
+                ForEach(vm.plan) { i in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Badge(text: L.t("care.kind.\(i.kind)"))
+                            Badge(text: L.t("care.status.\(i.status)"), tone: i.status == "done" ? .ok : i.status == "received" ? .draft : .neutral)
+                        }
+                        if i.kind != "follow_up" { Text(i.text).font(.body.weight(.semibold)) }
+                        if let due = i.dueOn, i.status == "pending" { Text(L.t("care.due", due.formatted(date: .abbreviated, time: .omitted))).font(.caption).foregroundStyle(Color.muted) }
+                        if i.kind != "test" && i.status == "pending" { Button("care.mark_done") { Task { await vm.markDone(i) } }.font(.caption).buttonStyle(.borderless) }
+                    }.padding(.vertical, 2)
+                }
+                Text("care.note").font(.caption).foregroundStyle(Color.muted)
+            }
             Card(title: "records.medicines") {
                 if vm.meds.isEmpty { Text("common.none").foregroundStyle(Color.muted) }
                 ForEach(vm.meds) { m in

@@ -18,6 +18,8 @@ struct VitalSummary: Decodable, Identifiable { let type: String; let unit: Strin
 struct Doc: Decodable, Identifiable { let id: String; let filename: String; let status: String; let note: String? }
 struct RxItem: Decodable, Identifiable, Hashable { let id: String; let name: String; let doseText: String?; let times: [String]; let durationDays: Int?; let action: String }
 struct Rx: Decodable, Identifiable, Hashable { let id: String; let number: String?; let status: String; let language: String; let items: [RxItem]; let followUpDays: Int?; let signedAt: Date? }
+struct CareItem: Decodable, Identifiable { let id: String; let kind: String; let text: String; let status: String; let dueOn: Date? }
+struct CarePlan: Decodable { let items: [CareItem]; let open: Int }
 struct SharePath: Decodable { let path: String; let expiresAt: Date }
 struct Doctor: Decodable, Identifiable { let id: String; let name: String? }
 struct Slot: Decodable, Identifiable { let startsAt: Date; let available: Bool; var id: Date { startsAt } }

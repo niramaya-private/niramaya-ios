@@ -195,5 +195,16 @@
  "error.VALIDATION_ERROR": "Some fields are missing or invalid.",
  "error.SHARE_EXPIRED": "This link has expired.",
  "error.PRESCRIPTION_NOT_SIGNED": "Only a signed prescription can be shared.",
- "error.NOT_PATIENT": "This app is for patients."
+ "error.NOT_PATIENT": "This app is for patients.",
+ "care.title": "Your care plan",
+ "care.none": "Nothing from your doctor to do right now.",
+ "care.kind.advice": "Advice",
+ "care.kind.test": "Test",
+ "care.kind.follow_up": "Follow up",
+ "care.status.pending": "to do",
+ "care.status.received": "report received, waiting for the doctor to confirm",
+ "care.status.done": "done",
+ "care.due": "Due: %@",
+ "care.mark_done": "Mark done",
+ "care.note": "Reports you upload in the app are matched to the tests automatically."
 }

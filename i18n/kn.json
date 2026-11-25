@@ -195,5 +195,16 @@
  "source.vital": "ರೀಡಿಂಗ್",
  "source.appointment": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್",
  "source.profile": "ಪ್ರೊಫೈಲ್",
- "source.safety": "ಸುರಕ್ಷತಾ ಪರಿಶೀಲನೆ"
+ "source.safety": "ಸುರಕ್ಷತಾ ಪರಿಶೀಲನೆ",
+ "care.title": "ನಿಮ್ಮ ಆರೈಕೆ ಯೋಜನೆ",
+ "care.none": "ನಿಮ್ಮ ವೈದ್ಯರಿಂದ ಈ ಸಮಯದಲ್ಲಿ ಏನೂ ಇಲ್ಲ.",
+ "care.kind.advice": "ಸಲಹೆ",
+ "care.kind.test": "ಪರೀಕ್ಷೆ",
+ "care.kind.follow_up": "ಮುಂದಿನ ಭೇಟಿ",
+ "care.status.pending": "ಮಾಡಬೇಕಾದ",
+ "care.status.received": "ವರದಿಯನ್ನು ಸ್ವೀಕರಿಸಲಾಗಿದೆ, ವೈದ್ಯರಿಂದ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯುತ್ತಿದ್ದೇನೆ",
+ "care.status.done": "ಮುಗಿದಿದೆ",
+ "care.due": "ಗಡುವು: %@",
+ "care.mark_done": "ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ",
+ "care.note": "ನೀವು ಆಪ್‌ನಲ್ಲಿ ಅಪ್ಲೋಡ್ ಮಾಡುವ ವರದಿಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪರೀಕ್ಷೆಗಳಿಗೆ ಹೊಂದಿಸಲಾಗುತ್ತದೆ."
 }

@@ -195,5 +195,16 @@
  "source.appointment": "अपॉइंटमेंट",
  "source.profile": "प्रोफ़ाइल",
  "source.safety": "सुरक्षा जाँच",
- "app.name": "निरामय"
+ "app.name": "निरामय",
+ "care.title": "आपकी देखभाल योजना",
+ "care.none": "अभी आपके चिकित्सक से कुछ नहीं हुआ है।",
+ "care.kind.advice": "सलाह",
+ "care.kind.test": "जाँच",
+ "care.kind.follow_up": "अगली मुलाक़ात",
+ "care.status.pending": "करने योग्य",
+ "care.status.received": "रिपोर्ट प्राप्त हुआ है, चिकित्सक से पुष्टि की प्रतीक्षा है।",
+ "care.status.done": "पूरा हुआ",
+ "care.due": "नियत तिथि: %@",
+ "care.mark_done": "पूरा हुआ चिह्नित करें",
+ "care.note": "ऐप में आप जो रिपोर्ट अपलोड करते हैं, वे स्वचालित रूप से परीक्षणों से मेल खाते हैं।"
 }

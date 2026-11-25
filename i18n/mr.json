@@ -195,5 +195,16 @@
  "source.vital": "वाचन",
  "source.appointment": "अपॉइंटमेंट",
  "source.profile": "प्रोफाइल",
- "source.safety": "सुरक्षा तपासणी"
+ "source.safety": "सुरक्षा तपासणी",
+ "care.title": "तुमचा आरोग्यविषयक आराखडा",
+ "care.none": "तुमच्या डॉक्टरांकडून आत्ता काहीही नाही.",
+ "care.kind.advice": "सल्ला",
+ "care.kind.test": "तपासणी",
+ "care.kind.follow_up": "पुढील तपासणी",
+ "care.status.pending": "करण्यासारखे",
+ "care.status.received": "अहवाल प्राप्त झाला आहे, डॉक्टरांकडून पुष्टीकरणाची प्रतीक्षा आहे.",
+ "care.status.done": "पूर्ण झाले",
+ "care.due": "नियत तारीख: %@",
+ "care.mark_done": "पूर्ण म्हणून चिन्हांकित करा",
+ "care.note": "तुम्ही अ‍ॅपमध्ये अपलोड केलेले अहवाल आपोआप चाचण्यांशी जुळतात."
 }

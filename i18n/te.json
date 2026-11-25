@@ -195,5 +195,16 @@
  "source.vital": "రీడింగ్",
  "source.appointment": "అపాయింట్‌మెంట్",
  "source.profile": "ప్రొఫైల్",
- "source.safety": "భద్రతా తనిఖీ"
+ "source.safety": "భద్రతా తనిఖీ",
+ "care.title": "మీ సంరక్షణ ప్రణాళిక",
+ "care.none": "మీ వైద్యుడి నుండి ప్రస్తుతం ఏమీ లేదు.",
+ "care.kind.advice": "సలహా",
+ "care.kind.test": "పరీక్ష",
+ "care.kind.follow_up": "మళ్ళీ చూపించుకోవాలి",
+ "care.status.pending": "చేయవలసిన",
+ "care.status.received": "నివేదిక వచ్చింది, వైద్యుడు నిర్ధారించడానికి వేచి ఉన్నాము",
+ "care.status.done": "పూర్తయింది",
+ "care.due": "గడువు: %@",
+ "care.mark_done": "పూర్తయినట్లు గుర్తించండి",
+ "care.note": "మీరు యాప్‌లో అప్‌లోడ్ చేసిన నివేదికలు స్వయంచాలకంగా పరీక్షలతో సరిపోల్చబడతాయి."
 }
