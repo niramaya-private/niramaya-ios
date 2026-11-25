@@ -24,7 +24,7 @@ final class AssistantVM {
         turns.append(ChatTurn(question: text))
         let i = turns.count - 1
         do {
-            turns[i].result = try await APIClient.shared.post("/api/patients/me/ask/sync", ["question": text, "language": L.code])
+            turns[i].result = try await APIClient.shared.post("/api/patients/me/ask/sync", ["question": text, "language": "auto"])
         } catch { turns[i].error = error.localizedDescription }
     }
 
@@ -43,7 +43,7 @@ final class AssistantVM {
         turns.append(ChatTurn(question: L.t("voice.listening")))
         let i = turns.count - 1
         do {
-            let r: VoiceResult = try await APIClient.shared.multipart("/api/voice/turn", fields: ["language": L.code], file: ("audio", "q.wav", "audio/wav", wav))
+            let r: VoiceResult = try await APIClient.shared.multipart("/api/voice/turn", fields: ["language": "auto"], file: ("audio", "q.wav", "audio/wav", wav))
             turns[i] = ChatTurn(question: r.transcript, result: r.answer)
             if let b64 = r.audioWavBase64, let d = Data(base64Encoded: b64) { player = try? AVAudioPlayer(data: d); player?.play() }
         } catch { turns[i].error = error.localizedDescription }
