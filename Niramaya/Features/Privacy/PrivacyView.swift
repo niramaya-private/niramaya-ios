@@ -3,7 +3,6 @@ import SwiftUI
 struct AccessGrantRow: Decodable, Identifiable { let id: String; let who: String?; let scopes: [String]; let how: String; let until: Date; let ended: Date?; let active: Bool; let emergency: Bool }
 struct AccessEventRow: Decodable, Identifiable { let when: Date; let who: String; let verb: String; let allowed: Bool; var id: String { "\(when.timeIntervalSince1970)-\(who)-\(verb)" } }
 struct AccessLog: Decodable { let grants: [AccessGrantRow]; let events: [AccessEventRow] }
-struct VisitSummaryRow: Decodable, Identifiable { let id: String; let number: String?; let lines: [String]; let machineTranslated: Bool; let createdAt: Date }
 struct NomineeRow: Decodable { let name: String; let relation: String; let contact: String }
 struct NomineeBody: Encodable { let name: String; let relation: String; let contact: String }
 struct ErasureBody: Encodable { let reason: String? }
@@ -12,7 +11,6 @@ struct ErasureRow: Decodable, Identifiable { let id: String; let status: String 
 @Observable @MainActor
 final class PrivacyVM {
     var access: AccessLog?
-    var visits: [VisitSummaryRow] = []
     var name = ""; var relation = ""; var contact = ""
     var erasure: [ErasureRow] = []
     var exportURL: URL?
@@ -24,9 +22,8 @@ final class PrivacyVM {
         error = nil
         do {
             async let a: AccessLog = APIClient.shared.get("/api/patients/me/access-log")
-            async let v: [VisitSummaryRow] = APIClient.shared.get("/api/patients/me/visit-summaries")
             async let e: [ErasureRow] = APIClient.shared.get("/api/patients/me/erasure-requests")
-            (access, visits, erasure) = try await (a, v, e)
+            (access, erasure) = try await (a, e)
             if let n: NomineeRow = try? await APIClient.shared.get("/api/patients/me/nominee") { name = n.name; relation = n.relation; contact = n.contact }
         } catch { self.error = Self.text(error) }
     }
@@ -35,7 +32,7 @@ final class PrivacyVM {
 
     func saveNominee() async {
         busy = true; defer { busy = false }
-        do { let _: NomineeRow = try await APIClient.shared.call("PUT", "/api/patients/me/nominee", body: NomineeBody(name: name, relation: relation, contact: contact)); message = L.t("privacy.saved") }
+        do { let _: NomineeRow = try await APIClient.shared.call("PUT", "/api/patients/me/nominee", body: NomineeBody(name: name, relation: relation, contact: contact)); Haptic.success(); message = L.t("privacy.saved") }
         catch { self.error = Self.text(error) }
     }
 
@@ -53,75 +50,93 @@ final class PrivacyVM {
 
     func requestErasure() async {
         busy = true; defer { busy = false }
-        do { let _: ErasureRow = try await APIClient.shared.post("/api/patients/me/erasure-requests", ErasureBody(reason: nil)); message = L.t("privacy.erase_sent"); await load() }
+        do { let _: ErasureRow = try await APIClient.shared.post("/api/patients/me/erasure-requests", ErasureBody(reason: nil)); Haptic.success(); message = L.t("privacy.erase_sent"); await load() }
         catch { self.error = Self.text(error) }
     }
 }
 
 struct PrivacyView: View {
     @State private var vm = PrivacyVM()
+    @State private var confirmExport = false
     @State private var confirmErase = false
+    @State private var typed = ""
+    @Environment(ToastCenter.self) private var toasts
 
     var body: some View {
-        ScreenScroll {
-            if let e = vm.error { ErrorBanner(message: e) { Task { await vm.load() } } }
-            if let m = vm.message { Text(m).font(.footnote).foregroundStyle(Color.neemDark).accessibilityIdentifier("privacy-message") }
-            Card(title: "privacy.access") {
-                if let a = vm.access {
-                    let shown = a.grants.filter { $0.active || $0.emergency }
-                    if shown.isEmpty { Text("privacy.none").foregroundStyle(Color.muted) }
-                    ForEach(shown) { g in
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack { Text(g.who ?? "-").font(.body.weight(.semibold)); if g.emergency { Badge(text: L.t("privacy.emergency"), tone: .danger) } }
-                            Text(g.scopes.joined(separator: ", ")).font(.caption).foregroundStyle(Color.muted)
-                            Text(g.active ? L.t("privacy.until", g.until.formatted(date: .abbreviated, time: .shortened)) : L.t("privacy.ended")).font(.caption).foregroundStyle(Color.muted)
-                        }
-                    }
-                } else { ProgressView() }
-                Text("privacy.note").font(.caption).foregroundStyle(Color.muted)
-            }
-            Card(title: "privacy.activity") {
-                if let a = vm.access, !a.events.isEmpty {
+        ScreenScroll(spacing: Space.l) {
+            PageHeader("privacy.title", subtitle: "privacy.sub")
+            if let e = vm.error { Notice(verbatim: e, severity: .check) { Task { await vm.load() } } }
+            if let m = vm.message { Notice(verbatim: m, severity: .info).accessibilityIdentifier("privacy-message") }
+
+            SectionLabel("privacy.activity")
+            if let a = vm.access, !a.events.isEmpty {
+                RowGroup {
                     ForEach(a.events.prefix(8)) { e in
-                        HStack(alignment: .top) {
-                            Text(e.when.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(Color.muted).frame(width: 110, alignment: .leading)
-                            Text("\(e.who) \(L.t(e.verb == "changed" ? "privacy.changed" : "privacy.viewed"))").font(.subheadline)
+                        Row(icon: e.verb == "changed" ? "pencil" : "eye", title: Text(verbatim: e.who), subtitle: Text(verbatim: "\(L.t(e.verb == "changed" ? "privacy.changed" : "privacy.viewed")), \(e.when.formatted(date: .abbreviated, time: .shortened))"))
+                    }
+                }
+            } else if vm.access == nil { ProgressView().frame(maxWidth: .infinity) }
+            else { Card { EmptyState(icon: "eye.slash", title: "privacy.none_looked") } }
+
+            SectionLabel("privacy.access")
+            if let a = vm.access {
+                let shown = a.grants.filter { $0.active || $0.emergency }
+                if shown.isEmpty { Card { EmptyState(icon: "lock", title: "privacy.none") } }
+                ForEach(shown) { g in
+                    Card {
+                        HStack {
+                            Text(verbatim: g.who ?? "-").font(.rowTitle).foregroundStyle(Color.ink)
+                            Spacer()
+                            if g.emergency { SeverityChip(severity: .stop) }
+                        }
+                        Text(verbatim: g.scopes.map { L.t("scope.\($0)") }.joined(separator: ", ")).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
+                        Text(g.active ? L.t("privacy.until", g.until.formatted(date: .abbreviated, time: .shortened)) : L.t("privacy.ended")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
+                        if g.active {
+                            Button(role: .destructive) { Haptic.rigid(); Task { await revoke(g) } } label: { Text("share.revoke") }.buttonStyle(SecondaryButtonStyle(tint: .stop))
                         }
                     }
-                } else { Text("common.none").foregroundStyle(Color.muted) }
-            }
-            Card(title: "visit.title") {
-                if vm.visits.isEmpty { Text("visit.none").foregroundStyle(Color.muted) }
-                ForEach(vm.visits.prefix(2)) { v in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(v.number ?? "") · \(v.createdAt.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(Color.muted)
-                        ForEach(v.lines, id: \.self) { Text("• \($0)").font(.subheadline) }
-                        if v.machineTranslated { Text("visit.machine").font(.caption).italic().foregroundStyle(Color.muted) }
-                    }.padding(.vertical, 2)
                 }
             }
-            Card(title: "privacy.nominee") {
-                Text("privacy.nominee_hint").font(.caption).foregroundStyle(Color.muted)
-                TextField(L.t("privacy.name"), text: $vm.name).textFieldStyle(.roundedBorder).accessibilityIdentifier("nominee-name")
-                TextField(L.t("privacy.relation"), text: $vm.relation).textFieldStyle(.roundedBorder)
-                TextField(L.t("privacy.contact"), text: $vm.contact).textFieldStyle(.roundedBorder).textInputAutocapitalization(.never)
-                Button("privacy.save") { Task { await vm.saveNominee() } }.disabled(vm.busy || vm.name.count < 2 || vm.relation.count < 2 || vm.contact.count < 5).accessibilityIdentifier("nominee-save")
+            Text("privacy.note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
+
+            SectionLabel("privacy.nominee")
+            Card {
+                Text("privacy.nominee_hint").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
+                Field(label: "privacy.name", text: $vm.name, id: "nominee-name")
+                Field(label: "privacy.relation", text: $vm.relation)
+                Field(label: "privacy.contact", text: $vm.contact, keyboard: .emailAddress)
+                Button { Task { await vm.saveNominee() } } label: { Text("privacy.save") }.buttonStyle(.primary)
+                    .disabled(vm.busy || vm.name.count < 2 || vm.relation.count < 2 || vm.contact.count < 5).accessibilityIdentifier("nominee-save")
             }
-            Card(title: "privacy.your_data") {
-                Text("privacy.export_hint").font(.caption).foregroundStyle(Color.muted)
-                if let url = vm.exportURL { ShareLink(item: url) { Label("privacy.share", systemImage: "square.and.arrow.up") } }
-                else { Button("privacy.export") { Task { await vm.prepareExport() } }.disabled(vm.busy).accessibilityIdentifier("privacy-export") }
-                Divider()
-                Text("privacy.erase_hint").font(.caption).foregroundStyle(Color.muted)
-                if vm.erasure.contains(where: { $0.status == "open" }) { Badge(text: L.t("privacy.erase_open"), tone: .draft) }
-                else { Button("privacy.erase", role: .destructive) { confirmErase = true }.disabled(vm.busy).accessibilityIdentifier("privacy-erase") }
+
+            SectionLabel("privacy.your_data")
+            Card {
+                Text("privacy.export_hint").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
+                if let url = vm.exportURL { ShareLink(item: url) { Label("privacy.share", systemImage: "square.and.arrow.up") }.buttonStyle(.primary) }
+                else { Button { confirmExport = true } label: { Text("privacy.export") }.buttonStyle(.secondary).disabled(vm.busy).accessibilityIdentifier("privacy-export") }
+            }
+
+            Card {
+                Text("privacy.erase_hint").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
+                if vm.erasure.contains(where: { $0.status == "open" }) { StateChip(.draft, "privacy.erase_open") }
+                else { Button(role: .destructive) { typed = ""; confirmErase = true } label: { Text("privacy.erase") }.buttonStyle(SecondaryButtonStyle(tint: .stop)).disabled(vm.busy).accessibilityIdentifier("privacy-erase") }
             }
         }
-        .navigationTitle(Text("privacy.title"))
+        .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .task { await vm.load() }
-        .confirmationDialog(Text("privacy.erase"), isPresented: $confirmErase, titleVisibility: .visible) {
-            Button("privacy.erase_confirm", role: .destructive) { Task { await vm.requestErasure() } }
+        .alert(Text("privacy.export.confirm"), isPresented: $confirmExport) {
+            Button("privacy.export") { Task { await vm.prepareExport() } }
             Button("common.cancel", role: .cancel) {}
-        } message: { Text("privacy.erase_hint") }
+        } message: { Text("privacy.export.note") }
+        .alert(Text("privacy.erase.confirm"), isPresented: $confirmErase) {
+            TextField(L.t("privacy.erase.word"), text: $typed).textInputAutocapitalization(.characters)
+            Button("privacy.erase_confirm", role: .destructive) { if typed.uppercased() == L.t("privacy.erase.word").uppercased() { Task { await vm.requestErasure() } } else { toasts.say(L.t("privacy.erase.mismatch")) } }
+            Button("common.cancel", role: .cancel) {}
+        } message: { Text("privacy.erase.note") }
+    }
+
+    private func revoke(_ g: AccessGrantRow) async {
+        do { try await APIClient.shared.fire("DELETE", "/api/patients/me/access-grants/\(g.id)", body: Optional<Empty>.none); toasts.say(L.t("share.revoked")); await vm.load() }
+        catch { vm.error = PrivacyVM.text(error) }
     }
 }

@@ -18,8 +18,13 @@ It is the `API_BASE_URL` build setting in `project.yml` (default `http://localho
 ## Strings
 `i18n/<lang>.json` is the source. `python3 tools/gen_strings.py` writes `Niramaya/Resources/Localizable.xcstrings`. English is complete, other languages fall back to English for keys they lack.
 
+## Design system and screens (phase 16)
+Tokens, fonts, components and the Nirmaya mascot live in `Niramaya/Design/`. Fonts (Fraunces, Inter, JetBrains Mono) are bundled in `Niramaya/Resources/Fonts` and registered through `UIAppFonts` in `project.yml`. Tabs: Today, Medicines, Ask (mascot, centre), Records, More. Ask streams from `/api/patients/me/ask` and uses `/api/voice/turn` (Sarvam speech) for voice, with on device Apple Speech as the fallback. Apple Health is read only, with observer queries and background delivery, and a sync every time the app opens.
+
 ## Debug launch arguments (DEBUG builds only)
-`-autologin <identifier>`, `-tab 0..4`, `-open qr|appointments|settings|rx|rxpdf`, `-take <medicine>`, `-ask "<question>"`, `-autovoice "<phrase>"` (fake speech), `-autoqr [record]` (also writes the code to Documents/last_qr.txt), `-book`, `-autosync -fakehealth 1`, `-seedhealth` (writes sample data into Apple Health), `-lang <code>`, `-noreminders 1`. They call the same code the buttons call, so a script can drive and check the app.
+Phase 16 adds: `-skipfirstrun 1`, `-firstrun 1 -frpage 0..3`, `-signout 1`, `-state offline`, `-fakeflags 1` (sample safety questions, send will be refused by the API), `-listening 1` (shows the listening screen), `-seg results|documents|prescriptions`, and `-open` now takes `today, medicine, visit, qr, appointments, privacy, health, healthdenied, safety, safetyinfo, emergency, logincode`.
+
+`-autologin <identifier>`, `-tab 0..4` (Today, Medicines, Ask, Records, More), `-open settings|rx|rxpdf`, `-take <medicine>`, `-ask "<question>"`, `-autovoice "<phrase>"` (fake speech), `-autoqr [record]` (also writes the code to Documents/last_qr.txt), `-book`, `-autosync -fakehealth 1`, `-seedhealth` (writes sample data into Apple Health), `-lang <code>`, `-noreminders 1`. They call the same code the buttons call, so a script can drive and check the app.
 
 ## Health data
-Needs a real iPhone for real data. Apple Health authorization is a system sheet that must be tapped. The simulator can be filled with the debug `-seedhealth` or the Health app.
+Needs a real iPhone for real data. The app only reads six types (steps, heart rate, sleep, blood pressure, glucose, weight) and never writes. Apple Health authorization is a system sheet that must be tapped. The simulator can be filled with the debug `-seedhealth` or the Health app.

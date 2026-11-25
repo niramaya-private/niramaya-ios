@@ -7,6 +7,8 @@ final class VoiceRecorder {
     private var converter: AVAudioConverter?
     private var pcm = Data()
     private(set) var recording = false
+    /// 0...1 loudness for the mascot and the level bars
+    var level: Double = 0
     static let rate = 16000.0
 
     static func permission() async -> Bool {
@@ -25,6 +27,13 @@ final class VoiceRecorder {
         converter = conv
         input.installTap(onBus: 0, bufferSize: 4096, format: inFormat) { [weak self] buffer, _ in
             guard let self, let conv = self.converter else { return }
+            if let ch = buffer.floatChannelData?[0] {
+                let n = Int(buffer.frameLength); var sum: Float = 0
+                for i in 0..<n { sum += ch[i] * ch[i] }
+                let rms = n > 0 ? (sum / Float(n)).squareRoot() : 0
+                let lv = min(1, Double(rms) * 9)
+                DispatchQueue.main.async { self.level = lv }
+            }
             let cap = AVAudioFrameCount(Double(buffer.frameLength) * Self.rate / inFormat.sampleRate) + 16
             guard let out = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: cap) else { return }
             var fed = false
@@ -47,6 +56,7 @@ final class VoiceRecorder {
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         recording = false
+        level = 0
         return Self.wav(pcm)
     }
 

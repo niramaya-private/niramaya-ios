@@ -1,187 +1,222 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import PhotosUI
 
 @Observable @MainActor
 final class RecordsVM {
-    var plan: [CareItem] = []; var allergies: [Allergy] = []; var conditions: [Condition] = []; var meds: [Medication] = []; var labs: [Lab] = []; var docs: [Doc] = []
+    var plan: [CareItem] = []; var labs: [Lab] = []; var docs: [Doc] = []; var visits: [VisitSummary] = []
     var error: String?
+    var loaded = false
+    var uploading = false
 
     func load() async {
         error = nil
         do {
-            async let a: [Allergy] = APIClient.shared.get("/api/patients/me/allergies")
-            async let c: [Condition] = APIClient.shared.get("/api/patients/me/conditions")
-            async let m: [Medication] = APIClient.shared.get("/api/patients/me/medications")
             async let l: [Lab] = APIClient.shared.get("/api/patients/me/labs")
             async let d: [Doc] = APIClient.shared.get("/api/patients/me/documents")
-            async let cp: CarePlan = APIClient.shared.get("/api/patients/me/care-plan")
-            (allergies, conditions, meds, labs, docs) = try await (a, c, m, l, d)
-            plan = (try? await cp.items) ?? []
-        } catch { self.error = error.localizedDescription }
+            async let v: [VisitSummary] = APIClient.shared.get("/api/patients/me/visit-summaries")
+            (labs, docs, visits) = try await (l, d, v)
+            plan = (try? await APIClient.shared.get("/api/patients/me/care-plan", as: CarePlan.self))?.items ?? []
+        } catch { self.error = Self.text(error) }
+        loaded = true
+    }
+
+    static func text(_ e: Error) -> String { (e as? APIError).map { L.error($0.code, fallback: $0.message) } ?? e.localizedDescription }
+
+    func upload(data: Data, filename: String, mime: String) async {
+        uploading = true; defer { uploading = false }
+        do {
+            let _: Doc = try await APIClient.shared.multipart("/api/patients/me/documents", file: ("file", filename, mime, data))
+            Haptic.success()
+            await load()
+        } catch { self.error = Self.text(error) }
     }
 
     func upload(_ url: URL) async {
-        do {
-            let got = url.startAccessingSecurityScopedResource(); defer { if got { url.stopAccessingSecurityScopedResource() } }
-            let data = try Data(contentsOf: url)
-            let mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-            let _: Doc = try await APIClient.shared.multipart("/api/patients/me/documents", file: ("file", url.lastPathComponent, mime, data))
-            await load()
-        } catch { self.error = error.localizedDescription }
+        let got = url.startAccessingSecurityScopedResource(); defer { if got { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else { return }
+        await upload(data: data, filename: url.lastPathComponent, mime: UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream")
     }
 
     func markDone(_ i: CareItem) async {
-        do { try await APIClient.shared.fire("PATCH", "/api/care-items/\(i.id)", body: ["status": "done"]); await load() } catch { self.error = error.localizedDescription }
-    }
-
-    func stop(_ m: Medication) async {
-        do { try await APIClient.shared.fire("POST", "/api/patients/me/medications/\(m.id)/stop", body: Optional<Empty>.none); await load() } catch { self.error = error.localizedDescription }
+        do { try await APIClient.shared.fire("PATCH", "/api/care-items/\(i.id)", body: ["status": "done"]); Haptic.success(); await load() } catch { self.error = Self.text(error) }
     }
 }
 
 struct RecordsView: View {
+    enum Segment: Hashable { case visits, results, documents, prescriptions }
+    @Environment(AppState.self) private var app
     @State private var vm = RecordsVM()
-    @State private var addKind: AddKind?
-    @State private var importing = false
-    @State private var showRx = Launch.value("-open")?.hasPrefix("rx") == true
-    @State private var showPrivacy = Launch.value("-open") == "privacy"
+    @State private var rx = RxVM()
+    @State private var segment: Segment
+    @State private var showAddDoc = false
+    @State private var openVisit: VisitSummary?
+    @State private var openDoc: Doc?
 
-    enum AddKind: String, Identifiable { case allergy, condition, medicine; var id: String { rawValue } }
+    init(initial: Segment? = nil) {
+        let o = Launch.value("-seg")
+        let fromLaunch: Segment? = o == "results" ? .results : o == "documents" ? .documents : o == "prescriptions" ? .prescriptions : nil
+        _segment = State(initialValue: initial ?? fromLaunch ?? (Launch.open == "rx" || Launch.open == "rxpdf" ? .prescriptions : .visits))
+    }
 
     var body: some View {
-        ScreenScroll {
-            if let e = vm.error { ErrorBanner(message: e) { Task { await vm.load() } } }
-            NavigationLink { PrescriptionsView() } label: {
-                Card { HStack { Label("records.prescriptions", systemImage: "doc.richtext"); Spacer(); Image(systemName: "chevron.right").foregroundStyle(Color.muted) } }
-            }.buttonStyle(.plain).accessibilityIdentifier("open-prescriptions")
-            NavigationLink { PrivacyView() } label: {
-                Card { HStack { Label("records.privacy", systemImage: "lock.shield"); Spacer(); Image(systemName: "chevron.right").foregroundStyle(Color.muted) } }
-            }.buttonStyle(.plain).accessibilityIdentifier("open-privacy")
-            Card(title: "care.title") {
-                if vm.plan.isEmpty { Text("care.none").foregroundStyle(Color.muted) }
-                ForEach(vm.plan) { i in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Badge(text: L.t("care.kind.\(i.kind)"))
-                            Badge(text: L.t("care.status.\(i.status)"), tone: i.status == "done" ? .ok : i.status == "received" ? .draft : .neutral)
-                        }
-                        if i.kind != "follow_up" { Text(i.text).font(.body.weight(.semibold)) }
-                        if let due = i.dueOn, i.status == "pending" { Text(L.t("care.due", due.formatted(date: .abbreviated, time: .omitted))).font(.caption).foregroundStyle(Color.muted) }
-                        if i.kind != "test" && i.status == "pending" { Button("care.mark_done") { Task { await vm.markDone(i) } }.font(.caption).buttonStyle(.borderless) }
-                    }.padding(.vertical, 2)
+        ScreenScroll(spacing: Space.l) {
+            PageHeader("records.title")
+            Segments(options: [(.visits, "records.visits"), (.results, "records.results"), (.documents, "records.documents"), (.prescriptions, "records.prescriptions")], selection: $segment)
+            if app.offline { Notice("records.offline", severity: .info) }
+            if let e = vm.error { Notice(verbatim: e, severity: .check) { Task { await vm.load(); await rx.load() } } }
+            Group {
+                switch segment {
+                case .visits: visits
+                case .results: results
+                case .documents: documents
+                case .prescriptions: PrescriptionsSection(vm: rx)
                 }
-                Text("care.note").font(.caption).foregroundStyle(Color.muted)
             }
-            Card(title: "records.medicines") {
-                if vm.meds.isEmpty { Text("common.none").foregroundStyle(Color.muted) }
-                ForEach(vm.meds) { m in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("\(m.name) \(m.doseText)").font(.body.weight(.semibold))
-                            Text(m.times.joined(separator: ", ")).font(.caption).foregroundStyle(Color.muted)
-                        }
-                        Spacer()
-                        if m.status == "active" { Button("records.stop") { Task { await vm.stop(m) } }.font(.caption) } else { Badge(text: L.t("records.stopped")) }
-                        if m.source == "doctor" { Badge(text: L.t("records.by_doctor"), tone: .ok) }
-                    }.buttonStyle(.borderless)
-                }
-                Button("records.add_medicine") { addKind = .medicine }
-            }
-            Card(title: "records.allergies") {
-                if vm.allergies.isEmpty { Text("common.none").foregroundStyle(Color.muted) }
-                ForEach(vm.allergies) { a in
-                    HStack { Text(a.substance).font(.body.weight(.semibold)); if let r = a.reaction { Text(r).foregroundStyle(Color.muted) }; Spacer()
-                        if a.severity == "severe" { Badge(text: L.t("severity.severe"), tone: .danger) } }
-                }
-                Button("records.add_allergy") { addKind = .allergy }
-            }
-            Card(title: "records.conditions") {
-                if vm.conditions.isEmpty { Text("common.none").foregroundStyle(Color.muted) }
-                ForEach(vm.conditions) { c in HStack { Text(c.name); Spacer(); Badge(text: L.t("status.\(c.status)")) } }
-                Button("records.add_condition") { addKind = .condition }
-            }
-            Card(title: "records.labs") {
-                if vm.labs.isEmpty { Text("common.none").foregroundStyle(Color.muted) }
-                ForEach(vm.labs) { l in
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(l.analyte).font(.body.weight(.semibold))
-                            Text("\(l.value.formatted()) \(l.unit ?? "")").font(.subheadline)
-                        }
-                        Spacer()
-                        Badge(text: L.t("flag.\(l.flag)"), tone: l.flag == "normal" ? .ok : (l.flag == "unknown" ? .unknown : .draft))
-                        StateBadge(state: l.status == "confirmed" ? "confirmed" : "draft")
+            .transition(.opacity)
+        }
+        .animation(.easeOut(duration: 0.12), value: segment)
+        .simultaneousGesture(DragGesture(minimumDistance: 50).onEnded { v in
+            guard abs(v.translation.width) > abs(v.translation.height) * 2 else { return }
+            let all: [Segment] = [.visits, .results, .documents, .prescriptions]
+            guard let i = all.firstIndex(of: segment) else { return }
+            let j = v.translation.width < 0 ? min(i + 1, 3) : max(i - 1, 0)
+            if j != i { Haptic.selection(); segment = all[j] }
+        })
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button { app.showShare = true } label: { Label("records.share", systemImage: "qrcode") }.buttonStyle(.primary)
+                .padding(.horizontal, Space.margin).padding(.top, Space.s).padding(.bottom, 26).background(Color.paper)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .accessibilityIdentifier("share-records")
+        }
+        .navigationBarHidden(true)
+        .navigationDestination(item: $openVisit) { VisitSummaryView(visit: $0) }
+        .sheet(isPresented: $showAddDoc) { AddDocumentSheet(vm: vm) }
+        .sheet(item: $openDoc) { DocumentPreview(doc: $0, labs: vm.labs) }
+        .task {
+            await vm.load(); await rx.load()
+            if Launch.open == "visit" { openVisit = vm.visits.first }
+        }
+        .refreshable { await vm.load(); await rx.load() }
+    }
+
+    // MARK: visits
+
+    @ViewBuilder private var visits: some View {
+        Card(title: "care.title") {
+            if !vm.plan.isEmpty { StateChip(.confirmed, "care.chip_confirmed") }
+            if vm.plan.isEmpty { Text("care.none").font(.bodyUI).foregroundStyle(Color.muted) }
+            ForEach(vm.plan) { i in
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    HStack(spacing: Space.s) {
+                        Chip(text: Text(LocalizedStringKey("care.kind.\(i.kind)")), fg: .accentText)
+                        Chip(text: Text(LocalizedStringKey("care.status.\(i.status)")), icon: i.status == "done" ? "checkmark" : nil, fg: i.status == "done" ? .fine : (i.status == "received" ? .check : .muted), dashed: i.status == "received")
                     }
+                    if i.kind != "follow_up" { Text(verbatim: i.text).font(.rowTitle).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true) }
+                    if let due = i.dueOn, i.status == "pending" { Text(L.t("care.due", due.formatted(date: .abbreviated, time: .omitted))).font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted) }
+                    if i.kind != "test" && i.status == "pending" { Button { Task { await vm.markDone(i) } } label: { Text("care.mark_done") }.buttonStyle(.quiet) }
                 }
-                if vm.labs.contains(where: { $0.status != "confirmed" }) { Text("records.labs_draft_note").font(.caption).foregroundStyle(Color.draft) }
             }
-            Card(title: "records.documents") {
-                if vm.docs.isEmpty { Text("common.none").foregroundStyle(Color.muted) }
-                ForEach(vm.docs) { d in
-                    HStack { VStack(alignment: .leading) { Text(d.filename); if let n = d.note { Text(n).font(.caption).foregroundStyle(Color.muted) } }; Spacer()
-                        Badge(text: L.t("doc.\(d.status)"), tone: d.status == "failed" ? .danger : (d.status == "processed" ? .ok : .draft)) }
+            Text("care.note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
+        }
+        if vm.visits.isEmpty && vm.loaded { Card { EmptyState(icon: "stethoscope", title: "records.visits.empty") } }
+        else {
+            RowGroup {
+                ForEach(vm.visits) { v in
+                    Button { openVisit = v } label: {
+                        Row(icon: "stethoscope", title: Text(verbatim: L.t("visit.on", Fmt.dayMonth(v.createdAt)))) {
+                            if v.machineTranslated { StateChip(.draft, "visit.chip_draft") } else { StateChip(.confirmed, "visit.chip_confirmed") }
+                            Chevron()
+                        }
+                    }.buttonStyle(.plain)
                 }
-                Button("records.add_document") { importing = true }
             }
         }
-        .navigationTitle("tab.records")
-        .task { await vm.load() }
-        .refreshable { await vm.load() }
-        .navigationDestination(isPresented: $showRx) { PrescriptionsView() }
-        .navigationDestination(isPresented: $showPrivacy) { PrivacyView() }
-        .sheet(item: $addKind) { k in AddRecordSheet(kind: k) { await vm.load() } }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .jpeg, .png, .plainText]) { r in
-            if case .success(let u) = r { Task { await vm.upload(u) } }
+    }
+
+    // MARK: results
+
+    @ViewBuilder private var results: some View {
+        if vm.labs.isEmpty && vm.loaded { Card { EmptyState(icon: "testtube.2", title: "records.results.empty", actionTitle: "records.add_doc", action: { showAddDoc = true }) } }
+        ForEach(vm.labs) { l in
+            Card {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(verbatim: l.analyte).font(.rowTitle).foregroundStyle(Color.ink)
+                    Spacer()
+                    labChip(l)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: l.value.formatted(.number.precision(.fractionLength(0...2)))).font(.data(30, .medium, relativeTo: .title)).foregroundStyle(Color.ink)
+                    Text(verbatim: l.unit ?? "").font(.data(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
+                }
+                if let lo = l.refLow, let hi = l.refHigh { Text(L.t("results.range", lo.formatted(), hi.formatted(), l.unit ?? "")).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted) }
+                else { Text("results.no_range").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted) }
+                Text(LocalizedStringKey("results.sentence.\(l.flag)")).font(.bodyUI).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
+                if l.status != "confirmed" {
+                    HStack(spacing: Space.s) { StateChip(.draft); Text("results.draft_note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted) }
+                }
+            }
+        }
+        if !vm.labs.isEmpty { Text("results.dash_note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted) }
+    }
+
+    @ViewBuilder private func labChip(_ l: Lab) -> some View {
+        switch l.flag {
+        case "high", "low", "critical": Chip(text: Text(LocalizedStringKey("results.chip.\(l.flag)")), icon: "exclamationmark.triangle.fill", fg: .check, bg: .checkBg)
+        case "normal": Chip(text: Text("results.chip.normal"), icon: "checkmark.circle.fill", fg: .fine, bg: .fineBg)
+        default: StateChip(.unknown, "flag.unknown")
+        }
+    }
+
+    // MARK: documents
+
+    @ViewBuilder private var documents: some View {
+        Button { showAddDoc = true } label: { Label("records.add_doc", systemImage: "camera") }.buttonStyle(.secondary).accessibilityIdentifier("add-document")
+        if vm.uploading { Notice("docs.uploading") }
+        if vm.docs.isEmpty && vm.loaded { Card { EmptyState(icon: "doc.viewfinder", title: "records.docs.empty") } }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Space.m)], spacing: Space.m) {
+            ForEach(vm.docs) { d in
+                Button { openDoc = d } label: {
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        Image(systemName: d.filename.lowercased().hasSuffix("pdf") ? "doc.richtext" : "photo").font(.system(size: 26)).foregroundStyle(Color.accentText)
+                            .frame(maxWidth: .infinity, minHeight: 64).background(Color.neem50, in: RoundedRectangle(cornerRadius: Radius.input))
+                        Text(verbatim: d.filename).font(.ui(15, .medium, relativeTo: .subheadline)).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
+                        docChip(d)
+                    }
+                    .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.surface, in: RoundedRectangle(cornerRadius: Radius.card)).overlay(RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Color.line))
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    @ViewBuilder private func docChip(_ d: Doc) -> some View {
+        switch d.status {
+        case "processed": StateChip(.draft, "docs.read_draft")
+        case "processing", "uploaded": Chip(text: Text(LocalizedStringKey("doc.\(d.status)")), icon: "clock", fg: .info, bg: .infoBg)
+        case "failed": Chip(text: Text("doc.failed"), icon: "exclamationmark.triangle.fill", fg: .check, bg: .checkBg)
+        default: StateChip(.unknown)
         }
     }
 }
 
-struct AddRecordSheet: View {
-    let kind: RecordsView.AddKind
-    var done: () async -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var detail = ""
-    @State private var severity = "moderate"
-    @State private var dose = ""
-    @State private var perDay = 1
-    @State private var error: String?
-    @State private var busy = false
+extension Doc: Hashable { static func == (a: Doc, b: Doc) -> Bool { a.id == b.id }; func hash(into h: inout Hasher) { h.combine(id) } }
 
+struct DocumentPreview: View {
+    let doc: Doc
+    let labs: [Lab]
     var body: some View {
-        NavigationStack {
-            Form {
-                if let error { ErrorBanner(message: error) }
-                TextField(kind == .medicine ? "add.medicine_name" : (kind == .allergy ? "add.allergy_name" : "add.condition_name"), text: $name)
-                switch kind {
-                case .allergy:
-                    TextField("add.reaction", text: $detail)
-                    Picker("add.severity", selection: $severity) { ForEach(["mild", "moderate", "severe"], id: \.self) { Text(L.t("severity.\($0)")).tag($0) } }
-                case .medicine:
-                    TextField("add.dose", text: $dose)
-                    Picker("add.per_day", selection: $perDay) { ForEach(1...4, id: \.self) { Text("\($0)").tag($0) } }
-                case .condition: EmptyView()
+        SheetScaffold(title: "docs.preview") {
+            Text(verbatim: doc.filename).font(.rowTitle).foregroundStyle(Color.ink)
+            if doc.status == "processed" {
+                Notice("docs.preview.draft", severity: .check)
+                StateChip(.draft, "docs.read_draft")
+                ForEach(labs.filter { $0.status != "confirmed" }) { l in
+                    HStack { Text(verbatim: l.analyte).font(.bodyUI); Spacer(); Text(verbatim: "\(l.value.formatted()) \(l.unit ?? "")").font(.data(16, .medium)) }.foregroundStyle(Color.ink)
                 }
-            }
-            .navigationTitle(kind == .medicine ? "records.add_medicine" : (kind == .allergy ? "records.add_allergy" : "records.add_condition"))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("common.cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("common.save") { Task { await save() } }.disabled(busy || name.trimmingCharacters(in: .whitespaces).count < 2 || (kind == .medicine && dose.isEmpty)) }
-            }
+            } else if doc.status == "failed" { Notice("docs.failed", severity: .check) }
+            else { Notice("docs.reading") }
+            if let n = doc.note { Text(verbatim: n).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted) }
         }
     }
-
-    private func save() async {
-        busy = true; defer { busy = false }
-        let times = [["08:00"], ["08:00", "20:00"], ["08:00", "14:00", "20:00"], ["07:00", "12:00", "17:00", "22:00"]][perDay - 1]
-        do {
-            switch kind {
-            case .allergy: try await APIClient.shared.fire("POST", "/api/patients/me/allergies", body: ["substance": name, "reaction": detail.isEmpty ? nil : detail, "severity": severity] as [String: String?])
-            case .condition: try await APIClient.shared.fire("POST", "/api/patients/me/conditions", body: ["name": name])
-            case .medicine: try await APIClient.shared.fire("POST", "/api/patients/me/medications", body: MedBody(name: name, dose_text: dose, times: times))
-            }
-            await done(); dismiss()
-        } catch { self.error = error.localizedDescription }
-    }
-    private struct MedBody: Encodable { let name: String; let dose_text: String; let times: [String] }
 }
