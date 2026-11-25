@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import VisionKit
 import UniformTypeIdentifiers
 
 /// Camera guide, then capture, preview and Use photo. Falls back to the photo library and files where there is no camera (the simulator).
@@ -37,7 +38,13 @@ struct AddDocumentSheet: View {
         .onChange(of: picked) { _, item in
             Task { if let d = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: d) { image = img } }
         }
-        .fullScreenCover(isPresented: $camera) { CameraPicker { image = $0; camera = false } onCancel: { camera = false }.ignoresSafeArea() }
+        .fullScreenCover(isPresented: $camera) {
+            if VNDocumentCameraViewController.isSupported {
+                DocumentScanner { image = $0; camera = false } onCancel: { camera = false }.ignoresSafeArea()
+            } else {
+                CameraPicker { image = $0; camera = false } onCancel: { camera = false }.ignoresSafeArea()
+            }
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .jpeg, .png, .plainText]) { r in
             if case .success(let u) = r { Task { await vm.upload(u); dismiss() } }
         }
@@ -47,6 +54,26 @@ struct AddDocumentSheet: View {
         guard let d = img.jpegData(compressionQuality: 0.8) else { return }
         dismiss()
         await vm.upload(data: d, filename: "photo-\(Int(Date().timeIntervalSince1970)).jpg", mime: "image/jpeg")
+    }
+}
+
+/// Apple's document scanner: it finds the page edges and corrects the angle, so reports come out flat and readable. Only the first page is used.
+struct DocumentScanner: UIViewControllerRepresentable {
+    var onImage: (UIImage) -> Void
+    var onCancel: () -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeUIViewController(context: Context) -> VNDocumentCameraViewController {
+        let v = VNDocumentCameraViewController(); v.delegate = context.coordinator; return v
+    }
+    func updateUIViewController(_ vc: VNDocumentCameraViewController, context: Context) {}
+    final class Coordinator: NSObject, VNDocumentCameraViewControllerDelegate {
+        let parent: DocumentScanner
+        init(_ p: DocumentScanner) { parent = p }
+        func documentCameraViewController(_ c: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
+            if scan.pageCount > 0 { parent.onImage(scan.imageOfPage(at: 0)) } else { parent.onCancel() }
+        }
+        func documentCameraViewControllerDidCancel(_ c: VNDocumentCameraViewController) { parent.onCancel() }
+        func documentCameraViewController(_ c: VNDocumentCameraViewController, didFailWithError error: Error) { parent.onCancel() }
     }
 }
 
