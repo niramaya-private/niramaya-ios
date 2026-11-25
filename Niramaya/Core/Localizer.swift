@@ -18,6 +18,11 @@ enum L {
         return args.isEmpty ? s : String(format: s, arguments: args)
     }
 
+    /// A string in a named language, for the English caption under translated text.
+    static func t(_ key: String, lang: String) -> String {
+        NSLocalizedString(key, tableName: nil, bundle: bundle(lang), value: key, comment: "")
+    }
+
     static var locale: Locale { Locale(identifier: code) }
 
     /// A stable server error code becomes text in the person's language. Falls back to the server's message.

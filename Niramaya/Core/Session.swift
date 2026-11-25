@@ -13,6 +13,7 @@ final class Session {
     }
 
     func restore() async {
+        if Launch.has("-signout") { Keychain.remove("access"); Keychain.remove("refresh") }
         if Keychain.get("access") != nil {
             user = try? await APIClient.shared.get("/api/me", as: User.self)
             if let u = user, u.role != "patient" { await signOut(); notice = L.t("login.not_patient") }

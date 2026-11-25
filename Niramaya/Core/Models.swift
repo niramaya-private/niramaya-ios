@@ -9,7 +9,7 @@ struct Dose: Decodable, Identifiable {
     let medicationId: String; let name: String; let doseText: String; let scheduledAt: Date; let status: String
     var id: String { medicationId + scheduledAt.description }
 }
-struct Medication: Decodable, Identifiable { let id: String; let name: String; let doseText: String; let times: [String]; let status: String; let source: String; let instructions: String? }
+struct Medication: Decodable, Identifiable, Hashable { let id: String; let name: String; let doseText: String; let times: [String]; let status: String; let source: String; let instructions: String?; let startDate: String?; let endDate: String? }
 struct Allergy: Decodable, Identifiable { let id: String; let substance: String; let reaction: String?; let severity: String? }
 struct Condition: Decodable, Identifiable { let id: String; let name: String; let status: String }
 struct Lab: Decodable, Identifiable { let id: String; let analyte: String; let value: Double; let unit: String?; let refLow: Double?; let refHigh: Double?; let flag: String; let status: String }
@@ -33,3 +33,14 @@ struct AskResult: Decodable {
 }
 struct VoiceResult: Decodable { let transcript: String; let answer: AskResult; let spokenText: String; let audioWavBase64: String?; let audioError: String? }
 struct BatchResult: Decodable { let received: Int; let inserted: Int; let duplicates: Int }
+
+struct PatientFlag: Decodable, Identifiable, Equatable {
+    let id: String; let procedure: String; let question: String; let questionLocal: String?; let language: String; let createdAt: Date
+}
+struct FlagAnswer: Decodable { let id: String; let answer: String }
+struct BodyArea: Decodable, Identifiable { let id: String; let area: String; let side: String?; let status: String; let note: String?; let source: String; let confirmed: Bool; let notedAt: Date }
+struct VisitSummary: Decodable, Identifiable, Hashable {
+    let id: String; let number: String?; let language: String; let lines: [String]; let linesEnglish: [String]?; let machineTranslated: Bool; let medicines: [VisitMed]?; let createdAt: Date
+}
+struct VisitMed: Decodable, Hashable { let name: String?; let doseText: String? }
+struct VitalRow: Decodable, Identifiable { let id: String; let type: String; let value: Double; let value2: Double?; let unit: String?; let measuredAt: Date; let source: String?; let flag: String? }

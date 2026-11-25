@@ -183,3 +183,59 @@ actor APIClient {
         return v
     }
 }
+
+// MARK: server sent events for the Ask stream
+
+struct SSEEvent { let name: String; let data: Data }
+
+extension APIClient {
+    /// POST a JSON body and read `event:` / `data:` frames as they arrive.
+    func stream<B: Encodable>(_ path: String, body: B) -> AsyncThrowingStream<SSEEvent, Error> {
+        AsyncThrowingStream { cont in
+            let task = Task {
+                do {
+                    try await self.runStream(path, body: body, retry: true, cont: cont)
+                    cont.finish()
+                } catch { cont.finish(throwing: error) }
+            }
+            cont.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private func runStream<B: Encodable>(_ path: String, body: B, retry: Bool, cont: AsyncThrowingStream<SSEEvent, Error>.Continuation) async throws {
+        var req = URLRequest(url: URL(string: path, relativeTo: Config.baseURL)!.absoluteURL)
+        req.httpMethod = "POST"
+        req.httpBody = try JSON.encoder.encode(body)
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        req.setValue(L.code, forHTTPHeaderField: "Accept-Language")
+        if let t = Keychain.get("access") { req.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization") }
+        req.timeoutInterval = 60
+        let bytes: URLSession.AsyncBytes, resp: URLResponse
+        do { (bytes, resp) = try await URLSession.shared.bytes(for: req) } catch { throw APIError(code: "NETWORK_ERROR", message: "Cannot reach the server.", status: 0) }
+        let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        if status != 200 {
+            var data = Data(); for try await b in bytes { data.append(b) }
+            let e = (try? JSON.decoder.decode(Envelope<Empty>.self, from: data))?.error
+            if status == 401, retry, e?.code == "TOKEN_EXPIRED", await refreshForStream() { return try await runStream(path, body: body, retry: false, cont: cont) }
+            throw APIError(code: e?.code ?? "UNKNOWN", message: e?.message ?? "", status: status)
+        }
+        var name = "message"
+        for try await line in bytes.lines {
+            if line.hasPrefix("event:") { name = line.dropFirst(6).trimmingCharacters(in: .whitespaces) }
+            else if line.hasPrefix("data:") { cont.yield(SSEEvent(name: name, data: Data(line.dropFirst(5).trimmingCharacters(in: .whitespaces).utf8))); name = "message" }
+        }
+    }
+
+    fileprivate func refreshForStream() async -> Bool {
+        guard let rt = Keychain.get("refresh") else { return false }
+        var req = URLRequest(url: URL(string: "/api/auth/refresh", relativeTo: Config.baseURL)!.absoluteURL)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["refresh_token": rt])
+        guard let (d, r) = try? await URLSession.shared.data(for: req), (r as? HTTPURLResponse)?.statusCode == 200,
+              let pair = (try? JSON.decoder.decode(Envelope<TokenPair>.self, from: d))?.data else { return false }
+        Keychain.set(pair.accessToken, for: "access"); Keychain.set(pair.refreshToken, for: "refresh")
+        return true
+    }
+}
