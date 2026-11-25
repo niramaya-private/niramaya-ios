@@ -6,15 +6,21 @@ import json
 import os
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-files = {os.path.splitext(os.path.basename(p))[0]: json.load(open(p, encoding="utf-8")) for p in sorted(glob.glob(os.path.join(root, "i18n", "*.json")))}
+files = {os.path.splitext(os.path.basename(p))[0]: json.load(open(p, encoding="utf-8")) for p in sorted(glob.glob(os.path.join(root, "i18n", "*.json"))) if os.path.basename(p).count(".") == 1}
+# Keys whose Hindi was machine drafted and has not been checked by a native speaker (i18n/hi.unreviewed.json).
+unreviewed = set(json.load(open(os.path.join(root, "i18n", "hi.unreviewed.json"), encoding="utf-8"))) if os.path.exists(os.path.join(root, "i18n", "hi.unreviewed.json")) else set()
 en = files["en"]
 strings = {}
 for key, text in en.items():
     locs = {"en": {"stringUnit": {"state": "translated", "value": text}}}
     for lang, d in files.items():
         if lang != "en" and key in d:
-            locs[lang] = {"stringUnit": {"state": "translated", "value": d[key]}}
-    strings[key] = {"extractionState": "manual", "localizations": locs}
+            state = "needs_review" if (lang == "hi" and key in unreviewed) else "translated"
+            locs[lang] = {"stringUnit": {"state": state, "value": d[key]}}
+    entry = {"extractionState": "manual", "localizations": locs}
+    if key in unreviewed:
+        entry["comment"] = "Hindi is machine drafted and unreviewed."
+    strings[key] = entry
 out = {"sourceLanguage": "en", "strings": strings, "version": "1.0"}
 path = os.path.join(root, "Niramaya", "Resources", "Localizable.xcstrings")
 with open(path, "w", encoding="utf-8") as f:
