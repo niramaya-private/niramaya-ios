@@ -1,11 +1,25 @@
 # niramaya-ios
 
-Patient app: health dashboard, Apple Health sync, medications, QR, voice agent.
+Patient app for the Niramaya capstone. SwiftUI, iOS 17+, no third party packages. Decision support only, synthetic data only.
 
-Part of the Niramaya capstone. Decision support only, synthetic data only. Workspace rules and skills live in niramaya-docs.
+## Run on the simulator
+```
+cd ../niramaya-api && docker compose up -d      # the backend, see its README
+xcodegen generate
+xcodebuild -scheme Niramaya -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build CODE_SIGN_IDENTITY="-" build
+xcrun simctl boot "iPhone 18 Pro"; xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/Niramaya.app
+xcrun simctl launch booted app.niramaya.patient
+```
+Sign in with `sita.<id>@example.com` (create the demo story with `docker compose exec -T api python -m scripts.seed_demo`). The demo server returns the login code and the app fills it in.
 
-## Stack
-SwiftUI, HealthKit, xcodegen, iOS 17+.
+## Server address
+It is the `API_BASE_URL` build setting in `project.yml` (default `http://localhost:8000`). For a real phone, set it to your Mac's address or the AWS URL and rebuild.
 
-## Run
-Not scaffolded yet.
+## Strings
+`i18n/<lang>.json` is the source. `python3 tools/gen_strings.py` writes `Niramaya/Resources/Localizable.xcstrings`. English is complete, other languages fall back to English for keys they lack.
+
+## Debug launch arguments (DEBUG builds only)
+`-autologin <identifier>`, `-tab 0..4`, `-open qr|appointments|settings|rx|rxpdf`, `-take <medicine>`, `-ask "<question>"`, `-autovoice "<phrase>"` (fake speech), `-autoqr [record]` (also writes the code to Documents/last_qr.txt), `-book`, `-autosync -fakehealth 1`, `-seedhealth` (writes sample data into Apple Health), `-lang <code>`, `-noreminders 1`. They call the same code the buttons call, so a script can drive and check the app.
+
+## Health data
+Needs a real iPhone for real data. Apple Health authorization is a system sheet that must be tapped. The simulator can be filled with the debug `-seedhealth` or the Health app.
