@@ -13,26 +13,26 @@ struct SafetyInfoView: View {
     @State private var error: String?
 
     var body: some View {
-        ScreenScroll(spacing: Space.l) {
-            PageHeader("safety.info.title")
+        ScreenScroll(spacing: 16) {
+            KitPageTitle("safety.info.title")
             Notice("safety.info.notice")
-            if let error { Notice(verbatim: error, severity: .check) { Task { await load() } } }
+            if let error { Notice(verbatim: error, severity: .info) { Task { await load() } } }
 
-            SectionLabel("safety.allergies")
+            KitSectionHead("safety.allergies")
             RowGroup {
                 ForEach(allergies) { a in Row(title: Text(verbatim: a.substance), subtitle: Text(verbatim: [a.reaction, a.severity.map { L.t("severity.\($0)") }].compactMap { $0 }.joined(separator: ", "))) { StateChip(.draft, "safety.chip_waiting") } }
                 if allergies.isEmpty && loaded { Row(title: Text("safety.none_recorded")) { StateChip(.unknown, "safety.chip_not_asked") } }
                 addRow("safety.add_allergy", .allergy)
             }
 
-            SectionLabel("safety.conditions")
+            KitSectionHead("safety.conditions")
             RowGroup {
                 ForEach(conditions) { c in Row(title: Text(verbatim: c.name), subtitle: Text(LocalizedStringKey("status.\(c.status)"))) { StateChip(.draft, "safety.chip_waiting") } }
                 if conditions.isEmpty && loaded { Row(title: Text("safety.none_recorded")) { StateChip(.unknown, "safety.chip_not_asked") } }
                 addRow("safety.add_condition", .condition)
             }
 
-            SectionLabel("safety.medicines")
+            KitSectionHead("safety.medicines")
             RowGroup {
                 ForEach(meds.filter { $0.status == "active" }) { m in
                     Row(title: Text(verbatim: m.name), subtitle: Text(verbatim: m.doseText), mono: true) { if m.source == "doctor" { StateChip(.confirmed) } else { StateChip(.draft) } }
@@ -40,20 +40,20 @@ struct SafetyInfoView: View {
                 Button { app.tab = 1 } label: { Row(icon: "pills", title: Text("safety.open_medicines")) { Chevron() } }.buttonStyle(.plain)
             }
 
-            SectionLabel("safety.where_hurts")
+            KitSectionHead("safety.where_hurts")
             RowGroup {
                 ForEach(areas.filter { $0.status != "implant" }) { a in areaRow(a) }
                 addRow("safety.add_area", .area)
             }
 
-            SectionLabel("safety.other")
+            KitSectionHead("safety.other")
             RowGroup {
                 ForEach(areas.filter { $0.status == "implant" }) { a in areaRow(a) }
                 Row(title: Text("safety.implants")) { StateChip(.unknown, "safety.chip_not_asked") }
                 addRow("safety.add_implant", .implant)
                 Row(title: Text("safety.pregnancy")) { StateChip(.unknown, "safety.chip_not_asked") }
             }
-            Text("safety.unknown_note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
+            Text("safety.unknown_note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .sheet(item: $add) { k in AddEntrySheet(kind: k) { await load() } }
@@ -68,7 +68,7 @@ struct SafetyInfoView: View {
     }
 
     private func addRow(_ key: LocalizedStringKey, _ kind: AddEntrySheet.Kind) -> some View {
-        Button { add = kind } label: { Row(icon: "plus", title: Text(key)).foregroundStyle(Color.accentText) }.buttonStyle(.plain)
+        Button { add = kind } label: { Row(icon: "plus", title: Text(key)).foregroundStyle(NirColor.ink) }.buttonStyle(.plain)
     }
 
     private func load() async {

@@ -13,26 +13,26 @@ struct AddDocumentSheet: View {
     @State private var importing = false
 
     var body: some View {
-        SheetScaffold(title: "docs.add") {
+        NirSheet(title: "docs.add") {
             if let image {
-                Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 360).clipShape(RoundedRectangle(cornerRadius: Radius.card))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Color.line)).accessibilityLabel(Text("docs.preview"))
-                Button { Task { await use(image) } } label: { Text("docs.use_photo") }.buttonStyle(.primary)
-                Button { self.image = nil } label: { Text("docs.retake") }.buttonStyle(.secondary)
+                Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 360).clipShape(RoundedRectangle(cornerRadius: NirRadius.sm))
+                    .overlay(RoundedRectangle(cornerRadius: NirRadius.sm).strokeBorder(NirColor.rule)).accessibilityLabel(Text("docs.preview"))
+                Button { Task { await use(image) } } label: { Text("docs.use_photo") }.buttonStyle(.kit(.primary, fullWidth: true))
+                Button { self.image = nil } label: { Text("docs.retake") }.buttonStyle(.kit(.secondary, fullWidth: true))
             } else {
                 ZStack {
-                    RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Color.neem300, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
-                    VStack(spacing: Space.s) {
-                        Image(systemName: "doc.viewfinder").font(.system(size: 36)).foregroundStyle(Color.accentText)
-                        Text("docs.guide").font(.bodyUI).foregroundStyle(Color.muted).multilineTextAlignment(.center)
-                    }.padding(Space.l)
+                    RoundedRectangle(cornerRadius: NirRadius.sm).strokeBorder(NirColor.line, style: StrokeStyle(lineWidth: 1.5, dash: [8, 6]))
+                    VStack(spacing: 8) {
+                        Image(systemName: "doc.viewfinder").font(.system(size: 36)).foregroundStyle(NirColor.ink)
+                        Text("docs.guide").font(.ui(15)).foregroundStyle(NirColor.dim2).multilineTextAlignment(.center)
+                    }.padding(16)
                 }.frame(height: 200).accessibilityElement(children: .combine)
                 if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                    Button { camera = true } label: { Label("docs.take_photo", systemImage: "camera") }.buttonStyle(.primary)
+                    Button { camera = true } label: { Label("docs.take_photo", systemImage: "camera") }.buttonStyle(.kit(.primary, fullWidth: true))
                 }
-                PhotosPicker(selection: $picked, matching: .images) { Label("docs.choose_photo", systemImage: "photo.on.rectangle") }.buttonStyle(.secondary)
-                Button { importing = true } label: { Label("docs.choose_file", systemImage: "doc") }.buttonStyle(.secondary)
-                Text("docs.note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
+                PhotosPicker(selection: $picked, matching: .images) { Label("docs.choose_photo", systemImage: "photo.on.rectangle") }.buttonStyle(.kit(.secondary, fullWidth: true))
+                Button { importing = true } label: { Label("docs.choose_file", systemImage: "doc") }.buttonStyle(.kit(.secondary, fullWidth: true))
+                Text("docs.note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
             }
         }
         .onChange(of: picked) { _, item in
@@ -118,14 +118,14 @@ struct AddEntrySheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: titleKey) {
+        NirSheet(title: titleKey) {
             Notice("safety.draft_notice", severity: .info)
-            if let error { Notice(verbatim: error, severity: .check) }
+            if let error { Notice(verbatim: error, severity: .info) }
             switch kind {
             case .medicine:
                 Field(label: "add.medicine_name", text: $name, id: "add-name")
                 Field(label: "add.dose", text: $dose, mono: true, id: "add-dose")
-                Stepper(value: $perDay, in: 1...4) { Text(L.t("add.per_day_n", perDay)).font(.bodyUI) }.frame(minHeight: Space.rowMin)
+                Stepper(value: $perDay, in: 1...4) { Text(L.t("add.per_day_n", perDay)).font(.ui(15)) }.frame(minHeight: 56)
             case .allergy:
                 Field(label: "add.allergy_name", text: $name, id: "add-name")
                 Field(label: "add.reaction", text: $detail)
@@ -134,11 +134,11 @@ struct AddEntrySheet: View {
                 Field(label: "add.condition_name", text: $name, id: "add-name")
             case .area, .implant:
                 Picker("safety.area", selection: $area) { ForEach(Self.areas, id: \.self) { Text(LocalizedStringKey("area.\($0)")).tag($0) } }
-                    .pickerStyle(.menu).frame(minHeight: Space.rowMin, alignment: .leading)
+                    .pickerStyle(.menu).frame(minHeight: 56, alignment: .leading).tint(NirColor.ink)
                 Segments(options: [("left", "side.left"), ("right", "side.right"), ("both", "side.both")], selection: $side)
                 Field(label: "add.note", text: $detail)
             }
-            Button { Task { await save() } } label: { Text("common.save") }.buttonStyle(.primary).disabled(!valid || busy).accessibilityIdentifier("add-save")
+            Button { Task { await save() } } label: { Text("common.save") }.buttonStyle(.kit(.primary, fullWidth: true)).disabled(!valid || busy).accessibilityIdentifier("add-save")
         }
     }
 

@@ -57,40 +57,40 @@ struct AppointmentsView: View {
     private var past: [Appointment] { vm.mine.filter { $0.status != "booked" || $0.startsAt <= Date() }.sorted { $0.startsAt > $1.startsAt }.prefix(5).map { $0 } }
 
     var body: some View {
-        ScreenScroll(spacing: Space.l) {
-            PageHeader("appt.title")
-            if let e = vm.error { Notice(verbatim: e, severity: .check) { Task { await vm.load() } } }
-            SectionLabel("appt.upcoming")
-            if upcoming.isEmpty { Card { EmptyState(icon: "calendar", title: "appt.none") } }
+        ScreenScroll(spacing: 16) {
+            KitPageTitle("appt.title")
+            if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load() } } }
+            KitSectionHead("appt.upcoming")
+            if upcoming.isEmpty { KitPanel { EmptyState("appt.none") } }
             ForEach(upcoming) { a in
                 Card {
-                    HStack(alignment: .top, spacing: Space.m) {
+                    HStack(alignment: .top, spacing: 12) {
                         VStack(spacing: 0) {
-                            Text(verbatim: a.startsAt.formatted(.dateTime.month(.abbreviated).locale(L.locale))).font(.eyebrow).textCase(.uppercase).foregroundStyle(Color.accentText)
-                            Text(verbatim: a.startsAt.formatted(.dateTime.day().locale(L.locale))).font(.display(30, relativeTo: .title)).foregroundStyle(Color.ink)
-                            Text(verbatim: a.startsAt.formatted(.dateTime.weekday(.abbreviated).locale(L.locale))).font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
-                        }.frame(width: 64).padding(.vertical, Space.s).background(Color.neem50, in: RoundedRectangle(cornerRadius: Radius.input))
+                            Text(verbatim: a.startsAt.formatted(.dateTime.month(.abbreviated).locale(L.locale))).font(.ui(13, .uiMedium)).textCase(.uppercase).foregroundStyle(NirColor.ink)
+                            Text(verbatim: a.startsAt.formatted(.dateTime.day().locale(L.locale))).font(.display(30, relativeTo: .title)).foregroundStyle(NirColor.ink)
+                            Text(verbatim: a.startsAt.formatted(.dateTime.weekday(.abbreviated).locale(L.locale))).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                        }.frame(width: 64).padding(.vertical, 8).background(NirColor.wash, in: RoundedRectangle(cornerRadius: NirRadius.sm))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: a.doctor ?? "").font(.rowTitle).foregroundStyle(Color.ink)
-                            Text(verbatim: Fmt.time(a.startsAt)).font(.data(16, .medium, relativeTo: .body)).foregroundStyle(Color.ink)
-                            if let r = a.reason, r != "-" { Text(verbatim: r).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted) }
+                            Text(verbatim: a.doctor ?? "").font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink)
+                            Text(verbatim: Fmt.time(a.startsAt)).font(.figure(16, relativeTo: .body)).foregroundStyle(NirColor.ink)
+                            if let r = a.reason, r != "-" { Text(verbatim: r).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
                         }
                     }
-                    AdaptiveStack(spacing: Space.m) {
-                        Button { app.showShare = true } label: { Text("appt.check_in") }.buttonStyle(.primary)
-                        Button { confirmCancel = a } label: { Text("appt.cancel") }.buttonStyle(SecondaryButtonStyle(tint: .stop))
+                    AdaptiveStack(spacing: 12) {
+                        Button { app.showShare = true } label: { Text("appt.check_in") }.buttonStyle(.kit(.primary, fullWidth: true))
+                        Button { confirmCancel = a } label: { Text("appt.cancel") }.buttonStyle(.kit(.destructive, fullWidth: true))
                     }
                 }
             }
             if !past.isEmpty {
-                SectionLabel("appt.past")
+                KitSectionHead("appt.past")
                 RowGroup {
                     ForEach(past) { a in
                         Row(icon: "clock.arrow.circlepath", title: Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)), subtitle: Text(verbatim: a.doctor ?? ""))
                     }
                 }
             }
-            SectionLabel("appt.book")
+            KitSectionHead("appt.book")
             booking
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
@@ -115,32 +115,32 @@ struct AppointmentsView: View {
             if vm.doctors.count > 1 {
                 Picker("appt.doctor", selection: Binding(get: { vm.doctor?.id ?? "" }, set: { id in vm.doctor = vm.doctors.first { $0.id == id }; Task { await vm.loadSlots() } })) {
                     ForEach(vm.doctors) { Text($0.name ?? "Doctor").tag($0.id) }
-                }.pickerStyle(.menu).frame(minHeight: Space.target)
-            } else if let d = vm.doctor { Text(verbatim: d.name ?? "").font(.rowTitle).foregroundStyle(Color.ink) }
+                }.pickerStyle(.menu).frame(minHeight: 44)
+            } else if let d = vm.doctor { Text(verbatim: d.name ?? "").font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink) }
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Space.s) {
+                HStack(spacing: 8) {
                     ForEach(0..<8, id: \.self) { n in
                         let d = Calendar.current.date(byAdding: .day, value: n, to: Date())!
                         let on = vm.dayOffset == n
                         Button { Haptic.selection(); vm.dayOffset = n; Task { await vm.loadSlots() } } label: {
                             VStack(spacing: 2) {
                                 Text(verbatim: d.formatted(.dateTime.weekday(.abbreviated).locale(L.locale))).font(.ui(13, relativeTo: .footnote))
-                                Text(verbatim: d.formatted(.dateTime.day().locale(L.locale))).font(.data(17, .medium))
+                                Text(verbatim: d.formatted(.dateTime.day().locale(L.locale))).font(.figure(17))
                             }.frame(width: 56, height: 56)
-                            .foregroundStyle(on ? Color.onAccent : Color.ink).background(on ? Color.accent : Color.wash, in: RoundedRectangle(cornerRadius: Radius.card))
+                            .foregroundStyle(on ? NirColor.background : NirColor.ink).background(on ? NirColor.ink : NirColor.wash, in: RoundedRectangle(cornerRadius: NirRadius.sm))
                         }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
             }
             Field(label: "appt.reason", text: $vm.reason)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Space.s)], spacing: Space.s) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 8)], spacing: 8) {
                 ForEach(vm.slots) { s in
                     Button { Task { await vm.book(s) } } label: {
-                        Text(verbatim: Self.clock.string(from: s.startsAt)).font(.data(16, .medium, relativeTo: .body)).frame(maxWidth: .infinity, minHeight: Space.target)
-                    }.buttonStyle(SecondaryButtonStyle(tint: s.available ? .accentText : .unknown)).disabled(!s.available || vm.busy)
+                        Text(verbatim: Self.clock.string(from: s.startsAt)).font(.figure(16, relativeTo: .body)).frame(maxWidth: .infinity, minHeight: 44)
+                    }.buttonStyle(.kit(.secondary, compact: true)).disabled(!s.available || vm.busy)
                 }
             }
-            if vm.slots.isEmpty { Text("appt.no_slots").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted) }
+            if vm.slots.isEmpty { Text("appt.no_slots").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
         }
     }
 }

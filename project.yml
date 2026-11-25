@@ -4,12 +4,12 @@ options:
   developmentLanguage: en
   knownRegions: [en, hi, ml, ta, te, kn, bn, mr, Base]
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "26.0"
   createIntermediateGroups: true
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.16.0"
+    MARKETING_VERSION: "0.17.0"
     CURRENT_PROJECT_VERSION: "1"
     API_BASE_URL: "http:/$()/localhost:8000"
 targets:
@@ -39,7 +39,7 @@ targets:
       path: Niramaya/Info.plist
       properties:
         API_BASE_URL: $(API_BASE_URL)
-        UIAppFonts: [Fraunces-SemiBold.ttf, Inter-Regular.ttf, Inter-Medium.ttf, Inter-SemiBold.ttf, JetBrainsMono-Regular.ttf, JetBrainsMono-Medium.ttf]
+        UIAppFonts: [BricolageGrotesque-ExtraBold.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf, GeistMono-Medium.ttf]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           NSAllowsArbitraryLoadsInWebContent: false

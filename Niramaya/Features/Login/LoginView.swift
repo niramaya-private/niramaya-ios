@@ -1,183 +1,273 @@
 import SwiftUI
 
-/// Phone or email, then a six digit code. Language picker at the top. No password.
+/// The wordmark on the cream canvas, while the saved session is checked.
+struct LaunchScreen: View {
+    var body: some View {
+        Text("app.name_dot")
+            .font(.display(72, relativeTo: .largeTitle))
+            .tracking(-72 * 0.03)
+            .foregroundStyle(NirColor.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(NirColor.background)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("app.name"))
+    }
+}
+
+/// Sign in: a phone number or email, then a six digit code. No password. The language menu is at the top.
 struct LoginFlow: View {
     @Environment(Session.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("lang") private var lang = "en"
     @State private var identifier = ""
-    @State private var step = Launch.open == "logincode" ? 1 : 0
+    @State private var codeStep = Launch.open == "logincode"
+    @State private var code = ""
     @State private var sent: OtpSent?
     @State private var busy = false
     @State private var error: String?
     @State private var errorKey: LocalizedStringKey?
+    @State private var shakes = 0
+    @State private var keyboardUp = false
+    @State private var left = 0
+
+    private var trimmed: String { identifier.trimmingCharacters(in: .whitespaces) }
+    private var valid: Bool { trimmed.count >= 3 }
+    private var langName: String { Config.languages.first { $0.code == lang }?.name ?? lang }
+    private var progress: Int { codeStep ? (code.count >= 6 ? 4 : (code.count >= 3 ? 3 : 2)) : (valid ? 1 : 0) }
 
     var body: some View {
-        ZStack {
-            Color.paper.ignoresSafeArea()
-            if step == 0 { LoginIdentifierView(identifier: $identifier, busy: busy, error: error, errorKey: errorKey, submit: { Task { await send() } }) }
-            else { LoginCodeView(identifier: identifier, sent: sent, back: { withAnimation(Motion.settle) { step = 0 } }, resend: { Task { await send(stay: true) } }) }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    topBar
+                    if !keyboardUp {
+                        CareFan(progress: progress, done: session.user != nil, width: 250, shake: shakes)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 12)
+                            .padding(.bottom, 30)
+                    }
+                    header
+                        .padding(.bottom, keyboardUp ? 18 : 28)
+                        .riseIn(index: 1, delay: 0.1)
+                    form
+                        .riseIn(index: 2, delay: 0.1)
+                    DisclaimerBar().padding(.top, 24)
+                    Color.clear.frame(height: 24).id("end")
+                }
+                .padding(.horizontal, 22)
+                .padding(.vertical, 8)
+                .frame(maxWidth: 440)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.1)) { keyboardUp = true }
+                Task { try? await Task.sleep(for: .milliseconds(350)); withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.1)) { keyboardUp = false }
+            }
         }
+        .background(NirColor.background.ignoresSafeArea())
+        .animation(.easeOut(duration: 0.2), value: codeStep)
+        .sensoryFeedback(.error, trigger: shakes)
         .task {
-            if Launch.open == "logincode" { identifier = "meera.nair@niramaya.demo"; sent = OtpSent(sent: true, expiresIn: 300, resendAfter: 24, devCode: nil); return }
+            if Launch.open == "logincode" { identifier = "meera.nair@niramaya.demo"; sent = OtpSent(sent: true, expiresIn: 300, resendAfter: 24, devCode: nil); left = 24; return }
             if let id = Launch.value("-autologin") {
                 identifier = id; await send()
                 if Launch.has("-stopatcode") { return }
                 if let c = sent?.devCode { try? await session.verify(identifier: id, code: c) }
             }
         }
+        .task(id: codeStep) {
+            guard codeStep else { return }
+            while !Task.isCancelled { try? await Task.sleep(for: .seconds(1)); if left > 0 { left -= 1 } }
+        }
+    }
+
+    private var topBar: some View {
+        HStack {
+            if codeStep {
+                Button { code = ""; error = nil; codeStep = false } label: { Label("common.back", systemImage: "chevron.left") }
+                    .buttonStyle(.kitQuiet)
+            }
+            Spacer()
+            Menu {
+                ForEach(Config.languages, id: \.code) { l in Button(l.name) { Haptic.selection(); lang = l.code; Task { await session.setLanguage(l.code) } } }
+            } label: {
+                Label { Text(verbatim: langName) } icon: { Image(systemName: "globe") }
+                    .font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
+                    .padding(.horizontal, 12).frame(minHeight: 32).background(NirColor.wash, in: Capsule())
+                    .frame(minHeight: 44)
+            }
+            .accessibilityLabel(Text("login.language"))
+        }
+        .padding(.top, 4)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ZStack(alignment: .leading) {
+                Text("app.name_dot").opacity(codeStep ? 0 : 1)
+                Text("login.code.title").opacity(codeStep ? 1 : 0)
+            }
+            .font(.display(56, relativeTo: .largeTitle))
+            .tracking(-56 * 0.045)
+            .foregroundStyle(NirColor.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .accessibilityAddTraits(.isHeader)
+            Group {
+                if codeStep { Text(L.t("login.code.sent_to", identifier)) } else { Text("login.welcome_sub") }
+            }
+            .font(.ui(17, relativeTo: .body))
+            .foregroundStyle(NirColor.dim2)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var form: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let n = session.notice { Notice(verbatim: n, severity: .info) }
+            if codeStep { codeForm } else { identifierForm }
+            if let error { Notice(verbatim: error, severity: .info) }
+        }
+    }
+
+    private var identifierForm: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Field(label: "login.identifier", text: $identifier, prompt: "login.identifier.prompt", mono: false, keyboard: .emailAddress, error: errorKey, id: "identifier")
+                .submitLabel(.continue)
+                .onSubmit { if valid { Task { await send() } } }
+            Button { Task { await send() } } label: { busyLabel("login.continue") }
+                .buttonStyle(.kit(.primary, fullWidth: true))
+                .disabled(!valid || busy)
+                .accessibilityIdentifier("send")
+            Text("login.hint")
+                .font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var codeForm: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("login.code").font(.ui(13.5, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.ink)
+                CodeField(code: $code, sent: sent) { value in Task { await verify(value) } }
+            }
+            Button { Task { await verify(code) } } label: { busyLabel("login.verify") }
+                .buttonStyle(.kit(.primary, fullWidth: true))
+                .disabled(code.count != 6 || busy)
+                .accessibilityIdentifier("verify")
+            if sent?.devCode != nil {
+                Text("login.demo_hint").font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
+            }
+            if left > 0 {
+                KitDataCaption(L.t("login.code.resend_in", left / 60, left % 60)).frame(minHeight: 44)
+            } else {
+                Button { Task { await send(stay: true) } } label: { Text("login.code.resend") }
+                    .buttonStyle(.kitQuiet).disabled(busy)
+            }
+        }
+    }
+
+    private func busyLabel(_ key: LocalizedStringKey) -> some View {
+        HStack(spacing: 10) {
+            if busy { ProgressView().tint(NirColor.background) }
+            Text(busy ? "login.wait" : key)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func send(stay: Bool = false) async {
         busy = true; error = nil; errorKey = nil; session.notice = nil
         defer { busy = false }
         do {
-            sent = try await session.requestOtp(identifier.trimmingCharacters(in: .whitespaces))
+            sent = try await session.requestOtp(trimmed)
             Haptic.light()
-            if !stay { withAnimation(Motion.settle) { step = 1 } }
+            left = sent?.resendAfter ?? 30
+            if !stay { code = ""; codeStep = true; if let dev = sent?.devCode { code = dev } }
         } catch let e as APIError {
-            Haptic.warning()
+            shakes += 1
             if e.code == "NETWORK_ERROR" || e.code == "SERVER_UNREACHABLE" { errorKey = "login.error.offline" }
             else if e.status == 429 || e.code.contains("RATE") || e.code == "OTP_TOO_SOON" { errorKey = "login.error.rate" }
             else if e.code == "VALIDATION_ERROR" || e.code == "INVALID_IDENTIFIER" { errorKey = "login.error.invalid" }
             else { error = e.errorDescription }
         } catch { self.error = error.localizedDescription }
     }
-}
 
-struct LoginIdentifierView: View {
-    @Binding var identifier: String
-    var busy: Bool
-    var error: String?
-    var errorKey: LocalizedStringKey?
-    var submit: () -> Void
-    @Environment(Session.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @AppStorage("lang") private var lang = "en"
-    @State private var arrived = false
-    @FocusState private var focused: Bool
-
-    private var valid: Bool { identifier.trimmingCharacters(in: .whitespaces).count >= 3 }
-    private var langName: String { Config.languages.first { $0.code == lang }?.name ?? lang }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: Space.l) {
-                    HStack {
-                        Spacer()
-                        Menu {
-                            ForEach(Config.languages, id: \.code) { l in Button(l.name) { Haptic.selection(); lang = l.code; Task { await session.setLanguage(l.code) } } }
-                        } label: { Label { Text(verbatim: langName) } icon: { Image(systemName: "globe") }.font(.ui(15, .medium, relativeTo: .subheadline)).foregroundStyle(Color.ink).padding(.horizontal, Space.m).frame(minHeight: Space.target).background(Color.wash, in: Capsule()) }
-                            .accessibilityLabel(Text("login.language"))
-                    }
-                    NirmayaView(state: .idle, size: 132).scaleEffect(arrived || reduce ? 1 : 0.7).opacity(arrived || reduce ? 1 : 0).padding(.top, Space.m)
-                    VStack(spacing: Space.xs) {
-                        Text("login.welcome").font(.display(36, relativeTo: .largeTitle)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                        Text("login.enter").font(.bodyUI).foregroundStyle(Color.muted).multilineTextAlignment(.center)
-                    }
-                    if let n = session.notice { Notice(verbatim: n, severity: .check) }
-                    VStack(alignment: .leading, spacing: Space.s) {
-                        Field(label: "login.identifier", text: $identifier, prompt: "login.identifier.prompt", mono: true, keyboard: .emailAddress, error: errorKey, id: "identifier")
-                            .focused($focused).submitLabel(.continue).onSubmit { if valid { submit() } }
-                        if let error { Notice(verbatim: error, severity: .check) }
-                        Text("login.hint").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
-                    }
-                    Button { submit() } label: { if busy { ProgressView().tint(.white) } else { Text("login.continue") } }
-                        .buttonStyle(.primary).disabled(!valid || busy).accessibilityIdentifier("send")
-                    ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: Space.s) {
-                        ForEach(Config.languages.prefix(5), id: \.code) { l in
-                            Button { Haptic.selection(); lang = l.code } label: {
-                                Text(verbatim: l.name).font(.ui(15, .medium, relativeTo: .subheadline)).lineLimit(1).fixedSize().foregroundStyle(lang == l.code ? Color.accentText : Color.muted)
-                                    .padding(.horizontal, Space.m).frame(minHeight: Space.target)
-                                    .background(lang == l.code ? Color.neem50 : Color.clear, in: Capsule()).overlay(Capsule().strokeBorder(lang == l.code ? Color.accent : Color.line))
-                            }.buttonStyle(.plain).accessibilityAddTraits(lang == l.code ? .isSelected : [])
-                        }
-                    }.padding(.horizontal, 2) }
-                }
-                .padding(.horizontal, Space.margin).padding(.top, Space.s)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            DisclaimerBar().padding(.bottom, Space.s)
-        }
-        .onAppear { withAnimation(Motion.spring.delay(0.1)) { arrived = true } }
-    }
-}
-
-struct LoginCodeView: View {
-    let identifier: String
-    let sent: OtpSent?
-    var back: () -> Void
-    var resend: () -> Void
-    @Environment(Session.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var code = ""
-    @State private var wrong = false
-    @State private var shake: CGFloat = 0
-    @State private var busy = false
-    @State private var left = 0
-    @State private var error: String?
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: Space.l) {
-                    HStack { Button { back() } label: { Label("common.back", systemImage: "chevron.left") }.buttonStyle(.quiet); Spacer() }
-                    NirmayaView(state: .idle, size: 84)
-                    VStack(spacing: Space.xs) {
-                        Text("login.code.title").font(.display(32, relativeTo: .largeTitle)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                        Text(L.t("login.code.sent_to", identifier)).font(.bodyUI).foregroundStyle(Color.muted).multilineTextAlignment(.center)
-                    }
-                    ZStack {
-                        TextField("", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode).focused($focused).opacity(0.01).frame(width: 1, height: 1)
-                            .onChange(of: code) { _, v in
-                                let digits = String(v.filter(\.isNumber).prefix(6))
-                                if digits != v { code = digits }
-                                wrong = false; error = nil
-                                if digits.count == 6 && sent?.devCode != digits { Task { await verify() } }
-                            }
-                            .accessibilityIdentifier("code")
-                        HStack(spacing: Space.s) {
-                            ForEach(0..<6, id: \.self) { i in
-                                let ch = i < code.count ? String(Array(code)[i]) : ""
-                                Text(verbatim: ch).font(.data(26, .medium, relativeTo: .title)).foregroundStyle(Color.ink)
-                                    .frame(maxWidth: 60, minHeight: 60)
-                                    .background(Color.surface, in: RoundedRectangle(cornerRadius: Radius.input))
-                                    .overlay(RoundedRectangle(cornerRadius: Radius.input).strokeBorder(wrong ? Color.stop : (i == code.count && focused ? Color.accent : Color.line), lineWidth: wrong || (i == code.count && focused) ? 2 : 1))
-                            }
-                        }
-                        .offset(x: shake).onTapGesture { focused = true }.accessibilityHidden(true)
-                    }
-                    if wrong { Label { Text("login.code.wrong") } icon: { Image(systemName: "exclamationmark.triangle.fill") }.font(.ui(15, .medium, relativeTo: .subheadline)).foregroundStyle(Color.stop) }
-                    if let error { Notice(verbatim: error, severity: .check) }
-                    if sent?.devCode != nil { Text("login.demo_hint").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted).multilineTextAlignment(.center) }
-                    if left > 0 { Text(L.t("login.code.resend_in", left / 60, left % 60)).font(.data(15, relativeTo: .subheadline)).foregroundStyle(Color.muted) }
-                    else { Button { resend(); left = sent?.resendAfter ?? 30 } label: { Text("login.code.resend") }.buttonStyle(.quiet) }
-                    Button { Task { await verify() } } label: { if busy { ProgressView().tint(.white) } else { Text("login.verify") } }
-                        .buttonStyle(.primary).disabled(code.count != 6 || busy).accessibilityIdentifier("verify")
-                }
-                .padding(.horizontal, Space.margin).padding(.top, Space.s)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            DisclaimerBar().padding(.bottom, Space.s)
-        }
-        .task {
-            left = sent?.resendAfter ?? 30
-            if let dev = sent?.devCode { code = dev } else { focused = true }
-            while !Task.isCancelled { try? await Task.sleep(for: .seconds(1)); if left > 0 { left -= 1 } }
-        }
-    }
-
-    private func verify() async {
-        guard code.count == 6, !busy else { return }
+    private func verify(_ value: String) async {
+        guard value.count == 6, !busy else { return }
         busy = true; defer { busy = false }
-        do { try await session.verify(identifier: identifier, code: code) }
+        do { try await session.verify(identifier: trimmed, code: value) }
         catch let e as APIError {
-            if e.code == "NOT_PATIENT" { back(); return }
-            Haptic.warning(); wrong = true
-            if e.code == "NETWORK_ERROR" { wrong = false; error = L.t("login.error.offline") } else if e.code == "OTP_LOCKED" || e.code == "OTP_EXPIRED" { error = e.errorDescription }
-            if !reduce { withAnimation(.linear(duration: 0.05).repeatCount(4, autoreverses: true)) { shake = 3 }; try? await Task.sleep(for: .milliseconds(220)); shake = 0 }
+            if e.code == "NOT_PATIENT" { codeStep = false; return }
+            shakes += 1
+            if e.code == "NETWORK_ERROR" { error = L.t("login.error.offline") }
+            else if e.code == "OTP_LOCKED" || e.code == "OTP_EXPIRED" { error = e.errorDescription }
+            else { error = L.t("login.code.wrong") }
             code = ""
         } catch {}
+    }
+}
+
+/// Six boxes over a hidden number field. A full code is sent on its own, except the demo code,
+/// which is filled in for the person to confirm.
+private struct CodeField: View {
+    @Binding var code: String
+    let sent: OtpSent?
+    let onComplete: (String) -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 8) { ForEach(0..<6, id: \.self) { box($0) } }
+                .accessibilityHidden(true)
+                .overlay {
+                    TextField("", text: $code)
+                        .keyboardType(.numberPad)
+                        .textContentType(.oneTimeCode)
+                        .autocorrectionDisabled()
+                        .foregroundStyle(.clear)
+                        .tint(.clear)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .focused($focused)
+                        .accessibilityLabel(Text("login.code"))
+                        .accessibilityIdentifier("code")
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { focused = true }
+            PasteButton(payloadType: String.self) { strings in
+                let digits = String((strings.first ?? "").filter(\.isNumber).prefix(6))
+                if !digits.isEmpty { code = digits }
+            }
+            .buttonBorderShape(.capsule)
+            .tint(NirColor.ink)
+        }
+        .onChange(of: code) { _, new in
+            let digits = String(new.filter(\.isNumber).prefix(6))
+            if digits != new { code = digits }
+            if digits.count == 6, sent?.devCode != digits { onComplete(digits) }
+        }
+        .task { if sent?.devCode == nil { focused = true } }
+    }
+
+    private func box(_ index: Int) -> some View {
+        let chars = Array(code)
+        let filled = index < chars.count
+        let active = index == chars.count && focused
+        return ZStack {
+            RoundedRectangle(cornerRadius: NirRadius.sm, style: .continuous).fill(NirColor.surface)
+            RoundedRectangle(cornerRadius: NirRadius.sm, style: .continuous)
+                .strokeBorder(active ? NirColor.ink : NirColor.line, lineWidth: active ? 2 : 1)
+            if filled {
+                Text(String(chars[index])).font(.figure(26, relativeTo: .title)).foregroundStyle(NirColor.ink)
+            }
+        }
+        .frame(maxWidth: 56)
+        .aspectRatio(0.8, contentMode: .fit)
     }
 }

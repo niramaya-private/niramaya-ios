@@ -34,7 +34,7 @@ final class AppState {
 
     func finishFirstRun() {
         UserDefaults.standard.set(true, forKey: "firstRunDone")
-        withAnimation(Motion.settle) { firstRunDone = true }
+        withAnimation(NirMotion.standard()) { firstRunDone = true }
     }
 
     func loadFlags() async {

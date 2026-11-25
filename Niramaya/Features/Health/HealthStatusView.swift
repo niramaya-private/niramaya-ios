@@ -22,15 +22,15 @@ struct HealthStatusView: View {
     private var noneConnected: Bool { hc.statusLoaded && connectedCount == 0 && hc.asked || forceDenied }
 
     var body: some View {
-        ScreenScroll(spacing: Space.l) {
-            PageHeader("health.title")
-            if let error { Notice(verbatim: error, severity: .check) }
+        ScreenScroll(spacing: 16) {
+            KitPageTitle("health.title")
+            if let error { Notice(verbatim: error, severity: .info) }
             if !hc.available && !Launch.has("-fakehealth") { Notice("health.unavailable", severity: .info) }
 
             if !hc.asked && !forceDenied { primer } else { syncCard }
 
             if !hc.asked && !forceDenied { EmptyView() } else if noneConnected { denied } else {
-                SectionLabel("health.what_we_read")
+                KitSectionHead("health.what_we_read")
                 RowGroup {
                     ForEach(HType.allCases) { t in
                         let d = forceDenied ? nil : hc.lastSample[t]
@@ -40,7 +40,7 @@ struct HealthStatusView: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
-                Text("health.only_read").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
+                Text("health.only_read").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
             }
 
             manual
@@ -56,67 +56,67 @@ struct HealthStatusView: View {
 
     private var primer: some View {
         Card {
-            HStack(spacing: Space.m) { NirmayaView(state: .idle, size: 56); Text("health.primer.title").font(.display(24, relativeTo: .title2)).foregroundStyle(Color.ink) }
-            Text("health.primer.body").font(.bodyUI).foregroundStyle(Color.muted)
-            ForEach(HType.allCases) { t in Label(LocalizedStringKey(t.nameKey), systemImage: t.icon).font(.bodyUI).foregroundStyle(Color.ink) }
-            Text("health.primer.never").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
-            Button { Task { await connect() } } label: { Text("health.connect") }.buttonStyle(.primary).accessibilityIdentifier("connect-health")
+            HStack(spacing: 12) { MascotBadge(size: 40); Text("health.primer.title").nirType(NirType.h3).foregroundStyle(NirColor.ink) }
+            Text("health.primer.body").font(.ui(15)).foregroundStyle(NirColor.dim2)
+            ForEach(HType.allCases) { t in Label(LocalizedStringKey(t.nameKey), systemImage: t.icon).font(.ui(15)).foregroundStyle(NirColor.ink) }
+            Text("health.primer.never").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
+            Button { Task { await connect() } } label: { Text("health.connect") }.buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("connect-health")
         }
     }
 
     private var syncCard: some View {
         Card {
-            AdaptiveStack(spacing: Space.m) {
+            AdaptiveStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(app.lastHealthSync.map { L.t("health.last_synced", Fmt.ago($0)) } ?? L.t("health.never_synced")).font(.rowTitle).foregroundStyle(Color.ink)
-                    Text("health.updates_itself").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
+                    Text(app.lastHealthSync.map { L.t("health.last_synced", Fmt.ago($0)) } ?? L.t("health.never_synced")).font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink)
+                    Text("health.updates_itself").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
                 }
                 Spacer(minLength: 0)
                 Button { Task { await doSync() } } label: {
                     HStack(spacing: 6) { if showSpinner { ProgressView() } else { Image(systemName: "arrow.triangle.2.circlepath") }; Text("health.sync_now") }
-                }.buttonStyle(SecondaryButtonStyle()).fixedSize().disabled(hc.syncing).accessibilityIdentifier("sync-health")
+                }.buttonStyle(.kit(.secondary, compact: true)).fixedSize().disabled(hc.syncing).accessibilityIdentifier("sync-health")
             }
             if let r = hc.lastReport {
-                Text(L.t("health.result", r.found, r.inserted, r.duplicates)).font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
-                if r.skipped > 0 { Text(L.t("health.skipped", r.skipped)).font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.check) }
+                Text(L.t("health.result", r.found, r.inserted, r.duplicates)).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                if r.skipped > 0 { Text(L.t("health.skipped", r.skipped)).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
             }
         }
     }
 
     private var denied: some View {
-        VStack(alignment: .leading, spacing: Space.l) {
+        VStack(alignment: .leading, spacing: 16) {
             Notice("health.denied.notice", severity: .info)
             RowGroup {
                 ForEach(HType.allCases) { t in
                     Row(icon: t.icon, title: Text(LocalizedStringKey(t.nameKey)), subtitle: Text("health.not_allowed_or_none")) { StateChip(.unknown, "health.no_data") }.accessibilityElement(children: .combine)
                 }
             }
-            Button { if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) } } label: { Text("health.open_settings") }.buttonStyle(.primary).accessibilityIdentifier("open-settings-health")
-            Text("health.settings_path").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
-            Text("health.add_by_hand_instead").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.accentText)
+            Button { if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) } } label: { Text("health.open_settings") }.buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("open-settings-health")
+            Text("health.settings_path").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+            Text("health.add_by_hand_instead").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
         }
     }
 
     // MARK: manual entry
 
     private var manual: some View {
-        VStack(alignment: .leading, spacing: Space.l) {
-            SectionLabel("health.add_by_hand")
+        VStack(alignment: .leading, spacing: 16) {
+            KitSectionHead("health.add_by_hand")
             Card {
                 Segments(options: [(.bp, "vital.blood_pressure"), (.glucose, "vital.blood_glucose"), (.weight, "vital.weight")], selection: $kind)
                 switch kind {
                 case .bp:
-                    AdaptiveStack(spacing: Space.m, alignment: .top) {
+                    AdaptiveStack(spacing: 12, alignment: .top) {
                         Field(label: "health.systolic", text: $sys, mono: true, keyboard: .numberPad, unit: "mmHg", id: "bp-sys")
                         Field(label: "health.diastolic", text: $dia, mono: true, keyboard: .numberPad, unit: "mmHg", id: "bp-dia")
                     }
                 case .glucose: Field(label: "vital.blood_glucose", text: $glu, mono: true, keyboard: .decimalPad, unit: "mg/dL", id: "glucose")
                 case .weight: Field(label: "vital.weight", text: $wt, mono: true, keyboard: .decimalPad, unit: "kg", id: "weight")
                 }
-                DatePicker("health.when", selection: $when, in: ...Date(), displayedComponents: [.date, .hourAndMinute]).font(.bodyUI).frame(minHeight: Space.rowMin)
-                HStack { Chip(text: Text("health.source_you"), icon: "person", fg: .accentText); StateChip(.draft, "health.chip_by_you") }
-                if let formError { Notice(verbatim: formError, severity: .check) }
-                Button { Task { await save() } } label: { Text("health.save_reading") }.buttonStyle(.primary).disabled(!formValid || saving).accessibilityIdentifier("save-reading")
+                DatePicker("health.when", selection: $when, in: ...Date(), displayedComponents: [.date, .hourAndMinute]).font(.ui(15)).frame(minHeight: 56)
+                HStack { TagChip(text: Text("health.source_you"), icon: "person"); StateChip(.draft, "health.chip_by_you") }
+                if let formError { Notice(verbatim: formError, severity: .info) }
+                Button { Task { await save() } } label: { Text("health.save_reading") }.buttonStyle(.kit(.primary, fullWidth: true)).disabled(!formValid || saving).accessibilityIdentifier("save-reading")
             }
         }
     }
@@ -146,11 +146,11 @@ struct HealthStatusView: View {
 
     @ViewBuilder private var recentList: some View {
         if !recent.isEmpty {
-            SectionLabel("health.recent")
+            KitSectionHead("health.recent")
             RowGroup {
                 ForEach(recent) { v in
                     Row(title: Text(LocalizedStringKey("vital.\(v.type)")), subtitle: Text(verbatim: v.measuredAt.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(L.locale)))) {
-                        Text(verbatim: (v.value2.map { "\(Int(v.value))/\(Int($0))" } ?? v.value.formatted(.number.precision(.fractionLength(0...1)))) + " " + (v.unit ?? "")).font(.data(15, .medium, relativeTo: .subheadline)).foregroundStyle(Color.ink)
+                        Text(verbatim: (v.value2.map { "\(Int(v.value))/\(Int($0))" } ?? v.value.formatted(.number.precision(.fractionLength(0...1)))) + " " + (v.unit ?? "")).font(.figure(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
                         sourceChip(v.source)
                     }
                 }
@@ -160,10 +160,10 @@ struct HealthStatusView: View {
 
     @ViewBuilder private func sourceChip(_ s: String?) -> some View {
         switch s {
-        case "manual": Chip(text: Text("health.source.you"), icon: "person", fg: .accentText)
-        case "device": Chip(text: Text("health.source.device"), icon: "sensor", fg: .muted)
-        case "doctor": Chip(text: Text("health.source.doctor"), icon: "stethoscope", fg: .muted)
-        default: Chip(text: Text("health.source.apple"), icon: "heart.fill", fg: .accentText)
+        case "manual": TagChip(text: Text("health.source.you"), icon: "person")
+        case "device": TagChip(text: Text("health.source.device"), icon: "sensor")
+        case "doctor": TagChip(text: Text("health.source.doctor"), icon: "stethoscope")
+        default: TagChip(text: Text("health.source.apple"), icon: "heart.fill")
         }
     }
 

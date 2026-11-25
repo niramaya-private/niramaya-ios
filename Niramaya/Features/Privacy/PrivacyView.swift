@@ -63,12 +63,12 @@ struct PrivacyView: View {
     @Environment(ToastCenter.self) private var toasts
 
     var body: some View {
-        ScreenScroll(spacing: Space.l) {
-            PageHeader("privacy.title", subtitle: "privacy.sub")
-            if let e = vm.error { Notice(verbatim: e, severity: .check) { Task { await vm.load() } } }
+        ScreenScroll(spacing: 16) {
+            KitPageTitle("privacy.title", meta: L.t("privacy.sub"))
+            if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load() } } }
             if let m = vm.message { Notice(verbatim: m, severity: .info).accessibilityIdentifier("privacy-message") }
 
-            SectionLabel("privacy.activity")
+            KitSectionHead("privacy.activity")
             if let a = vm.access, !a.events.isEmpty {
                 RowGroup {
                     ForEach(a.events.prefix(8)) { e in
@@ -76,50 +76,50 @@ struct PrivacyView: View {
                     }
                 }
             } else if vm.access == nil { ProgressView().frame(maxWidth: .infinity) }
-            else { Card { EmptyState(icon: "eye.slash", title: "privacy.none_looked") } }
+            else { KitPanel { EmptyState("privacy.none_looked") } }
 
-            SectionLabel("privacy.access")
+            KitSectionHead("privacy.access")
             if let a = vm.access {
                 let shown = a.grants.filter { $0.active || $0.emergency }
-                if shown.isEmpty { Card { EmptyState(icon: "lock", title: "privacy.none") } }
+                if shown.isEmpty { KitPanel { EmptyState("privacy.none") } }
                 ForEach(shown) { g in
                     Card {
                         HStack {
-                            Text(verbatim: g.who ?? "-").font(.rowTitle).foregroundStyle(Color.ink)
+                            Text(verbatim: g.who ?? "-").font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink)
                             Spacer()
                             if g.emergency { SeverityChip(severity: .stop) }
                         }
-                        Text(verbatim: g.scopes.map { L.t("scope.\($0)") }.joined(separator: ", ")).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
-                        Text(g.active ? L.t("privacy.until", g.until.formatted(date: .abbreviated, time: .shortened)) : L.t("privacy.ended")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
+                        Text(verbatim: g.scopes.map { L.t("scope.\($0)") }.joined(separator: ", ")).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
+                        Text(g.active ? L.t("privacy.until", g.until.formatted(date: .abbreviated, time: .shortened)) : L.t("privacy.ended")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
                         if g.active {
-                            Button(role: .destructive) { Haptic.rigid(); Task { await revoke(g) } } label: { Text("share.revoke") }.buttonStyle(SecondaryButtonStyle(tint: .stop))
+                            Button(role: .destructive) { Haptic.rigid(); Task { await revoke(g) } } label: { Text("share.revoke") }.buttonStyle(.kit(.destructive, fullWidth: true))
                         }
                     }
                 }
             }
-            Text("privacy.note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
+            Text("privacy.note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
 
-            SectionLabel("privacy.nominee")
+            KitSectionHead("privacy.nominee")
             Card {
-                Text("privacy.nominee_hint").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
+                Text("privacy.nominee_hint").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
                 Field(label: "privacy.name", text: $vm.name, id: "nominee-name")
                 Field(label: "privacy.relation", text: $vm.relation)
                 Field(label: "privacy.contact", text: $vm.contact, keyboard: .emailAddress)
-                Button { Task { await vm.saveNominee() } } label: { Text("privacy.save") }.buttonStyle(.primary)
+                Button { Task { await vm.saveNominee() } } label: { Text("privacy.save") }.buttonStyle(.kit(.primary, fullWidth: true))
                     .disabled(vm.busy || vm.name.count < 2 || vm.relation.count < 2 || vm.contact.count < 5).accessibilityIdentifier("nominee-save")
             }
 
-            SectionLabel("privacy.your_data")
+            KitSectionHead("privacy.your_data")
             Card {
-                Text("privacy.export_hint").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
-                if let url = vm.exportURL { ShareLink(item: url) { Label("privacy.share", systemImage: "square.and.arrow.up") }.buttonStyle(.primary) }
-                else { Button { confirmExport = true } label: { Text("privacy.export") }.buttonStyle(.secondary).disabled(vm.busy).accessibilityIdentifier("privacy-export") }
+                Text("privacy.export_hint").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
+                if let url = vm.exportURL { ShareLink(item: url) { Label("privacy.share", systemImage: "square.and.arrow.up") }.buttonStyle(.kit(.primary, fullWidth: true)) }
+                else { Button { confirmExport = true } label: { Text("privacy.export") }.buttonStyle(.kit(.secondary, fullWidth: true)).disabled(vm.busy).accessibilityIdentifier("privacy-export") }
             }
 
             Card {
-                Text("privacy.erase_hint").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
+                Text("privacy.erase_hint").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
                 if vm.erasure.contains(where: { $0.status == "open" }) { StateChip(.draft, "privacy.erase_open") }
-                else { Button(role: .destructive) { typed = ""; confirmErase = true } label: { Text("privacy.erase") }.buttonStyle(SecondaryButtonStyle(tint: .stop)).disabled(vm.busy).accessibilityIdentifier("privacy-erase") }
+                else { Button(role: .destructive) { typed = ""; confirmErase = true } label: { Text("privacy.erase") }.buttonStyle(.kit(.destructive, fullWidth: true)).disabled(vm.busy).accessibilityIdentifier("privacy-erase") }
             }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)

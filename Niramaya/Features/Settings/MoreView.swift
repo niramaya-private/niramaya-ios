@@ -27,37 +27,48 @@ struct MoreView: View {
     }
 
     @ViewBuilder private var content: some View {
-        ScreenScroll(spacing: Space.l) {
-            PageHeader("more.title")
-            profile
-            SectionLabel("more.settings")
-            RowGroup {
-                Button { path.append(.language) } label: { Row(icon: "globe", title: Text("settings.language")) { Text(verbatim: langName).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted); Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-settings")
+        ScreenScroll(spacing: KitLayout.stackGap) {
+            KitPageTitle("more.title", meta: session.user?.identifier)
+                .padding(.top, KitLayout.titleTop)
+                .padding(.bottom, KitLayout.titleGap - KitLayout.stackGap)
+                .riseIn(index: 0)
+            profile.riseIn(index: 1)
+            SettingsGroup(fill: NirColor.blue, title: "more.settings", line: "more.settings.line", glyph: "slider.horizontal.3") {
+                Button { path.append(.language) } label: { Row(icon: "globe", title: Text("settings.language")) { Text(verbatim: langName).font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2); Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-settings")
+                KitHairline()
                 Row(icon: "bell", title: Text("more.reminders")) {
                     Toggle("", isOn: Binding(get: { reminders }, set: { on in
                         reminders = on; Haptic.selection()
                         if on { Task { _ = await Reminders.ask(); await Reminders.schedule(doses.today) } }
-                    })).labelsHidden().tint(.accent).accessibilityLabel(Text("more.reminders"))
+                    })).labelsHidden().tint(NirColor.green).accessibilityLabel(Text("more.reminders"))
                 }
+                KitHairline()
                 Button { path.append(.health) } label: { Row(icon: "heart.text.square", title: Text("more.health")) { Chevron() } }.buttonStyle(.plain)
             }
-            SectionLabel("more.your_info")
-            RowGroup {
+            .riseIn(index: 2)
+            SettingsGroup(fill: NirColor.pink, title: "more.your_info", line: "more.your_info.line", glyph: "person.text.rectangle") {
                 Button { path.append(.safetyInfo) } label: { Row(icon: "cross.case", title: Text("more.safety_info")) { Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-safety-info")
+                KitHairline()
                 Button { path.append(.appointments) } label: { Row(icon: "calendar", title: Text("more.appointments")) { Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-appointments")
+                KitHairline()
                 Button { app.showShare = true } label: { Row(icon: "qrcode", title: Text("more.qr")) { Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-qr")
+                KitHairline()
                 Button { path.append(.privacy) } label: { Row(icon: "lock.shield", title: Text("more.privacy")) { Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-privacy")
             }
-            SectionLabel("more.account")
-            RowGroup {
+            .riseIn(index: 3)
+            SettingsGroup(fill: nil, title: "more.account", line: "more.account.line", glyph: "person.crop.circle") {
                 Button { path.append(.about) } label: { Row(icon: "info.circle", title: Text("more.about")) { Chevron() } }.buttonStyle(.plain)
+                KitHairline()
                 Button { confirmSignOut = true } label: {
-                    Row(icon: "rectangle.portrait.and.arrow.right", title: Text("settings.signout")).foregroundStyle(Color.stop)
+                    Row(icon: "rectangle.portrait.and.arrow.right", title: Text("settings.signout"))
                 }.buttonStyle(.plain).accessibilityIdentifier("signout")
             }
-            DisclaimerFooter().padding(.top, Space.m)
+            .riseIn(index: 4)
+            DisclaimerFooter().padding(.top, 12)
         }
-        .navigationBarHidden(true)
+        .navigationTitle("tab.more")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
         .navigationDestination(for: MoreRoute.self) { r in
             switch r {
             case .language: LanguageView()
@@ -76,16 +87,64 @@ struct MoreView: View {
     }
 }
 
+/// A settings group: a coloured band with a disc, a display title and a line, over a panel of rows. A group
+/// with no fill is a plain panel with a hairline under its header.
+struct SettingsGroup<Content: View>: View {
+    let fill: Color?
+    let title: LocalizedStringKey
+    let line: LocalizedStringKey
+    let glyph: String
+    @ViewBuilder var content: Content
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: NirRadius.card, style: .continuous) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            band
+            VStack(alignment: .leading, spacing: 0) { content }
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(NirColor.surface)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(NirColor.rule, lineWidth: 1))
+    }
+
+    @ViewBuilder private var band: some View {
+        let header = HStack(alignment: .center, spacing: 14) {
+            Image(systemName: glyph)
+                .font(.system(size: 15, weight: .bold))
+                .frame(width: 36, height: 36)
+                .background(Color(hex: 0xFFFDFB).opacity(fill == nil ? 0 : 0.62), in: Circle())
+                .overlay { if fill == nil { Circle().strokeBorder(NirColor.ink, lineWidth: 1) } }
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).nirType(NirType.h3).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(line).font(.ui(13.5, .uiMedium, relativeTo: .footnote)).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+
+        if let fill {
+            header.foregroundStyle(NirColor.onField).environment(\.colorScheme, .light).background(fill)
+        } else {
+            header.foregroundStyle(NirColor.ink).overlay(alignment: .bottom) { KitHairline() }
+        }
+    }
+}
+
 extension MoreView {
     private var profile: some View {
         let name = session.user?.name ?? session.user?.identifier ?? ""
-        return Card {
-            HStack(spacing: Space.m) {
+        return KitPanel {
+            HStack(spacing: 14) {
                 Initials(name: name)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: name).font(.rowTitle).foregroundStyle(Color.ink)
-                    if let age { Text(L.t("more.age", age)).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted) }
-                    if let id = patient?.id { Text(verbatim: "ID " + String(id.prefix(8)).uppercased()).font(.data(13, relativeTo: .footnote)).foregroundStyle(Color.muted) }
+                    Text(verbatim: name).font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink)
+                    if let age { Text(L.t("more.age", age)).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
+                    if let id = patient?.id { Text(verbatim: "ID " + String(id.prefix(8)).uppercased()).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
                 }
             }
         }
@@ -97,13 +156,13 @@ struct LanguageView: View {
     @AppStorage("lang") private var lang = "en"
     private let english: [String: String] = ["en": "English", "hi": "Hindi", "ml": "Malayalam", "ta": "Tamil", "te": "Telugu", "kn": "Kannada", "bn": "Bengali", "mr": "Marathi"]
     var body: some View {
-        ScreenScroll(spacing: Space.l) {
-            PageHeader("settings.language")
+        ScreenScroll(spacing: 16) {
+            KitPageTitle("settings.language")
             RowGroup {
                 ForEach(Config.languages, id: \.code) { l in
                     Button { Haptic.selection(); lang = l.code; Task { await session.setLanguage(l.code) } } label: {
                         Row(title: Text(verbatim: l.name), subtitle: Text(verbatim: english[l.code] ?? "")) {
-                            Image(systemName: lang == l.code ? "largecircle.fill.circle" : "circle").foregroundStyle(lang == l.code ? Color.accent : Color.muted)
+                            Image(systemName: lang == l.code ? "largecircle.fill.circle" : "circle").foregroundStyle(lang == l.code ? NirColor.ink : NirColor.dim2)
                         }
                     }.buttonStyle(.plain).accessibilityAddTraits(lang == l.code ? .isSelected : []).accessibilityIdentifier("lang-\(l.code)")
                 }
@@ -116,15 +175,15 @@ struct LanguageView: View {
 
 struct AboutView: View {
     var body: some View {
-        ScreenScroll(spacing: Space.l) {
-            PageHeader("more.about")
+        ScreenScroll(spacing: 16) {
+            KitPageTitle("more.about")
             Card {
-                Text("app.disclaimer").font(.bodyUI).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
-                Text("app.synthetic").font(.bodyUI).foregroundStyle(Color.muted)
+                Text("app.disclaimer").font(.ui(15)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                Text("app.synthetic").font(.ui(15)).foregroundStyle(NirColor.dim2)
             }
             Card {
-                Text(L.t("settings.version", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0")).font(.data(15, relativeTo: .subheadline)).foregroundStyle(Color.ink)
-                Text(L.t("settings.server", Config.baseURL.absoluteString)).font(.data(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
+                Text(L.t("settings.version", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0")).font(.figure(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
+                Text(L.t("settings.server", Config.baseURL.absoluteString)).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
             }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)

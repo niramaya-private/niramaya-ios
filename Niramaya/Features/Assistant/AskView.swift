@@ -42,7 +42,7 @@ enum AppleSpeech {
 @Observable @MainActor
 final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     var turns: [AskTurn] = []
-    var mascot: NirmayaState = .idle
+    var orb: OrbState = .idle
     var recording = false
     var busy = false
     var level: Double = 0
@@ -62,7 +62,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
     func ask(_ q: String, voice: Bool = false) async {
         let text = q.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.count >= 2, !busy else { return }
-        busy = true; mascot = .thinking
+        busy = true; orb = .thinking
         defer { busy = false }
         turns.append(AskTurn(question: text, viaVoice: voice))
         let i = turns.count - 1
@@ -84,7 +84,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         case "sentence":
             if let t = obj["text"] as? String {
                 turns[i].sentences.append(AskSentence(text: t, cites: (obj["cites"] as? [Any])?.map { "\($0)" } ?? []))
-                if mascot != .speaking { mascot = .thinking }
+                if orb != .speaking { orb = .thinking }
             }
         case "citations":
             for (k, v) in (obj["items"] as? [String: Any]) ?? [:] {
@@ -100,10 +100,10 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
 
     private func settle(_ t: AskTurn) {
         switch t.outcome {
-        case .emergency: mascot = .concerned; Haptic.warning(); onEmergency?(t.question)
-        case .error: mascot = .error
-        case .refusal: mascot = .idle
-        default: mascot = .idle; Haptic.success()
+        case .emergency: orb = .idle; Haptic.warning(); onEmergency?(t.question)
+        case .error: orb = .error
+        case .refusal: orb = .idle
+        default: orb = .idle; Haptic.success()
         }
     }
 
@@ -111,21 +111,21 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
 
     func startRecording() async {
         guard !recording, !busy else { return }
-        guard await VoiceRecorder.permission() else { turns.append(AskTurn(question: "", outcome: .error, message: L.t("voice.no_permission"))); mascot = .error; return }
-        do { try recorder.start(); recording = true; mascot = .listening; startMeter(); Haptic.light() }
-        catch { turns.append(AskTurn(question: "", outcome: .error, message: error.localizedDescription)); mascot = .error }
+        guard await VoiceRecorder.permission() else { turns.append(AskTurn(question: "", outcome: .error, message: L.t("voice.no_permission"))); orb = .error; return }
+        do { try recorder.start(); recording = true; orb = .listening; startMeter(); Haptic.light() }
+        catch { turns.append(AskTurn(question: "", outcome: .error, message: error.localizedDescription)); orb = .error }
     }
 
     func finishRecording(cancel: Bool) async {
         guard recording else { return }
         let wav = recorder.stop(); recording = false; stopMeter()
-        if cancel { mascot = .idle; Haptic.warning(); return }
+        if cancel { orb = .idle; Haptic.warning(); return }
         Haptic.selection()
         await sendVoice(wav)
     }
 
     func sendVoice(_ wav: Data) async {
-        busy = true; mascot = .thinking
+        busy = true; orb = .thinking
         turns.append(AskTurn(question: L.t("voice.heard_placeholder"), viaVoice: true))
         let i = turns.count - 1
         do {
@@ -138,10 +138,10 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         } catch let e as APIError where e.code == "STT_UNAVAILABLE" || e.code == "NETWORK_ERROR" {
             turns.removeLast(); busy = false
             if e.code == "STT_UNAVAILABLE", let text = await AppleSpeech.transcribe(wav), !text.isEmpty { await ask(text, voice: true) }
-            else { turns.append(AskTurn(question: "", outcome: .error, message: e.errorDescription)); mascot = .error }
+            else { turns.append(AskTurn(question: "", outcome: .error, message: e.errorDescription)); orb = .error }
         } catch {
             turns[i].outcome = .error; turns[i].message = (error as? APIError)?.errorDescription ?? error.localizedDescription
-            busy = false; mascot = .error
+            busy = false; orb = .error
         }
         busy = false
     }
@@ -166,7 +166,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         if let a = t.audio { play(a); return }
         let u = AVSpeechUtterance(string: t.sentences.map(\.text).joined(separator: " "))
         u.voice = AVSpeechSynthesisVoice(language: L.code == "en" ? "en-IN" : L.code)
-        speaking = true; mascot = .speaking
+        speaking = true; orb = .speaking
         try? AVAudioSession.sharedInstance().setCategory(.playback); try? AVAudioSession.sharedInstance().setActive(true)
         synth.speak(u)
     }
@@ -174,15 +174,15 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
     private func play(_ d: Data) {
         try? AVAudioSession.sharedInstance().setCategory(.playback); try? AVAudioSession.sharedInstance().setActive(true)
         player = try? AVAudioPlayer(data: d); player?.delegate = self; player?.isMeteringEnabled = true
-        guard player?.play() == true else { mascot = .idle; return }
-        speaking = true; mascot = .speaking; startMeter()
+        guard player?.play() == true else { orb = .idle; return }
+        speaking = true; orb = .speaking; startMeter()
     }
 
-    func stopSpeaking() { player?.stop(); synth.stopSpeaking(at: .immediate); speaking = false; stopMeter(); mascot = .idle }
+    func stopSpeaking() { player?.stop(); synth.stopSpeaking(at: .immediate); speaking = false; stopMeter(); orb = .idle }
 
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { Task { @MainActor in self.speaking = false; self.stopMeter(); self.mascot = .idle } }
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { Task { @MainActor in self.speaking = false; self.mascot = .idle } }
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { Task { @MainActor in self.speaking = false; self.mascot = .idle } }
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { Task { @MainActor in self.speaking = false; self.stopMeter(); self.orb = .idle } }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { Task { @MainActor in self.speaking = false; self.orb = .idle } }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { Task { @MainActor in self.speaking = false; self.orb = .idle } }
 
     private func startMeter() {
         meterTimer?.invalidate()
@@ -200,49 +200,69 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
 struct AskView: View {
     @Environment(AppState.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.dynamicTypeSize) private var dts
     @State private var vm = AskVM()
+    @State private var engine = NirmayaMascotEngine()
     @State private var text = ""
     @FocusState private var focused: Bool
     @State private var pressStart: Date?
     @State private var toggled = false
-    @State private var micDown = false
     @State private var sourceOpen: AskCite?
 
     private var started: Bool { !vm.turns.isEmpty }
+
+    private var signal: OrbSignal {
+        OrbSignal(
+            state: app.offline ? .idle : vm.orb,
+            userLevel: vm.recording ? vm.level : 0,
+            agentLevel: vm.speaking ? vm.level : 0,
+            isTyping: focused,
+            needsYou: !app.flags.isEmpty
+        )
+    }
+
+    private var statusKey: LocalizedStringKey {
+        if app.offline { return "ask.offline.title" }
+        if vm.recording { return "ask.listening" }
+        if vm.busy { return "ask.thinking" }
+        if vm.speaking { return "ask.speaking" }
+        if !app.flags.isEmpty && !started { return "ask.needs_you" }
+        return started ? "ask.status.ready" : "ask.how_help"
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: Space.l) {
-                        if vm.recording { listening }
-                        else if !started { idle }
-                        else { conversation }
+                    VStack(alignment: .leading, spacing: KitLayout.stackGap) {
+                        mascotBlock
+                        if !started && !vm.recording { idle } else if started { conversation }
                         Color.clear.frame(height: 1).id("bottom")
                     }
-                    .padding(.horizontal, Space.margin).padding(.top, Space.m).padding(.bottom, Space.l)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, KitLayout.gutter).padding(.top, KitLayout.titleTop).padding(.bottom, 16)
+                    .containerRelativeFrame(.horizontal)
                 }
+                .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: vm.turns.last?.sentences.count) { _, _ in withAnimation { proxy.scrollTo("bottom") } }
                 .onChange(of: vm.turns.count) { _, _ in withAnimation { proxy.scrollTo("bottom") } }
             }
             composer
         }
-        .background(Color.paper.ignoresSafeArea())
-        .navigationBarHidden(true)
+        .background(NirColor.background.ignoresSafeArea())
+        .navigationTitle("tab.ask")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
         .sheet(item: $sourceOpen) { c in
-            SheetScaffold(title: "source.title") {
-                Chip(text: Text(verbatim: c.sourceType.replacingOccurrences(of: "_", with: " ")), icon: "doc.text", fg: .accentText)
-                Text(verbatim: c.text).font(.bodyUI).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
+            NirSheet(title: "source.title") {
+                TagChip(text: Text(verbatim: c.sourceType.replacingOccurrences(of: "_", with: " ")), icon: "doc.text")
+                Text(verbatim: c.text).font(.ui(15)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
                 StateChip(.confirmed, "source.from_record")
             }.presentationDetents([.medium])
         }
         .task {
             vm.bind { q in app.raiseEmergency(q, selfHarm: false) }
             #if DEBUG
-            if Launch.has("-listening") { vm.recording = true; vm.mascot = .listening; vm.level = 0.55 }
+            if Launch.has("-listening") { vm.recording = true; vm.orb = .listening; vm.level = 0.55 }
             if let q = Launch.value("-ask") { await vm.ask(q) }
             if let p = Launch.value("-autovoice") { await vm.sendVoice(VoiceRecorder.fakeSpeech(p)) }
             #endif
@@ -257,128 +277,144 @@ struct AskView: View {
         Task { await vm.ask(q) }
     }
 
+    // MARK: mascot
+
+    private var mascotBlock: some View {
+        VStack(spacing: 6) {
+            NirmayaMascotView(size: 176, engine: engine) { signal }
+                .scaleEffect(started ? 0.56 : 1)
+                .frame(width: 176, height: started ? 120 : 250)
+                .frame(maxWidth: .infinity)
+                .animation(.snappy(duration: 0.4), value: started)
+                .accessibilityHidden(true)
+            Text(statusKey)
+                .font(started || vm.recording || vm.busy ? .ui(15, .uiMedium) : .display(30, relativeTo: .title))
+                .tracking(started ? 0 : -30 * 0.035)
+                .foregroundStyle(started || vm.recording || vm.busy ? NirColor.dim2 : NirColor.ink)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .accessibilityAddTraits(.isHeader)
+            if !started && !vm.recording {
+                Text(app.offline ? "ask.offline.body" : "ask.sub")
+                    .font(.ui(15)).foregroundStyle(NirColor.dim2).multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity).fixedSize(horizontal: false, vertical: true)
+            }
+            if vm.recording {
+                KitDataCaption(L.t("ask.release_to_send"))
+                    .padding(.top, 4)
+            }
+        }
+    }
+
     // MARK: idle
 
-    private var idle: some View {
-        VStack(alignment: .leading, spacing: Space.l) {
-            Text("ask.eyebrow").font(.eyebrow).textCase(.uppercase).tracking(0.6).foregroundStyle(Color.muted)
-            VStack(spacing: Space.m) {
-                ZStack { Circle().fill(Color.neem50).frame(width: 200, height: 200); NirmayaView(state: app.offline ? .sleeping : vm.mascot, size: 170) }
-                Text(app.offline ? "ask.offline.title" : "ask.how_help").font(.display(32, relativeTo: .largeTitle)).foregroundStyle(Color.ink).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-                Text(app.offline ? "ask.offline.body" : "ask.sub").font(.bodyUI).foregroundStyle(Color.muted).multilineTextAlignment(.center)
-            }.frame(maxWidth: .infinity)
-            if !app.offline {
-                SectionLabel("ask.try")
-                VStack(spacing: Space.s) {
-                    prompt("clock", "ask.prompt.dose")
-                    prompt("testtube.2", "ask.prompt.hba1c")
-                    prompt("stethoscope", "ask.prompt.visit")
-                }
-                Text("ask.safety_line").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+    @ViewBuilder private var idle: some View {
+        if !app.offline {
+            VStack(alignment: .leading, spacing: 10) {
+                prompt("clock", "ask.prompt.dose")
+                prompt("testtube.2", "ask.prompt.hba1c")
+                prompt("stethoscope", "ask.prompt.visit")
             }
+            .padding(.top, 10)
+            Text("ask.safety_line").font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 6)
         }
     }
 
     private func prompt(_ icon: String, _ key: String) -> some View {
         Button { Task { await vm.ask(L.t(key)) } } label: {
-            HStack(spacing: Space.m) {
-                Image(systemName: icon).foregroundStyle(Color.accentText).frame(width: 28)
-                Text(LocalizedStringKey(key)).font(.bodyUI).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+            HStack(spacing: 12) {
+                Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(NirColor.ink)
+                    .frame(width: NirSpace.chip, height: NirSpace.chip).overlay(Circle().strokeBorder(NirColor.ink, lineWidth: 1))
+                Text(LocalizedStringKey(key)).font(.ui(15, .uiMedium)).foregroundStyle(NirColor.ink).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, Space.l).frame(minHeight: Space.rowMin)
-            .background(Color.surface, in: RoundedRectangle(cornerRadius: Radius.card)).overlay(RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Color.line))
-        }.buttonStyle(.plain)
-    }
-
-    // MARK: listening
-
-    private var listening: some View {
-        VStack(spacing: Space.l) {
-            Text("ask.eyebrow").font(.eyebrow).textCase(.uppercase).tracking(0.6).foregroundStyle(Color.muted).frame(maxWidth: .infinity, alignment: .leading)
-            ZStack { Circle().fill(Color.neem50).frame(width: 200, height: 200); NirmayaView(state: .listening, size: 170, level: vm.level) }
-            HStack(spacing: 5) {
-                ForEach(0..<9, id: \.self) { i in
-                    let base = [0.35, 0.5, 0.7, 0.9, 1, 0.9, 0.7, 0.5, 0.35][i]
-                    Capsule().fill(Color.accent).frame(width: 6, height: reduce ? 26 : max(8, 44 * base * (0.25 + vm.level)))
-                }
-            }.frame(height: 48).accessibilityHidden(true)
-            Chip(text: Text("ask.auto_language"), icon: "globe", fg: .muted)
-            Card {
-                Text("ask.listening").font(.rowTitle).foregroundStyle(Color.ink)
-                Text("ask.release_to_send").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
-            }
-        }
+            .padding(.horizontal, 14).frame(minHeight: 56)
+            .background(NirColor.surface, in: Capsule()).overlay(Capsule().strokeBorder(NirColor.rule, lineWidth: 1))
+        }.buttonStyle(.kitPress)
     }
 
     // MARK: conversation
 
     private var conversation: some View {
-        VStack(alignment: .leading, spacing: Space.l) {
+        VStack(alignment: .leading, spacing: 18) {
             ForEach(vm.turns) { t in
-                VStack(alignment: .leading, spacing: Space.m) {
+                VStack(alignment: .leading, spacing: 10) {
                     if !t.question.isEmpty {
-                        VStack(alignment: .trailing, spacing: 4) {
-                            Text(verbatim: t.question).font(.bodyUI).foregroundStyle(Color.ink).padding(Space.m)
-                                .background(Color.neem50, in: RoundedRectangle(cornerRadius: Radius.card))
+                        VStack(alignment: .trailing, spacing: 6) {
+                            Text(verbatim: t.question).font(.ui(15)).foregroundStyle(NirColor.ink).padding(.horizontal, 14).padding(.vertical, 10)
+                                .background(NirColor.wash, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 6, topTrailingRadius: 20, style: .continuous))
                             if t.viaVoice { StateChip(.draft, "ask.transcript_draft") }
                         }.frame(maxWidth: .infinity, alignment: .trailing)
                     }
-                    answer(t, isLast: t.id == vm.turns.last?.id)
+                    answer(t)
                 }
             }
         }
     }
 
-    @ViewBuilder private func answer(_ t: AskTurn, isLast: Bool) -> some View {
-        let avatar: NirmayaState = isLast ? (t.outcome == .streaming ? .thinking : vm.mascot) : (t.outcome == .error ? .error : .idle)
-        HStack(alignment: .top, spacing: Space.s) {
-            NirmayaView(state: t.outcome == .refusal ? .idle : avatar, size: 52, level: isLast ? vm.level : 0)
-            Group {
-                switch t.outcome {
-                case .streaming where t.sentences.isEmpty:
-                    Card { HStack { ProgressView(); Text("ask.thinking").font(.bodyUI).foregroundStyle(Color.muted) } }
-                case .refusal: refusal(t)
-                case .emergency: Card(fill: .stopBg, stroke: .stop) { SeverityChip(severity: .stop); Text(verbatim: t.message ?? L.t("emergency.title")).font(.bodyUI).foregroundStyle(Color.ink) }.accessibilityIdentifier("emergency")
-                case .error: Card { Chip(text: Text("ask.error.chip"), icon: "exclamationmark.triangle.fill", fg: .check, bg: .checkBg); Text(verbatim: t.message ?? L.t("error.generic")).font(.bodyUI).foregroundStyle(Color.ink) }
-                default: answerCard(t)
+    @ViewBuilder private func answer(_ t: AskTurn) -> some View {
+        switch t.outcome {
+        case .streaming where t.sentences.isEmpty:
+            KitPanel { HStack(spacing: 10) { ProgressView().tint(NirColor.ink); Text("ask.thinking").font(.ui(15)).foregroundStyle(NirColor.dim2) } }
+        case .refusal: refusal(t)
+        case .emergency:
+            VStack(alignment: .leading, spacing: 10) {
+                SeverityChip(severity: .stop)
+                Text(verbatim: t.message ?? L.t("emergency.title")).font(.ui(15)).foregroundStyle(NirColor.ink)
+            }
+            .padding(KitLayout.panelPadding).frame(maxWidth: .infinity, alignment: .leading)
+            .background(NirColor.surface, in: RoundedRectangle(cornerRadius: NirRadius.panel, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: NirRadius.panel, style: .continuous).strokeBorder(NirColor.alert, lineWidth: 1.5))
+            .accessibilityIdentifier("emergency")
+        case .error:
+            KitPanel {
+                VStack(alignment: .leading, spacing: 10) {
+                    SeverityChip(severity: .notChecked, text: "ask.error.chip")
+                    Text(verbatim: t.message ?? L.t("error.generic")).font(.ui(15)).foregroundStyle(NirColor.ink)
                 }
             }
+        default: answerCard(t)
         }
     }
 
     private func answerCard(_ t: AskTurn) -> some View {
         let order = orderedCites(t)
-        return Card {
-            if t.outcome == .answer { StateChip(.confirmed, "ask.cited_chip") } else { StateChip(.draft) }
-            ForEach(t.sentences) { s in
-                (Text(verbatim: s.text) + Text(verbatim: " " + s.cites.compactMap { order.firstIndex(of: $0).map { "[\($0 + 1)]" } }.joined()).font(.data(13, .medium, relativeTo: .footnote)).foregroundColor(Color.accentText))
-                    .font(.bodyUI).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
-            }
-            if t.outcome == .answer {
-                Button { vm.listen(t) } label: { Label(vm.speaking ? "ask.stop_listening" : "ask.listen", systemImage: vm.speaking ? "stop.fill" : "speaker.wave.2") }.buttonStyle(.quiet)
-                if !order.isEmpty {
-                    Text("assistant.sources").font(.sectionTitle).foregroundStyle(Color.muted)
-                    ForEach(Array(order.enumerated()), id: \.offset) { i, id in
-                        if let c = t.cites[id] { SourceChip(text: c.text, number: i + 1) { sourceOpen = c } }
-                    }
+        return KitPanel {
+            VStack(alignment: .leading, spacing: 12) {
+                if t.outcome == .answer { StateChip(.confirmed, "ask.cited_chip") } else { StateChip(.draft) }
+                ForEach(t.sentences) { s in
+                    (Text(verbatim: s.text) + Text(verbatim: " " + s.cites.compactMap { order.firstIndex(of: $0).map { "[\($0 + 1)]" } }.joined()).font(.figure(13)).foregroundColor(NirColor.dim2))
+                        .font(.ui(15)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
                 }
-                if t.trimmed { Text("assistant.trimmed").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.check) }
-                Text(verbatim: t.disclaimer ?? L.t("ask.not_advice")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
+                if t.outcome == .answer {
+                    Button { vm.listen(t) } label: { Label(vm.speaking ? "ask.stop_listening" : "ask.listen", systemImage: vm.speaking ? "stop.fill" : "speaker.wave.2") }.buttonStyle(.kitQuiet)
+                    if !order.isEmpty {
+                        KitHairline()
+                        Text("assistant.sources").font(.ui(13, .uiMedium)).foregroundStyle(NirColor.dim2)
+                        ForEach(Array(order.enumerated()), id: \.offset) { i, id in
+                            if let c = t.cites[id] { SourceChip(text: c.text, number: i + 1) { sourceOpen = c } }
+                        }
+                    }
+                    if t.trimmed { Text("assistant.trimmed").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+                    Text(verbatim: t.disclaimer ?? L.t("ask.not_advice")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                }
             }
         }.accessibilityIdentifier("answer")
     }
 
     private func refusal(_ t: AskTurn) -> some View {
-        Card {
-            StateChip(.unknown, "ask.no_source")
-            Text("ask.refusal.title").font(.rowTitle).foregroundStyle(Color.ink)
-            if let m = t.message { Text(verbatim: m).font(.bodyUI).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true) }
-            Text("ask.refusal.nodoubt").font(.bodyUI).foregroundStyle(Color.muted)
-            Text("ask.try_instead").font(.sectionTitle).foregroundStyle(Color.muted)
-            Label("ask.try.rephrase", systemImage: "arrow.triangle.2.circlepath").font(.bodyUI).foregroundStyle(Color.ink)
-            Label("ask.try.call", systemImage: "phone").font(.bodyUI).foregroundStyle(Color.ink)
-            Label("ask.try.add_doc", systemImage: "doc.badge.plus").font(.bodyUI).foregroundStyle(Color.ink)
+        KitPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                StateChip(.unknown, "ask.no_source")
+                Text("ask.refusal.title").font(.ui(16, .uiStrong)).foregroundStyle(NirColor.ink)
+                if let m = t.message { Text(verbatim: m).font(.ui(15)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true) }
+                Text("ask.refusal.nodoubt").font(.ui(15)).foregroundStyle(NirColor.dim2)
+                KitHairline()
+                Text("ask.try_instead").font(.ui(13, .uiMedium)).foregroundStyle(NirColor.dim2)
+                Label("ask.try.rephrase", systemImage: "arrow.triangle.2.circlepath").font(.ui(15)).foregroundStyle(NirColor.ink)
+                Label("ask.try.call", systemImage: "phone").font(.ui(15)).foregroundStyle(NirColor.ink)
+                Label("ask.try.add_doc", systemImage: "doc.badge.plus").font(.ui(15)).foregroundStyle(NirColor.ink)
+            }
         }.accessibilityIdentifier("refusal")
     }
 
@@ -391,45 +427,51 @@ struct AskView: View {
     // MARK: composer, always visible
 
     private var composer: some View {
-        VStack(spacing: 0) {
-            Divider().overlay(Color.line)
-            HStack(spacing: Space.s) {
-                TextField("", text: $text, prompt: Text("assistant.placeholder"), axis: .vertical).lineLimit(1...3)
-                    .font(.bodyUI).focused($focused).submitLabel(.send).onSubmit { send() }
-                    .padding(.horizontal, Space.m).frame(minHeight: Space.rowMin)
-                    .background(Color.surface, in: RoundedRectangle(cornerRadius: Radius.input)).overlay(RoundedRectangle(cornerRadius: Radius.input).strokeBorder(Color.line))
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                TextField("", text: $text, prompt: Text("assistant.placeholder").foregroundStyle(NirColor.dim), axis: .vertical).lineLimit(1...3)
+                    .font(.ui(16)).foregroundStyle(NirColor.ink).tint(NirColor.ink).focused($focused).submitLabel(.send).onSubmit { send() }
+                    .onChange(of: text) { _, _ in engine.keystroke() }
                     .accessibilityLabel(Text("assistant.placeholder")).accessibilityIdentifier("ask-field").disabled(app.offline)
                 Button(action: send) {
-                    Image(systemName: "paperplane").font(.system(size: 20)).foregroundStyle(Color.accentText).frame(width: 56, height: 56)
-                        .overlay(Circle().strokeBorder(Color.accentText, lineWidth: 1.5))
-                }.disabled(vm.busy || app.offline || text.trimmingCharacters(in: .whitespaces).count < 2).opacity(text.trimmingCharacters(in: .whitespaces).count < 2 ? 0.5 : 1)
-                    .accessibilityLabel(Text("assistant.send")).accessibilityIdentifier("send-question")
-                mic
+                    Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold)).foregroundStyle(NirColor.background)
+                        .frame(width: 32, height: 32).background(NirColor.ink, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .disabled(vm.busy || app.offline || text.trimmingCharacters(in: .whitespaces).count < 2)
+                .opacity(text.trimmingCharacters(in: .whitespaces).count < 2 ? 0.35 : 1)
+                .accessibilityLabel(Text("assistant.send")).accessibilityIdentifier("send-question")
             }
-            .padding(.horizontal, Space.margin).padding(.top, Space.s).padding(.bottom, 26)
-        }.background(Color.paper)
+            .padding(.leading, 18).padding(.trailing, 8).frame(minHeight: 54)
+            .background(NirColor.surface, in: Capsule()).overlay(Capsule().strokeBorder(focused ? NirColor.ink : NirColor.line, lineWidth: focused ? 2 : 1))
+            mic
+        }
+        .padding(.horizontal, KitLayout.gutter).padding(.vertical, 10)
+        .background(NirColor.background)
     }
 
     /// Hold to talk, release to send, drag away to cancel. A short tap toggles listening for people who cannot hold.
+    /// Nothing listens until the person touches the button.
     private var mic: some View {
         ZStack {
-            if vm.recording && !reduce { Circle().fill(Color.accent.opacity(0.18)).frame(width: 72, height: 72).scaleEffect(1 + vm.level * 0.3) }
-            Circle().fill(app.offline ? Color.unknown : Color.accent).frame(width: 56, height: 56)
-            Image(systemName: vm.recording ? "waveform" : "mic.fill").font(.system(size: 22)).foregroundStyle(Color.onAccent)
+            if vm.recording && !reduce { Circle().fill(NirColor.pink.opacity(0.5)).frame(width: 70, height: 70).scaleEffect(1 + vm.level * 0.3) }
+            Circle().fill(app.offline ? NirColor.dim : (vm.recording ? NirColor.pink : NirColor.ink)).frame(width: 54, height: 54)
+            Circle().strokeBorder(NirColor.ink, lineWidth: vm.recording ? 1.5 : 0).frame(width: 54, height: 54)
+            Image(systemName: vm.recording ? "waveform" : "mic.fill").font(.system(size: 20, weight: .semibold)).foregroundStyle(vm.recording ? NirColor.onField : NirColor.background)
         }
         .frame(width: 60, height: 60).contentShape(Circle())
         .gesture(DragGesture(minimumDistance: 0)
-            .onChanged { v in
+            .onChanged { _ in
                 guard !app.offline else { return }
                 if pressStart == nil {
-                    pressStart = Date(); micDown = true
+                    pressStart = Date()
                     if vm.recording && toggled { return }
                     Task { await vm.startRecording() }
                 }
             }
             .onEnded { v in
                 guard !app.offline else { pressStart = nil; return }
-                let held = Date().timeIntervalSince(pressStart ?? Date()); pressStart = nil; micDown = false
+                let held = Date().timeIntervalSince(pressStart ?? Date()); pressStart = nil
                 let away = hypot(v.translation.width, v.translation.height) > 90
                 if vm.recording && toggled { toggled = false; Task { await vm.finishRecording(cancel: away) }; return }
                 if held < 0.3 && !away { toggled = true; return }   // tap: keep listening until the next tap
@@ -444,6 +486,7 @@ struct AskView: View {
 
     private func send() {
         let q = text; text = ""; focused = false
+        engine.sent()
         Task { await vm.ask(q) }
     }
 }

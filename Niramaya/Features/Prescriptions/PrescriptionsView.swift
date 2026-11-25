@@ -18,12 +18,12 @@ struct PrescriptionsSection: View {
     var vm: RxVM
     @State private var openRx: Rx?
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.l) {
-            if let e = vm.error { Notice(verbatim: e, severity: .check) { Task { await vm.load() } } }
-            if vm.items.isEmpty && vm.loaded && vm.error == nil { Card { EmptyState(icon: "doc.richtext", title: "rx.empty") } }
+        VStack(alignment: .leading, spacing: 16) {
+            if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load() } } }
+            if vm.items.isEmpty && vm.loaded && vm.error == nil { KitPanel { EmptyState("rx.empty") } }
             if let first = vm.items.first { PrescriptionBody(rx: first, expanded: true) }
             if vm.items.count > 1 {
-                SectionLabel("rx.earlier")
+                KitSectionHead("rx.earlier")
                 RowGroup {
                     ForEach(vm.items.dropFirst()) { rx in
                         NavigationLink { PrescriptionDetail(rx: rx) } label: {
@@ -46,30 +46,30 @@ struct PrescriptionBody: View {
     @State private var busy = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
+        VStack(alignment: .leading, spacing: 12) {
             Card {
                 HStack {
-                    Text(verbatim: rx.number ?? "-").font(.data(17, .medium)).foregroundStyle(Color.ink)
+                    Text(verbatim: rx.number ?? "-").font(.figure(17)).foregroundStyle(NirColor.ink)
                     Spacer()
                     if rx.status == "signed" { StateChip(.confirmed, "rxstatus.signed") } else if rx.status == "voided" { SeverityChip(severity: .stop) } else { StateChip(.draft, "rxstatus.draft") }
                 }
-                if let d = rx.signedAt { Text(verbatim: d.formatted(.dateTime.day().month(.wide).year().locale(L.locale))).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted) }
+                if let d = rx.signedAt { Text(verbatim: d.formatted(.dateTime.day().month(.wide).year().locale(L.locale))).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
                 ForEach(rx.items.filter { $0.action == "start" }) { i in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "\(i.name) \(i.doseText ?? "")").font(.data(16, .medium, relativeTo: .body)).foregroundStyle(Color.ink)
-                        Text(L.t("rx.schedule", i.times.count, i.times.joined(separator: ", "))).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
+                        Text(verbatim: "\(i.name) \(i.doseText ?? "")").font(.figure(16, relativeTo: .body)).foregroundStyle(NirColor.ink)
+                        Text(L.t("rx.schedule", i.times.count, i.times.joined(separator: ", "))).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
                     }
-                    Divider().overlay(Color.line)
+                    KitHairline()
                 }
                 let stops = rx.items.filter { $0.action == "stop" }
-                if !stops.isEmpty { Text(L.t("rx.stop", stops.map(\.name).joined(separator: ", "))).font(.ui(15, .medium, relativeTo: .subheadline)).foregroundStyle(Color.check) }
-                if let f = rx.followUpDays { Text(L.t("rx.follow_up", f)).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.ink) }
+                if !stops.isEmpty { Text(L.t("rx.stop", stops.map(\.name).joined(separator: ", "))).font(.ui(15, .uiMedium, relativeTo: .subheadline)).foregroundStyle(NirColor.ink) }
+                if let f = rx.followUpDays { Text(L.t("rx.follow_up", f)).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink) }
             }
-            if let error { Notice(verbatim: error, severity: .check) }
+            if let error { Notice(verbatim: error, severity: .info) }
             if rx.status == "signed" {
-                AdaptiveStack(spacing: Space.m) {
-                    Button { Task { await openPDF() } } label: { Text("rx.open_pdf") }.buttonStyle(.primary).disabled(busy).accessibilityIdentifier("open-pdf")
-                    Button { Task { await share() } } label: { Text("rx.share") }.buttonStyle(.secondary).disabled(busy)
+                AdaptiveStack(spacing: 12) {
+                    Button { Task { await openPDF() } } label: { Text("rx.open_pdf") }.buttonStyle(.kit(.primary, fullWidth: true)).disabled(busy).accessibilityIdentifier("open-pdf")
+                    Button { Task { await share() } } label: { Text("rx.share") }.buttonStyle(.kit(.secondary, fullWidth: true)).disabled(busy)
                 }
                 if let shareURL { ShareLink(item: shareURL) { Label { Text(verbatim: shareURL.absoluteString).font(.ui(13, relativeTo: .footnote)) } icon: { Image(systemName: "square.and.arrow.up") } } }
             }

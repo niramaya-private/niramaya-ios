@@ -58,21 +58,21 @@ struct ShareSheet: View {
     @State private var announced: Set<Int> = []
 
     var body: some View {
-        SheetScaffold(title: "share.title") {
-            Text("share.for_how_long").font(.sectionTitle).foregroundStyle(Color.muted)
+        NirSheet(title: "share.title") {
+            Text("share.for_how_long").font(.ui(13, .uiMedium)).foregroundStyle(NirColor.dim2)
             Segments(options: [(15, "share.15m"), (60, "share.1h"), (480, "share.8h")], selection: Binding(get: { vm.minutes }, set: { vm.minutes = $0; Task { await vm.make() } }))
-            if let e = vm.error { Notice(verbatim: e, severity: .check) { Task { await vm.make() } } }
+            if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.make() } } }
             qrArea
-            Text("share.brightness").font(.ui(13, relativeTo: .footnote)).foregroundStyle(Color.muted)
-            Card(padding: Space.m) {
+            Text("share.brightness").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+            Card(padding: 12) {
                 ToggleRow(title: "qr.read", hint: nil, isOn: .constant(true), locked: true)
-                Divider().overlay(Color.line)
+                KitHairline()
                 ToggleRow(title: "share.record_consult", hint: nil, isOn: Binding(get: { vm.allowRecord }, set: { vm.allowRecord = $0; Task { await vm.make() } }))
-                Divider().overlay(Color.line)
+                KitHairline()
                 ToggleRow(title: "share.add_to_records", hint: nil, isOn: Binding(get: { vm.allowWrite }, set: { vm.allowWrite = $0; Task { await vm.make() } }))
             }
-            Button(role: .destructive) { confirmRevoke = true } label: { Text("share.revoke") }.buttonStyle(SecondaryButtonStyle(tint: .stop)).accessibilityIdentifier("revoke-access")
-            Text(vm.scanned.map { L.t("share.scanned_by", $0.granteeName ?? L.t("share.a_doctor")) } ?? L.t("share.nobody_scanned")).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted)
+            Button(role: .destructive) { confirmRevoke = true } label: { Text("share.revoke") }.buttonStyle(.kit(.destructive, fullWidth: true)).accessibilityIdentifier("revoke-access")
+            Text(vm.scanned.map { L.t("share.scanned_by", $0.granteeName ?? L.t("share.a_doctor")) } ?? L.t("share.nobody_scanned")).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
         }
         .confirmationDialog(Text("share.revoke.confirm"), isPresented: $confirmRevoke, titleVisibility: .visible) {
             Button("share.revoke", role: .destructive) { Haptic.rigid(); Task { await vm.revoke() } }
@@ -94,23 +94,23 @@ struct ShareSheet: View {
                 let total = c.scanBefore.timeIntervalSince(vm.createdAt)
                 let left = max(0, c.scanBefore.timeIntervalSince(tl.date))
                 let expired = left <= 0
-                VStack(spacing: Space.m) {
+                VStack(spacing: 12) {
                     ZStack {
-                        Circle().stroke(Color.neem100, lineWidth: 6)
-                        Circle().trim(from: 0, to: reduce ? 1 : (total > 0 ? left / total : 0)).stroke(expired ? Color.unknown : Color.accent, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
+                        Circle().stroke(NirColor.wash, lineWidth: 6)
+                        Circle().trim(from: 0, to: reduce ? 1 : (total > 0 ? left / total : 0)).stroke(expired ? NirColor.dim : NirColor.ink, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
                         Image(uiImage: img).interpolation(.none).resizable().scaledToFit().frame(width: 160, height: 160).padding(12)
                             .background(Color.white, in: RoundedRectangle(cornerRadius: 8)).blur(radius: expired ? 10 : 0)
                             .accessibilityIdentifier("qr-image")
-                        if expired { Text("share.expired").font(.ui(17, .semibold)).foregroundStyle(Color.ink).multilineTextAlignment(.center).padding(Space.s).background(Color.paper.opacity(0.9), in: RoundedRectangle(cornerRadius: 8)).frame(width: 150) }
+                        if expired { Text("share.expired").font(.ui(17, .uiStrong)).foregroundStyle(NirColor.ink).multilineTextAlignment(.center).padding(8).background(NirColor.background.opacity(0.9), in: RoundedRectangle(cornerRadius: 8)).frame(width: 150) }
                     }
                     .frame(width: 262, height: 262).frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(L.t("share.qr.a11y", countdown(left))))
                     if expired {
-                        Button { Task { await vm.make() } } label: { Text("share.make_new") }.buttonStyle(.primary)
+                        Button { Task { await vm.make() } } label: { Text("share.make_new") }.buttonStyle(.kit(.primary, fullWidth: true))
                     } else {
-                        Text(verbatim: countdown(left)).font(.data(28, .medium, relativeTo: .title)).foregroundStyle(Color.ink).frame(maxWidth: .infinity)
-                        Text(L.t("share.expires_at", Fmt.time(c.scanBefore))).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(Color.muted).frame(maxWidth: .infinity)
+                        Text(verbatim: countdown(left)).font(.figure(28, relativeTo: .title)).foregroundStyle(NirColor.ink).frame(maxWidth: .infinity)
+                        Text(L.t("share.expires_at", Fmt.time(c.scanBefore))).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).frame(maxWidth: .infinity)
                     }
                 }
                 .onChange(of: Int(left)) { _, s in
@@ -118,11 +118,11 @@ struct ShareSheet: View {
                 }
             }
         } else if vm.ended {
-            VStack(spacing: Space.s) {
-                Image(systemName: "lock.fill").font(.system(size: 32)).foregroundStyle(Color.muted)
-                Text("share.ended").font(.display(24, relativeTo: .title2)).foregroundStyle(Color.ink)
-                Button { Task { await vm.make() } } label: { Text("share.make_new") }.buttonStyle(.secondary)
-            }.frame(maxWidth: .infinity).padding(Space.l)
+            VStack(spacing: 8) {
+                Image(systemName: "lock.fill").font(.system(size: 32)).foregroundStyle(NirColor.dim2)
+                Text("share.ended").font(.display(24, relativeTo: .title2)).foregroundStyle(NirColor.ink)
+                Button { Task { await vm.make() } } label: { Text("share.make_new") }.buttonStyle(.kit(.secondary, fullWidth: true))
+            }.frame(maxWidth: .infinity).padding(16)
         } else {
             ProgressView().frame(maxWidth: .infinity, minHeight: 200)
         }
