@@ -14,6 +14,10 @@ final class Session {
 
     func restore() async {
         if Launch.has("-signout") { Keychain.remove("access"); Keychain.remove("refresh") }
+        #if DEBUG
+        // Debug only: sign in with a one time code that was planted in the database. It never asks the server to send a code.
+        if Keychain.get("access") == nil, let id = Launch.value("-signinid"), let code = Launch.value("-signincode") { try? await verify(identifier: id, code: code) }
+        #endif
         if Keychain.get("access") != nil {
             user = try? await APIClient.shared.get("/api/me", as: User.self)
             if let u = user, u.role != "patient" { await signOut(); notice = L.t("login.not_patient") }
