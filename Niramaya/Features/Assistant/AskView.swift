@@ -426,7 +426,7 @@ struct AskView: View {
             VStack(alignment: .leading, spacing: 12) {
                 StateChip(.draft, "ask.draft_chip")
                 ForEach(t.sentences) { s in
-                    (Text(verbatim: s.text) + Text(verbatim: " " + s.cites.compactMap { order.firstIndex(of: $0).map { "[\($0 + 1)]" } }.joined()).font(.figure(13)).foregroundColor(NirColor.dim2))
+                    Text("\(Text(verbatim: s.text))\(Text(verbatim: " " + s.cites.compactMap { order.firstIndex(of: $0).map { "[\($0 + 1)]" } }.joined()).font(.figure(13)).foregroundColor(NirColor.dim2))")
                         .font(.ui(15)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
                 }
                 if t.outcome == .answer {

@@ -66,9 +66,11 @@ final class QRVM {
 
 /// Bottom sheet: pick how long, show the code in a draining ring, revoke. Brightness goes to full while open.
 struct ShareSheet: View {
+    /// The screen of the foreground window scene (UIScreen.main is deprecated).
+    static var screen: UIScreen? { UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }.first }
     @State private var vm = QRVM()
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var previousBrightness: CGFloat = UIScreen.main.brightness
+    @State private var previousBrightness: CGFloat = ShareSheet.screen?.brightness ?? 0.5
     @State private var confirmRevoke = false
     @State private var announced: Set<Int> = []
 
@@ -94,13 +96,13 @@ struct ShareSheet: View {
             Button("common.cancel", role: .cancel) {}
         } message: { Text("share.revoke.note") }
         .task {
-            previousBrightness = UIScreen.main.brightness
-            UIScreen.main.brightness = 1
+            previousBrightness = Self.screen?.brightness ?? 0.5
+            Self.screen?.brightness = 1
             await vm.loadGrants()
             await vm.make()
             while !Task.isCancelled { try? await Task.sleep(for: .seconds(4)); await vm.loadGrants() }
         }
-        .onDisappear { UIScreen.main.brightness = previousBrightness }
+        .onDisappear { Self.screen?.brightness = previousBrightness }
     }
 
     @ViewBuilder private var qrArea: some View {
