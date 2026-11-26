@@ -6,10 +6,20 @@ final class Session {
     var user: User?
     var ready = false
     var notice: String?
+    /// Set when the server refused to renew the session (not when the person chose to sign out): the welcome cards show a calm "Please sign in again".
+    var expired = false
 
     init() {
-        Task { await APIClient.shared.setSignedOutHandler { [weak self] in Task { @MainActor in self?.user = nil } } }
+        Task { [weak self] in await APIClient.shared.setSignedOutHandler { [weak self] in Task { @MainActor in self?.sessionEnded() } } }
         Task { await restore() }
+    }
+
+    /// The server refused to renew the session: forget it and say so once on the welcome cards. Ignored when nobody is signed in.
+    private func sessionEnded() {
+        guard user != nil else { return }
+        Keychain.remove("access"); Keychain.remove("refresh")
+        user = nil; expired = true
+        Task { await LocalData.wipe() }
     }
 
     func restore() async {
@@ -19,7 +29,11 @@ final class Session {
         if Keychain.get("access") == nil, let id = Launch.value("-signinid"), let code = Launch.value("-signincode") { try? await verify(identifier: id, code: code) }
         #endif
         if Keychain.get("access") != nil {
-            user = try? await APIClient.shared.get("/api/me", as: User.self)
+            do { user = try await APIClient.shared.get("/api/me", as: User.self) }
+            catch let e as APIError where e.status == 401 {  // the saved session cannot be renewed
+                Keychain.remove("access"); Keychain.remove("refresh"); expired = true
+                await LocalData.wipe()
+            } catch {}
             if let u = user, u.role != "patient" { await signOut(); notice = L.t("login.not_patient") }
         }
         if let u = user { L.code = Config.languages.contains { $0.code == L.code } ? L.code : u.preferredLanguage }
@@ -49,6 +63,8 @@ final class Session {
         if let rt = Keychain.get("refresh") { try? await APIClient.shared.fire("POST", "/api/auth/logout", body: ["refresh_token": rt], auth: false) }
         Keychain.remove("access"); Keychain.remove("refresh")
         user = nil
+        notice = nil
+        await LocalData.wipe()
     }
 
     func setName(_ name: String) {
@@ -57,6 +73,7 @@ final class Session {
 
     func setLanguage(_ code: String) async {
         L.code = code
+        guard user != nil else { return }  // signed out: the choice stays on this phone only
         try? await APIClient.shared.fire("PATCH", "/api/me", body: ["preferred_language": code])
     }
 }

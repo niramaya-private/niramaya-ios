@@ -38,6 +38,11 @@
 		<string>NotoSansDevanagari-Regular.ttf</string>
 		<string>NotoSansDevanagari-Bold.ttf</string>
 	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchPine</string>
+	</dict>
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
 </dict>

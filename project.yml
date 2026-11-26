@@ -23,7 +23,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.niramaya.patient
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Niramaya
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_NSHealthShareUsageDescription: Niramaya only reads your steps, heart rate, sleep, blood pressure, glucose and weight so your doctor can see how you are doing. It never writes to Apple Health and only reads what you allow.
@@ -41,6 +40,8 @@ targets:
         API_BASE_URL: $(API_BASE_URL)
         UIAppFonts: [Fraunces-SemiBold.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf, GeistMono-Medium.ttf, NotoSerifDevanagari-Bold.ttf, NotoSansDevanagari-Regular.ttf, NotoSansDevanagari-Bold.ttf]
         UIUserInterfaceStyle: Light
+        UILaunchScreen:
+          UIColorName: LaunchPine
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           NSAllowsArbitraryLoadsInWebContent: false

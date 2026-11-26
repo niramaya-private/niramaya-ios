@@ -43,8 +43,16 @@ struct RootView: View {
     @Environment(Session.self) private var session
     @Environment(AppState.self) private var app
     @Environment(ProfileStore.self) private var profile
-    @State private var welcomed = Launch.has("-skipwelcome") || (!Launch.has("-welcome") && UserDefaults.standard.bool(forKey: "welcomeSeen"))
+    @Environment(DoseStore.self) private var doses
+    @Environment(ToastCenter.self) private var toasts
+    /// The welcome cards come first every time nobody is signed in (first run, after sign out, after an expired session).
+    /// Back from the sign in form returns to the last card. Nothing here is saved to disk.
+    @State private var welcomed = Launch.has("-skipwelcome")
+    @State private var cameBack = false
     @State private var mode: AuthMode = Launch.has("-signup") ? .signUp : .signIn
+    /// The splash plays once per launch. Signing out never brings it back.
+    @State private var splashHeld = true
+    private let frozenSplash = Launch.value("-splashat") != nil
 
     private var stage: String {
         if !session.ready { return "launching" }
@@ -57,23 +65,62 @@ struct RootView: View {
     }
 
     var body: some View {
-        Group {
-            switch stage {
-            case "launching": LaunchScreen()
-            case "welcome": WelcomeView { m in UserDefaults.standard.set(true, forKey: "welcomeSeen"); mode = m; welcomed = true }
-            case "signin": LoginFlow(mode: $mode, onBack: { welcomed = false })
-            case "profilefailed": ProfileFailedView()
-            case "onboarding": OnboardingFlow(profile: profile.profile)
-            default: MainTabs()
+        ZStack {
+            Group {
+                switch stage {
+                case "launching": SplashView(still: true)
+                case "welcome":
+                    WelcomeView(onFinished: { m in mode = m; welcomed = true }, startPage: cameBack ? WelcomeView.count - 1 : 0)
+                        .overlay(alignment: .top) { ToastHost().padding(.top, 58) }
+                case "signin":
+                    LoginFlow(mode: $mode, onBack: { cameBack = true; welcomed = false })
+                        .overlay(alignment: .top) { ToastHost().padding(.top, 58) }
+                case "profilefailed": ProfileFailedView()
+                case "onboarding": OnboardingFlow(profile: profile.profile)
+                default: MainTabs()
+                }
+            }
+            .id(stage)
+            .transition(.opacity)
+            .animation(.smooth(duration: 0.25), value: stage)
+
+            if splashHeld {
+                SplashView()
+                    .transition(.opacity.animation(.easeOut(duration: 0.25)))
+                    .zIndex(1)
             }
         }
-        .id(stage)
-        .transition(.opacity)
-        .animation(.smooth(duration: 0.25), value: stage)
         .background(NirColor.background.ignoresSafeArea())
+        .task {
+            guard !frozenSplash else { return }
+            try? await Task.sleep(for: .seconds(SplashView.length))
+            while !session.ready { try? await Task.sleep(for: .milliseconds(50)) }
+            splashHeld = false
+        }
         .task(id: session.user?.id) {
-            guard let id = session.user?.id else { profile.reset(); return }
+            guard let id = session.user?.id else { return }
             await profile.load(userId: id)
+        }
+        // Signed out, by choice or because the session could not be renewed: forget everything about the person and start at the first card.
+        .onChange(of: session.user?.id) { old, new in
+            guard old != nil, new == nil else { return }
+            profile.reset(); doses.wipe(); app.wipe(); HealthSyncCenter.shared.wipe()
+            welcomed = false; cameBack = false; mode = .signIn
+        }
+        .onChange(of: session.expired) { _, now in
+            guard now else { return }
+            session.expired = false
+            toasts.say(L.t("session.expired"))
+        }
+        .task {
+            #if DEBUG
+            // `-autosignout <seconds>` and `-autoexpire <seconds>` walk the two sign out paths without a touch driver.
+            if let s = Launch.value("-autosignout").flatMap(Double.init) { try? await Task.sleep(for: .seconds(s)); await session.signOut() }
+            if let s = Launch.value("-autoexpire").flatMap(Double.init) {
+                try? await Task.sleep(for: .seconds(s))
+                Keychain.remove("access"); Keychain.remove("refresh"); session.user = nil; session.expired = true; await LocalData.wipe()
+            }
+            #endif
         }
     }
 }

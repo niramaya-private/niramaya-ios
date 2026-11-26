@@ -1,25 +1,33 @@
 import SwiftUI
 
-/// The wordmark on the cream canvas, while the saved session is checked.
-struct LaunchScreen: View {
+enum AuthMode { case signIn, signUp }
+
+/// The mascot on the auth screens. It reacts: it watches while you type, thinks while a code is sent or checked, looks
+/// concerned when something went wrong and hops happily when sign in worked.
+struct AuthMascot: View {
+    enum Mood { case calm, typing, working, concerned, happy }
+    var mood: Mood = .calm
+    var size: CGFloat = 40
+    @State private var engine = NirmayaMascotEngine()
+
     var body: some View {
-        Text("app.name_dot")
-            .font(.display(72, relativeTo: .largeTitle))
-            .tracking(-72 * 0.01)
-            .foregroundStyle(NirColor.ink)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(NirColor.background)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("app.name"))
+        NirmayaMascotView(size: size, engine: engine) {
+            switch mood {
+            case .calm: OrbSignal(state: .idle)
+            case .typing: OrbSignal(state: .idle, isTyping: true)
+            case .working: OrbSignal(state: .thinking)
+            case .concerned: OrbSignal(state: .error)
+            case .happy: OrbSignal(state: .speaking, agentLevel: 0.9)
+            }
+        }
+        .frame(width: size * 1.55, height: size * 1.55)
+        .accessibilityHidden(true)
     }
 }
 
-enum AuthMode { case signIn, signUp }
-
 /// Sign in and the first step of sign up are the same: a phone number or email, then a six digit code. A new
-/// identity gets an account on its first code, and the app then asks for the details. Sign in: a phone number or email, then a six digit code. No password. The language menu is at the top.
+/// identity gets an account on its first code, and the app then asks for the details. No password.
+/// The top bar is the same on every auth page: back, progress dots (sign up) and the language menu.
 struct LoginFlow: View {
     @Binding var mode: AuthMode
     var onBack: (() -> Void)?
@@ -41,7 +49,12 @@ struct LoginFlow: View {
     private var valid: Bool { trimmed.count >= 3 }
     private var langName: String { Config.languages.first { $0.code == lang }?.name ?? lang }
     private var signUp: Bool { mode == .signUp }
-    private var progress: Int { codeStep ? (code.count >= 6 ? 4 : (code.count >= 3 ? 3 : 2)) : (valid ? 1 : 0) }
+    private var mood: AuthMascot.Mood {
+        if session.user != nil { return .happy }
+        if busy { return .working }
+        if error != nil || errorKey != nil { return .concerned }
+        return codeStep || !identifier.isEmpty ? .typing : .calm
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -49,21 +62,19 @@ struct LoginFlow: View {
                 VStack(alignment: .leading, spacing: 0) {
                     topBar
                     if !keyboardUp {
-                        CareFan(progress: progress, done: session.user != nil, width: 250, shake: shakes)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 12)
-                            .padding(.bottom, 30)
+                        banner.padding(.top, 8).padding(.bottom, 22)
                     }
                     header
-                        .padding(.bottom, keyboardUp ? 18 : 28)
-                        .riseIn(index: 1, delay: 0.1)
+                        .padding(.top, keyboardUp ? 8 : 0)
+                        .padding(.bottom, 22)
+                        .riseIn(index: 1, delay: 0.05)
                     form
-                        .riseIn(index: 2, delay: 0.1)
+                        .riseIn(index: 2, delay: 0.05)
                     Color.clear.frame(height: 24).id("end")
                 }
-                .padding(.horizontal, 22)
+                .padding(.horizontal, 24)
                 .padding(.vertical, 8)
-                .frame(maxWidth: 440)
+                .frame(maxWidth: 480)
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -79,8 +90,10 @@ struct LoginFlow: View {
         .background(NirColor.background.ignoresSafeArea())
         .animation(.easeOut(duration: 0.2), value: codeStep)
         .sensoryFeedback(.error, trigger: shakes)
+        .sensoryFeedback(.success, trigger: session.user?.id)
         .task {
             if Launch.open == "logincode" { identifier = "meera.nair@niramaya.demo"; sent = OtpSent(sent: true, expiresIn: 300, resendAfter: 24, devCode: nil); left = 24; return }
+            if Launch.has("-wrongcode") { identifier = "meera.nair@niramaya.demo"; sent = OtpSent(sent: true, expiresIn: 300, resendAfter: 0, devCode: nil); codeStep = true; error = L.t("login.code.wrong"); return }
             if let id = Launch.value("-autologin") {
                 identifier = id; await send()
                 if Launch.has("-stopatcode") { return }
@@ -93,48 +106,53 @@ struct LoginFlow: View {
         }
     }
 
+    // MARK: top bar
+
     private var topBar: some View {
-        HStack {
-            if codeStep {
-                Button { code = ""; error = nil; codeStep = false } label: { Label("common.back", systemImage: "chevron.left") }
-                    .buttonStyle(.kitQuiet)
-            } else if let onBack {
-                Button { onBack() } label: { Label("common.back", systemImage: "chevron.left") }
-                    .buttonStyle(.kitQuiet).accessibilityIdentifier("auth-back")
-            }
+        HStack(spacing: 8) {
+            Button {
+                if codeStep { code = ""; error = nil; codeStep = false } else { onBack?() }
+            } label: { Label("common.back", systemImage: "chevron.left") }
+                .buttonStyle(.kitQuiet).accessibilityIdentifier("auth-back")
+                .opacity(codeStep || onBack != nil ? 1 : 0).disabled(!(codeStep || onBack != nil))
             Spacer()
-            if signUp { StepDots(current: 0, total: OnboardingFlow.total).padding(.trailing, 8) }
-            Menu {
-                ForEach(Config.languages, id: \.code) { l in Button(l.name) { Haptic.selection(); lang = l.code; Task { await session.setLanguage(l.code) } } }
-            } label: {
-                Label { Text(verbatim: langName) } icon: { Image(systemName: "globe") }
-                    .font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
-                    .padding(.horizontal, 12).frame(minHeight: 32).background(NirColor.wash, in: Capsule())
-                    .frame(minHeight: 44)
-            }
-            .accessibilityLabel(Text("login.language"))
+            if signUp { StepDots(current: 0, total: OnboardingFlow.total) }
+            Spacer()
+            LanguageMenu(lang: $lang, name: langName)
         }
         .padding(.top, 4)
     }
 
+    /// A photograph from the clinic, the same family as the welcome cards. Hidden while the keyboard is up.
+    private var banner: some View {
+        Color.clear
+            .frame(height: 150)
+            .overlay { Image("AuthClinic").resizable().scaledToFill() }
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(NirColor.rule, lineWidth: 1))
+            .accessibilityHidden(true)
+    }
+
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ZStack(alignment: .leading) {
-                Text(signUp ? "signup.title" : "app.name_dot").opacity(codeStep ? 0 : 1)
-                Text("login.code.title").opacity(codeStep ? 1 : 0)
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(codeStep ? "login.code.title" : (signUp ? "signup.title" : "login.title"))
+                    .font(.display(40, relativeTo: .largeTitle))
+                    .tracking(-40 * 0.02)
+                    .foregroundStyle(NirColor.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Group {
+                    if codeStep { Text(L.t("login.code.sent_to", identifier)) } else { Text(signUp ? "signup.sub" : "login.welcome_sub") }
+                }
+                .font(.ui(16, relativeTo: .body))
+                .foregroundStyle(NirColor.dim2)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .font(.display(signUp ? 44 : 56, relativeTo: .largeTitle))
-            .tracking(-(signUp ? 44 : 56) * 0.045)
-            .foregroundStyle(NirColor.ink)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .accessibilityAddTraits(.isHeader)
-            Group {
-                if codeStep { Text(L.t("login.code.sent_to", identifier)) } else { Text(signUp ? "signup.sub" : "login.welcome_sub") }
-            }
-            .font(.ui(17, relativeTo: .body))
-            .foregroundStyle(NirColor.dim2)
-            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            AuthMascot(mood: mood, size: 34)
+                .animation(nil, value: mood)
         }
     }
 
@@ -142,7 +160,6 @@ struct LoginFlow: View {
         VStack(alignment: .leading, spacing: 14) {
             if let n = session.notice { Notice(verbatim: n, severity: .info) }
             if codeStep { codeForm } else { identifierForm }
-            if let error { Notice(verbatim: error, severity: .info) }
         }
     }
 
@@ -151,6 +168,8 @@ struct LoginFlow: View {
             Field(label: "login.identifier", text: $identifier, prompt: "login.identifier.prompt", mono: false, keyboard: .emailAddress, error: errorKey, id: "identifier")
                 .submitLabel(.continue)
                 .onSubmit { if valid { Task { await send() } } }
+                .onChange(of: identifier) { errorKey = nil; error = nil }
+            if let error { Label { Text(verbatim: error) } icon: { Image(systemName: "exclamationmark.circle.fill") }.font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.ink) }
             Button { Task { await send() } } label: { busyLabel("login.continue") }
                 .buttonStyle(.kit(.primary, fullWidth: true))
                 .disabled(!valid || busy)
@@ -167,7 +186,8 @@ struct LoginFlow: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("login.code").font(.ui(13.5, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.ink)
-                CodeField(code: $code, sent: sent) { value in Task { await verify(value) } }
+                CodeField(code: $code, sent: sent, shake: shakes) { value in Task { await verify(value) } }
+                if let error { Label { Text(verbatim: error) } icon: { Image(systemName: "exclamationmark.circle.fill") }.font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true) }
             }
             Button { Task { await verify(code) } } label: { busyLabel("login.verify") }
                 .buttonStyle(.kit(.primary, fullWidth: true))
@@ -180,7 +200,7 @@ struct LoginFlow: View {
                 KitDataCaption(L.t("login.code.resend_in", left / 60, left % 60)).frame(minHeight: 44)
             } else {
                 Button { Task { await send(stay: true) } } label: { Text("login.code.resend") }
-                    .buttonStyle(.kitQuiet).disabled(busy)
+                    .buttonStyle(.kitQuiet).disabled(busy).accessibilityIdentifier("resend")
             }
         }
     }
@@ -212,7 +232,7 @@ struct LoginFlow: View {
 
     private func verify(_ value: String) async {
         guard value.count == 6, !busy else { return }
-        busy = true; defer { busy = false }
+        busy = true; error = nil; defer { busy = false }
         do { try await session.verify(identifier: trimmed, code: value) }
         catch let e as APIError {
             if e.code == "NOT_PATIENT" { codeStep = false; return }
@@ -230,12 +250,19 @@ struct LoginFlow: View {
 private struct CodeField: View {
     @Binding var code: String
     let sent: OtpSent?
+    var shake = 0
     let onComplete: (String) -> Void
     @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 14) {
             HStack(spacing: 8) { ForEach(0..<6, id: \.self) { box($0) } }
+                .keyframeAnimator(initialValue: CGFloat(0), trigger: shake) { content, x in content.offset(x: x) } keyframes: { _ in
+                    let a: CGFloat = reduceMotion ? 0 : 1
+                    LinearKeyframe(-9 * a, duration: 0.06); LinearKeyframe(8 * a, duration: 0.08)
+                    LinearKeyframe(-5 * a, duration: 0.07); LinearKeyframe(0, duration: 0.08)
+                }
                 .accessibilityHidden(true)
                 .overlay {
                     TextField("", text: $code)

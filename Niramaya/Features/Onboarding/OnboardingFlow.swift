@@ -53,6 +53,8 @@ struct StepScaffold<Content: View, Footer: View>: View {
     let title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
     var onBack: (() -> Void)?
+    /// The mascot beside the title: calm by default, concerned when the step shows a problem, happy on the last page.
+    var mood: AuthMascot.Mood = .calm
     @ViewBuilder var content: Content
     @ViewBuilder var footer: Footer
 
@@ -66,31 +68,35 @@ struct StepScaffold<Content: View, Footer: View>: View {
                 Spacer()
                 StepDots(current: index, total: OnboardingFlow.total)
             }
-            .padding(.horizontal, 22).padding(.top, 4)
+            .padding(.horizontal, 24).padding(.top, 4)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(title)
-                            .font(.display(34, relativeTo: .largeTitle)).tracking(-34 * 0.01)
-                            .foregroundStyle(NirColor.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityAddTraits(.isHeader)
-                        if let subtitle {
-                            Text(subtitle).font(.ui(17, relativeTo: .body)).foregroundStyle(NirColor.dim2)
-                                .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .top, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(title)
+                                .font(.display(34, relativeTo: .largeTitle)).tracking(-34 * 0.02)
+                                .foregroundStyle(NirColor.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityAddTraits(.isHeader)
+                            if let subtitle {
+                                Text(subtitle).font(.ui(16, relativeTo: .body)).foregroundStyle(NirColor.dim2)
+                                    .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                            }
                         }
+                        Spacer(minLength: 0)
+                        AuthMascot(mood: mood, size: 30)
                     }
                     content
                 }
-                .padding(.horizontal, 22).padding(.top, 20).padding(.bottom, 24)
+                .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
 
             VStack(spacing: 4) { footer }
-                .padding(.horizontal, 22).padding(.bottom, 12).padding(.top, 8)
+                .padding(.horizontal, 24).padding(.bottom, 12).padding(.top, 8)
         }
         .frame(maxWidth: 440)
         .frame(maxWidth: .infinity)
@@ -145,7 +151,7 @@ private struct AboutStep: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        StepScaffold(index: 1, title: "onboarding.about.title", subtitle: "onboarding.about.sub") {
+        StepScaffold(index: 1, title: "onboarding.about.title", subtitle: "onboarding.about.sub", mood: draft.banner == nil ? .calm : .concerned) {
             AboutForm(draft: draft)
             if let b = draft.banner { Notice(verbatim: b, severity: .info) }
         } footer: {
@@ -164,7 +170,7 @@ private struct BodyStep: View {
     @Environment(ProfileStore.self) private var store
 
     var body: some View {
-        StepScaffold(index: 2, title: "onboarding.body.title", subtitle: "onboarding.body.sub", onBack: back) {
+        StepScaffold(index: 2, title: "onboarding.body.title", subtitle: "onboarding.body.sub", onBack: back, mood: draft.banner == nil ? .calm : .concerned) {
             BodyForm(draft: draft, bmi: store.profile?.bmi)
             if let b = draft.banner { Notice(verbatim: b, severity: .info) }
         } footer: {
@@ -193,7 +199,7 @@ private struct AvatarStep: View {
     private var group: String { store.profile?.avatarGroup ?? "xa" }
 
     var body: some View {
-        StepScaffold(index: 3, title: "onboarding.avatar.title", subtitle: "onboarding.avatar.sub", onBack: back) {
+        StepScaffold(index: 3, title: "onboarding.avatar.title", subtitle: "onboarding.avatar.sub", onBack: back, mood: error == nil ? .calm : .concerned) {
             AvatarChooser(group: group, seed: $seed)
             if let error { Notice(verbatim: error, severity: .info) }
         } footer: {
@@ -220,7 +226,7 @@ private struct DoneStep: View {
     private var first: String { (store.profile?.name ?? "").split(separator: " ").first.map(String.init) ?? "" }
 
     var body: some View {
-        StepScaffold(index: 6, title: "onboarding.done.title", onBack: back) {
+        StepScaffold(index: 6, title: "onboarding.done.title", onBack: back, mood: error == nil ? .happy : .concerned) {
             VStack(spacing: 20) {
                 if let key = AvatarKey(seed) {
                     ColorField(key.fill, padding: 20) {
