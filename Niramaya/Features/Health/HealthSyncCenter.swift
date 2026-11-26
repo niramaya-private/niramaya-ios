@@ -48,7 +48,7 @@ final class HealthSyncCenter {
     private var fake: Bool { Launch.has("-fakehealth") }
 
     private var readTypes: Set<HKObjectType> {
-        Set(HType.allCases.map { $0.sampleType as HKObjectType } + [HKQuantityType(.bloodPressureDiastolic)])
+        Set(HType.allCases.map { $0.sampleType as HKObjectType } + [HKQuantityType(.bloodPressureDiastolic), HKQuantityType(.height)])
     }
 
     // MARK: access
@@ -82,6 +82,14 @@ final class HealthSyncCenter {
             if let s = await newest(t.sampleType) { out[t] = s.endDate }
         }
         lastSample = out; statusLoaded = true
+    }
+
+    /// The newest height and weight in Apple Health, only to offer as a prefill at sign up. Nothing is uploaded from here.
+    func latestBody() async -> (heightCm: Double?, weightKg: Double?) {
+        if fake { return (168, 64.5) }
+        let h = (await newest(HKQuantityType(.height))) as? HKQuantitySample
+        let w = (await newest(HKQuantityType(.bodyMass))) as? HKQuantitySample
+        return (h?.quantity.doubleValue(for: .meterUnit(with: .centi)), w?.quantity.doubleValue(for: .gramUnit(with: .kilo)))
     }
 
     private func newest(_ type: HKSampleType) async -> HKSample? {

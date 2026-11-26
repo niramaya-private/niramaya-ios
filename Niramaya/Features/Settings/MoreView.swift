@@ -1,28 +1,21 @@
 import SwiftUI
 
-enum MoreRoute: Hashable { case language, health, safetyInfo, appointments, privacy, about, messages }
+enum MoreRoute: Hashable { case profile, language, health, safetyInfo, appointments, privacy, about, messages }
 
 struct MoreView: View {
     @Environment(Session.self) private var session
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
     @Environment(MessagesStore.self) private var messages
+    @Environment(ProfileStore.self) private var profiles
     @AppStorage("lang") private var lang = "en"
     @AppStorage("remindersOn") private var reminders = false
     @State private var path: [MoreRoute] = {
-        switch Launch.open { case "privacy": [.privacy]; case "health", "healthdenied": [.health]; case "safetyinfo": [.safetyInfo]; case "appointments": [.appointments]; case "settings": [.language]; case "messages", "messagedetail": [.messages]; default: [] }
+        switch Launch.open { case "privacy": [.privacy]; case "health", "healthdenied": [.health]; case "safetyinfo": [.safetyInfo]; case "appointments": [.appointments]; case "settings": [.language]; case "editprofile": [.profile]; case "messages", "messagedetail": [.messages]; default: [] }
     }()
-    @State private var patient: Patient?
     @State private var confirmSignOut = false
 
     private var langName: String { Config.languages.first { $0.code == lang }?.name ?? lang }
-    private var age: Int? {
-        guard let s = patient?.dateOfBirth else { return nil }
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
-        guard let d = f.date(from: s) else { return nil }
-        return Calendar.current.dateComponents([.year], from: d, to: Date()).year
-    }
-
     var body: some View {
         NavigationStack(path: $path) { content }
     }
@@ -78,6 +71,7 @@ struct MoreView: View {
         .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
         .navigationDestination(for: MoreRoute.self) { r in
             switch r {
+            case .profile: EditProfileView()
             case .language: LanguageView()
             case .health: HealthStatusView()
             case .safetyInfo: SafetyInfoView()
@@ -87,7 +81,6 @@ struct MoreView: View {
             case .messages: MessagesView()
             }
         }
-        .task { patient = try? await APIClient.shared.get("/api/patients/me", as: Patient.self) }
         .onChange(of: app.openMessages, initial: true) { _, go in
             guard go else { return }
             app.openMessages = false
@@ -149,18 +142,42 @@ struct SettingsGroup<Content: View>: View {
 }
 
 extension MoreView {
+    /// The picture, name and the figures you gave. A figure you never gave is shown as Unknown, a dash.
     private var profile: some View {
-        let name = session.user?.name ?? session.user?.identifier ?? ""
-        return KitPanel {
-            HStack(spacing: 14) {
-                Initials(name: name)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: name).font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink)
-                    if let age { Text(L.t("more.age", age)).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
-                    if let id = patient?.id { Text(verbatim: "ID " + String(id.prefix(8)).uppercased()).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+        let p = profiles.profile
+        let name = p?.name ?? session.user?.name ?? session.user?.identifier ?? ""
+        return Button { path.append(.profile) } label: {
+            KitPanel {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 14) {
+                        AvatarView(seed: p?.avatarSeed, name: name, size: 64)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: name).font(.ui(17, .uiStrong)).foregroundStyle(NirColor.ink)
+                            if let age = p?.age { Text(L.t("more.age", age)).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
+                            if let id = p?.id { Text(verbatim: "ID " + String(id.prefix(8)).uppercased()).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+                        }
+                        Spacer(minLength: 0)
+                        Chevron()
+                    }
+                    HStack(spacing: 8) {
+                        figure("onboarding.height", p?.heightCm.map { "\(ProfileDraft.fmt($0)) cm" })
+                        figure("onboarding.weight", p?.weightKg.map { "\(ProfileDraft.fmt($0)) kg" })
+                        figure("onboarding.bmi", p?.bmi.map { String(format: "%.1f", $0.value) })
+                    }
                 }
             }
         }
+        .buttonStyle(.plain).accessibilityIdentifier("open-profile")
+    }
+
+    private func figure(_ label: LocalizedStringKey, _ value: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).nirType(NirType.dataCaption).foregroundStyle(NirColor.dim)
+            Text(verbatim: value ?? "\u{2013}").font(.figure(15, relativeTo: .subheadline)).foregroundStyle(value == nil ? NirColor.dim2 : NirColor.ink).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+        .background(NirColor.wash, in: RoundedRectangle(cornerRadius: NirRadius.sm, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -23,12 +23,13 @@ struct TodayView: View {
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
     @Environment(MessagesStore.self) private var messages
+    @Environment(ProfileStore.self) private var profiles
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var vm = TodayVM()
     @State private var showsTitle = false
 
-    private var firstName: String { (session.user?.name ?? "").split(separator: " ").first.map(String.init) ?? "" }
+    private var firstName: String { (profiles.profile?.name ?? session.user?.name ?? "").split(separator: " ").first.map(String.init) ?? "" }
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
         return L.t(h < 12 ? "today.good_morning" : (h < 17 ? "today.good_afternoon" : "today.good_evening"), firstName)
@@ -67,7 +68,8 @@ struct TodayView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button { app.tab = 4 } label: { Label("tab.more", systemImage: "person.crop.circle") }
+                Button { app.tab = 4 } label: { AvatarView(seed: profiles.profile?.avatarSeed, name: profiles.profile?.name ?? session.user?.name ?? "", size: 32).frame(minWidth: 44, minHeight: 44) }
+                    .accessibilityLabel(Text("tab.more")).accessibilityIdentifier("today-avatar")
             }
             ToolbarItem(placement: .principal) {
                 Text(verbatim: dateLine).font(.ui(15, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink)

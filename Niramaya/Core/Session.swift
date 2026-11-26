@@ -51,6 +51,10 @@ final class Session {
         user = nil
     }
 
+    func setName(_ name: String) {
+        if let u = user { user = User(id: u.id, identifier: u.identifier, role: u.role, name: name, preferredLanguage: u.preferredLanguage) }
+    }
+
     func setLanguage(_ code: String) async {
         L.code = code
         try? await APIClient.shared.fire("PATCH", "/api/me", body: ["preferred_language": code])

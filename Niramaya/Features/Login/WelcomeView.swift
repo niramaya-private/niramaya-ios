@@ -2,32 +2,20 @@ import SwiftUI
 import UIKit
 
 /// The first thing a signed-out person sees: a dark landing page, then three short pages, then sign in.
-/// Skip is always there. The dark first page is the stage, the rest sit on the cream canvas.
+/// Create account and I already have an account are always there. The dark first page is the stage, the rest sit on the cream canvas.
 struct WelcomeView: View {
-    let onFinished: () -> Void
+    let onFinished: (AuthMode) -> Void
 
     @State private var page = Int(Launch.value("-welcomepage") ?? "0") ?? 0
     @State private var seen: Set<Int> = []
     @Environment(\.colorScheme) private var colorScheme
 
     private static let pageCount = 4
-    private var isLast: Bool { page == Self.pageCount - 1 }
     private var onStage: Bool { page == 0 }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Spacer()
-                Button { onFinished() } label: { Text("welcome.skip") }
-                    .font(.ui(16, .uiMedium))
-                    .foregroundStyle(onStage ? NirColor.stageInk : NirColor.dim2)
-                    .frame(minHeight: 44)
-                    .opacity(isLast ? 0 : 1)
-                    .disabled(isLast)
-                    .accessibilityHint(Text("welcome.skip.hint"))
-                    .accessibilityIdentifier("welcome-skip")
-            }
-            .padding(.horizontal, 24)
+            Color.clear.frame(height: 12)
 
             TabView(selection: $page) {
                 WelcomeLanding(play: seen.contains(0)).tag(0)
@@ -38,16 +26,18 @@ struct WelcomeView: View {
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .never))
 
-            Button {
-                if isLast { onFinished() } else { withAnimation(.timingCurve(0.77, 0, 0.175, 1, duration: 0.24)) { page += 1 } }
-            } label: {
-                Text(isLast ? "welcome.continue_signin" : "welcome.continue").frame(maxWidth: .infinity)
+            VStack(spacing: 4) {
+                Button { onFinished(.signUp) } label: { Text("welcome.create").frame(maxWidth: .infinity) }
+                .buttonStyle(.kit(.primary, fullWidth: true))
+                .environment(\.colorScheme, onStage ? .dark : colorScheme)
+                .accessibilityIdentifier("welcome-create")
+                Button { onFinished(.signIn) } label: { Text("welcome.have_account") }
+                    .buttonStyle(.kit(.secondary, fullWidth: true))
+                    .environment(\.colorScheme, onStage ? .dark : colorScheme)
+                    .accessibilityIdentifier("welcome-signin")
             }
-            .buttonStyle(.kit(.primary, fullWidth: true))
-            .environment(\.colorScheme, onStage ? .dark : colorScheme)
             .padding(.horizontal, 24)
             .padding(.bottom, 16)
-            .accessibilityIdentifier("welcome-continue")
         }
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)

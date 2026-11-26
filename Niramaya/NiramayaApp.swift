@@ -7,13 +7,14 @@ struct NiramayaApp: App {
     @State private var toasts = ToastCenter()
     @State private var doses = DoseStore()
     @State private var messages = MessagesStore()
+    @State private var profile = ProfileStore()
     @AppStorage("lang") private var lang = "en"
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environment(session).environment(app).environment(toasts).environment(doses).environment(messages)
+                .environment(session).environment(app).environment(toasts).environment(doses).environment(messages).environment(profile)
                 .environment(\.locale, Locale(identifier: lang))
                 // INK, never a hue: the tint is the ink, so no system control turns blue.
                 .tint(NirColor.ink)
@@ -41,27 +42,58 @@ struct NiramayaApp: App {
 struct RootView: View {
     @Environment(Session.self) private var session
     @Environment(AppState.self) private var app
+    @Environment(ProfileStore.self) private var profile
     @State private var welcomed = Launch.has("-skipwelcome") || (!Launch.has("-welcome") && UserDefaults.standard.bool(forKey: "welcomeSeen"))
+    @State private var mode: AuthMode = Launch.has("-signup") ? .signUp : .signIn
 
     private var stage: String {
         if !session.ready { return "launching" }
         if session.user == nil { return welcomed ? "signin" : "welcome" }
-        return app.firstRunDone ? "main" : "firstrun"
+        switch profile.phase {
+        case .idle, .loading: return "launching"
+        case .failed: return "profilefailed"
+        case .ready: return profile.onboardingCompleted ? "main" : "onboarding"
+        }
     }
 
     var body: some View {
         Group {
             switch stage {
             case "launching": LaunchScreen()
-            case "welcome": WelcomeView { UserDefaults.standard.set(true, forKey: "welcomeSeen"); welcomed = true }
-            case "signin": LoginFlow()
-            case "firstrun": FirstRunView()
+            case "welcome": WelcomeView { m in UserDefaults.standard.set(true, forKey: "welcomeSeen"); mode = m; welcomed = true }
+            case "signin": LoginFlow(mode: $mode, onBack: { welcomed = false })
+            case "profilefailed": ProfileFailedView()
+            case "onboarding": OnboardingFlow(profile: profile.profile)
             default: MainTabs()
             }
         }
         .id(stage)
         .transition(.opacity)
         .animation(.smooth(duration: 0.45), value: stage)
+        .background(NirColor.background.ignoresSafeArea())
+        .task(id: session.user?.id) {
+            guard let id = session.user?.id else { profile.reset(); return }
+            await profile.load(userId: id)
+        }
+    }
+}
+
+/// The profile could not be fetched and this phone has no record of a finished sign up. Say so, plainly, and offer a retry.
+struct ProfileFailedView: View {
+    @Environment(Session.self) private var session
+    @Environment(ProfileStore.self) private var profile
+    var body: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            Image(systemName: "wifi.slash").font(.system(size: 34, weight: .semibold)).foregroundStyle(NirColor.ink).accessibilityHidden(true)
+            Text("profile.failed.title").font(.display(30, relativeTo: .title)).foregroundStyle(NirColor.ink).multilineTextAlignment(.center)
+            Text("login.error.offline").font(.ui(17, relativeTo: .body)).foregroundStyle(NirColor.dim2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Button { Task { if let id = session.user?.id { await profile.load(userId: id) } } } label: { Text("common.retry").frame(maxWidth: .infinity) }
+                .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("profile-retry")
+            Button { Task { await session.signOut() } } label: { Text("settings.signout") }.buttonStyle(.kitQuiet)
+            Spacer()
+        }
+        .padding(.horizontal, 24).frame(maxWidth: 440).frame(maxWidth: .infinity)
         .background(NirColor.background.ignoresSafeArea())
     }
 }

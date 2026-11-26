@@ -16,8 +16,13 @@ struct LaunchScreen: View {
     }
 }
 
-/// Sign in: a phone number or email, then a six digit code. No password. The language menu is at the top.
+enum AuthMode { case signIn, signUp }
+
+/// Sign in and the first step of sign up are the same: a phone number or email, then a six digit code. A new
+/// identity gets an account on its first code, and the app then asks for the details. Sign in: a phone number or email, then a six digit code. No password. The language menu is at the top.
 struct LoginFlow: View {
+    @Binding var mode: AuthMode
+    var onBack: (() -> Void)?
     @Environment(Session.self) private var session
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("lang") private var lang = "en"
@@ -35,6 +40,7 @@ struct LoginFlow: View {
     private var trimmed: String { identifier.trimmingCharacters(in: .whitespaces) }
     private var valid: Bool { trimmed.count >= 3 }
     private var langName: String { Config.languages.first { $0.code == lang }?.name ?? lang }
+    private var signUp: Bool { mode == .signUp }
     private var progress: Int { codeStep ? (code.count >= 6 ? 4 : (code.count >= 3 ? 3 : 2)) : (valid ? 1 : 0) }
 
     var body: some View {
@@ -93,8 +99,12 @@ struct LoginFlow: View {
             if codeStep {
                 Button { code = ""; error = nil; codeStep = false } label: { Label("common.back", systemImage: "chevron.left") }
                     .buttonStyle(.kitQuiet)
+            } else if let onBack {
+                Button { onBack() } label: { Label("common.back", systemImage: "chevron.left") }
+                    .buttonStyle(.kitQuiet).accessibilityIdentifier("auth-back")
             }
             Spacer()
+            if signUp { StepDots(current: 0, total: OnboardingFlow.total).padding(.trailing, 8) }
             Menu {
                 ForEach(Config.languages, id: \.code) { l in Button(l.name) { Haptic.selection(); lang = l.code; Task { await session.setLanguage(l.code) } } }
             } label: {
@@ -111,17 +121,17 @@ struct LoginFlow: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             ZStack(alignment: .leading) {
-                Text("app.name_dot").opacity(codeStep ? 0 : 1)
+                Text(signUp ? "signup.title" : "app.name_dot").opacity(codeStep ? 0 : 1)
                 Text("login.code.title").opacity(codeStep ? 1 : 0)
             }
-            .font(.display(56, relativeTo: .largeTitle))
-            .tracking(-56 * 0.045)
+            .font(.display(signUp ? 44 : 56, relativeTo: .largeTitle))
+            .tracking(-(signUp ? 44 : 56) * 0.045)
             .foregroundStyle(NirColor.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .accessibilityAddTraits(.isHeader)
             Group {
-                if codeStep { Text(L.t("login.code.sent_to", identifier)) } else { Text("login.welcome_sub") }
+                if codeStep { Text(L.t("login.code.sent_to", identifier)) } else { Text(signUp ? "signup.sub" : "login.welcome_sub") }
             }
             .font(.ui(17, relativeTo: .body))
             .foregroundStyle(NirColor.dim2)
@@ -149,6 +159,8 @@ struct LoginFlow: View {
             Text("login.hint")
                 .font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
                 .fixedSize(horizontal: false, vertical: true)
+            Button { withAnimation(.easeOut(duration: 0.2)) { mode = signUp ? .signIn : .signUp } } label: { Text(signUp ? "welcome.have_account" : "login.create_account") }
+                .buttonStyle(.kitQuiet).accessibilityIdentifier("switch-mode")
         }
     }
 

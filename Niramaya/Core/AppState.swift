@@ -15,13 +15,10 @@ final class AppState {
     var showShare = false
     var emergency: EmergencyInfo?
     var askPrefill: String?
-    var firstRunDone: Bool = UserDefaults.standard.bool(forKey: "firstRunDone") && !Launch.has("-firstrun")
     var lastHealthSync: Date? = UserDefaults.standard.object(forKey: "lastHealthSync") as? Date
     private let monitor = NWPathMonitor()
 
     init() {
-        if Launch.has("-skipfirstrun") { UserDefaults.standard.set(true, forKey: "firstRunDone"); firstRunDone = true }
-        if Launch.has("-resetfirstrun") { UserDefaults.standard.removeObject(forKey: "firstRunDone"); firstRunDone = false }
         monitor.pathUpdateHandler = { [weak self] path in
             Task { @MainActor in
                 guard let self, Launch.value("-state") != "offline" else { return }
@@ -35,11 +32,6 @@ final class AppState {
     }
 
     func showMessages() { tab = 4; openMessages = true }
-
-    func finishFirstRun() {
-        UserDefaults.standard.set(true, forKey: "firstRunDone")
-        withAnimation(NirMotion.standard()) { firstRunDone = true }
-    }
 
     func loadFlags() async {
         guard !offline else { return }
