@@ -69,7 +69,7 @@ private struct WelcomeLanding: View {
                 Spacer(minLength: 0)
                 Text("app.name_dot")
                     .font(.display(68, relativeTo: .largeTitle))
-                    .tracking(-68 * 0.045)
+                    .tracking(-68 * 0.01)
                     .foregroundStyle(NirColor.stageInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -182,7 +182,7 @@ private struct WelcomePage: View {
                 .padding(.bottom, 28)
                 Text(title)
                     .font(.display(36, relativeTo: .largeTitle))
-                    .tracking(-36 * 0.045)
+                    .tracking(-36 * 0.01)
                     .foregroundStyle(NirColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -206,7 +206,7 @@ private struct DoseArtefact: View {
         ColorField(NirColor.pink, padding: 20) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("today.next_dose").nirType(NirType.dataCaption)
-                Text(verbatim: "in 25 min").font(.display(44, relativeTo: .largeTitle)).tracking(-44 * 0.04)
+                Text(verbatim: "in 25 min").font(.display(44, relativeTo: .largeTitle)).tracking(-44 * 0.01)
                 Text(verbatim: "Metformin 500 mg").font(.figure(17, relativeTo: .body))
                 HStack(spacing: 8) {
                     Text("dose.taken").font(.ui(15, .uiStrong)).foregroundStyle(NirColor.background).padding(.horizontal, 18).frame(minHeight: 44).background(NirColor.onField, in: Capsule())

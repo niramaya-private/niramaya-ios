@@ -5,9 +5,10 @@ import Network
 /// State shared by several tabs: selected tab, connectivity, pending safety questions, share sheet, Ask hand-off.
 @Observable @MainActor
 final class AppState {
-    var tab = Int(Launch.value("-tab") ?? (Launch.open?.hasPrefix("message") == true ? "4" : "0")) ?? 0
-    /// Set to push the Messages screen on More. More clears it once it has pushed.
-    var openMessages = false
+    /// 0 Today, 1 Medicines, 2 Records, 3 Messages, 4 More. Ask is not a tab: it opens full screen from the card on Today.
+    var tab = Int(Launch.value("-tab") ?? (Launch.open?.hasPrefix("message") == true ? "3" : "0")) ?? 0
+    /// The assistant, full screen.
+    var showAsk = Launch.open == "ask"
     var offline = Launch.value("-state") == "offline"
     var offlineSince: Date?
     var flags: [PatientFlag] = []
@@ -31,7 +32,10 @@ final class AppState {
         if offline { offlineSince = Date().addingTimeInterval(-240) }
     }
 
-    func showMessages() { tab = 4; openMessages = true }
+    func showMessages() { tab = 3 }
+
+    /// Opens the assistant, optionally with a question already typed in (Ask about this visit, this medicine).
+    func ask(_ prefill: String? = nil) { askPrefill = prefill; showAsk = true }
 
     func loadFlags() async {
         guard !offline else { return }

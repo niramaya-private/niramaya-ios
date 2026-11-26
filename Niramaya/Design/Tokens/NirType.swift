@@ -92,21 +92,21 @@ public enum NirType {
     public static let input = NirTextStyle(
         face: .ui, size: 16, lineHeight: 1.25, relativeTo: .body
     )
-    /// 20 · Bricolage 800 · the title inside a panel (`text-h4`)
+    /// 20 · Fraunces · the title inside a panel (`text-h4`)
     public static let h4 = NirTextStyle(
         face: .display, size: 20, trackingEm: -0.03, lineHeight: 1.15, relativeTo: .headline
     )
-    /// 22 · Bricolage 800 · section headings ("Where your income goes")
+    /// 22 · Fraunces · section headings ("Where your income goes")
     public static let h3 = NirTextStyle(
-        face: .display, size: 22, trackingEm: -0.035, lineHeight: 1.15, relativeTo: .title3
+        face: .display, size: 22, trackingEm: -0.01, lineHeight: 1.15, relativeTo: .title3
     )
-    /// 26 · Bricolage 800 · module headings, sheet titles
+    /// 26 · Fraunces · module headings, sheet titles
     public static let h2 = NirTextStyle(
-        face: .display, size: 26, trackingEm: -0.035, lineHeight: 1.05, relativeTo: .title2
+        face: .display, size: 26, trackingEm: -0.01, lineHeight: 1.05, relativeTo: .title2
     )
     /// 40 · display · page titles
     public static let h1 = NirTextStyle(
-        face: .display, size: 40, trackingEm: -0.035, lineHeight: 1.05, relativeTo: .largeTitle
+        face: .display, size: 40, trackingEm: -0.01, lineHeight: 1.05, relativeTo: .largeTitle
     )
     /// 11 · Geist Mono caps · the web's data caption ("A MONTH", "OF 31",
     /// "86% USED"): a unit or column caption NEXT TO a figure. Never a kicker

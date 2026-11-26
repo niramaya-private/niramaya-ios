@@ -20768,6 +20768,294 @@
         }
       },
       "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "tab.messages": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "संदेश"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "today.next_appt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next appointment"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अगली अपॉइंटमेंट"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "today.meds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's medicines"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आज की दवाइयाँ"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "today.meds.count": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d of %d taken"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%d में से %d ली गईं"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "today.ask.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask Nirmaya"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "निर्मया से पूछें"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "today.ask.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your medicines, results and visits"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपकी दवाइयाँ, रिपोर्ट और विज़िट"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "ask.draft_chip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft from your record"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपके रिकॉर्ड से ड्राफ़्ट"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "ask.listen.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading aloud is not available in this language on this phone. The answer is on screen."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "इस फ़ोन पर इस भाषा में पढ़कर सुनाना उपलब्ध नहीं है। उत्तर स्क्रीन पर है।"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "ask.step.plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Understanding your question"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपका प्रश्न समझ रहे हैं"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "ask.step.index": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking through your record"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपका रिकॉर्ड देख रहे हैं"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "ask.step.retrieve": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finding what matches"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "जो मेल खाता है वह ढूँढ रहे हैं"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "ask.step.verify": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the facts"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "तथ्य जाँच रहे हैं"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "ask.step.answer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing the answer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "उत्तर लिख रहे हैं"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "ask.step.gate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking every sentence has a source"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "हर वाक्य का स्रोत जाँच रहे हैं"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "ask.step.intent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading your message"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपका संदेश पढ़ रहे हैं"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "source.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in the app"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ऐप में खोलें"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     }
   },
   "version": "1.0"

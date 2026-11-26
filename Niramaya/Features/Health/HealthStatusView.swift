@@ -149,7 +149,7 @@ struct HealthStatusView: View {
             KitSectionHead("health.recent")
             RowGroup {
                 ForEach(recent) { v in
-                    Row(title: Text(LocalizedStringKey("vital.\(v.type)")), subtitle: Text(verbatim: v.measuredAt.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(L.locale)))) {
+                    Row(title: Text(LocalizedStringKey("vital." + v.type)), subtitle: Text(verbatim: v.measuredAt.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(L.locale)))) {
                         Text(verbatim: (v.value2.map { "\(Int(v.value))/\(Int($0))" } ?? v.value.formatted(.number.precision(.fractionLength(0...1)))) + " " + (v.unit ?? "")).font(.figure(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
                         sourceChip(v.source)
                     }

@@ -4,9 +4,9 @@ import UIKit
 // MARK: - Type helpers
 
 extension Font {
-    /// Bricolage Grotesque, the display face.
+    /// Fraunces, the serif display face.
     static func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
-        // Bricolage Grotesque 800: page titles, section headings, panel titles.
+        // Fraunces SemiBold: page titles, section headings, panel titles.
         // It grows with Dynamic Type up to 1.25x (none from 80pt, where a
         // figure is already far past any floor and fits its box by shrinking).
         let scaled = UIFontMetrics(forTextStyle: style.uiStyle).scaledValue(for: size)

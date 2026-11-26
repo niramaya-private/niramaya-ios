@@ -44,7 +44,7 @@ struct MessagesView: View {
                 list
             }
         }
-        .navigationTitle("").navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $opened) { m in MessageDetailView(id: m.id) }
         .task {
             if !store.loaded { await store.load(offline: app.offline) }
@@ -140,7 +140,7 @@ struct MessageDetailView: View {
                         Text(verbatim: m.whenText).font(.ui(14, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
                     }
                     Text(verbatim: DoctorMessage.plain(m.title) ?? "")
-                        .font(.display(28, relativeTo: .title)).tracking(-28 * 0.03)
+                        .font(.display(28, relativeTo: .title)).tracking(-28 * 0.01)
                         .foregroundStyle(NirColor.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)

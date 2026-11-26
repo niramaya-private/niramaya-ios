@@ -22,6 +22,7 @@ struct EmptyState<Action: View>: View {
 
     var body: some View {
         VStack(spacing: NirSpace.x12) {
+            MascotBadge(size: 40, state: .idle)
             Text(title)
                 .font(.nir(.uiStrong, size: 17, relativeTo: .headline))
                 .foregroundStyle(NirColor.ink)

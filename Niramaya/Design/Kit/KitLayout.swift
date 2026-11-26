@@ -5,10 +5,10 @@ import SwiftUI
 // the reasons, is in niramaya-docs.
 //
 // TYPE RAMP (roles, not sizes; the helpers live in KitType)
-//   page title     Bricolage 800, 34          KitPageTitle
+//   page title     Fraunces, 34          KitPageTitle
 //   page meta      Geist 15, dim2, one line   KitPageTitle(meta:)
-//   section title  Bricolage 800, 22          KitSectionHead (caption on the right)
-//   card title     Bricolage 800, 20          KitPanelTitle, tile titles
+//   section title  Fraunces, 22          KitSectionHead (caption on the right)
+//   card title     Fraunces, 20          KitPanelTitle, tile titles
 //   body           Geist 15                   NirType.body
 //   row name       Geist 500, 15              rows
 //   secondary      Geist 13.5, dim2           captions, row sub-lines
@@ -43,7 +43,7 @@ enum KitLayout {
     /// Inside a window or inner tile placed in a container.
     static let innerPadding: CGFloat = 12
     /// The page title's distance below the navigation bar.
-    static let titleTop: CGFloat = 4
+    static let titleTop: CGFloat = 12
     /// From the page title block to the first section.
     static let titleGap: CGFloat = 22
 }

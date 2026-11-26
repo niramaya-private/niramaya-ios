@@ -689,5 +689,21 @@
  "error.INVALID_HEIGHT": "That height does not look right. Check the number, in cm.",
  "error.INVALID_WEIGHT": "That weight does not look right. Check the number, in kg.",
  "error.INVALID_AVATAR": "That picture could not be saved.",
- "error.PROFILE_INCOMPLETE": "Finish your details first."
+ "error.PROFILE_INCOMPLETE": "Finish your details first.",
+ "tab.messages": "Messages",
+ "today.next_appt": "Next appointment",
+ "today.meds": "Today's medicines",
+ "today.meds.count": "%d of %d taken",
+ "today.ask.title": "Ask Nirmaya",
+ "today.ask.sub": "Your medicines, results and visits",
+ "ask.draft_chip": "Draft from your record",
+ "ask.listen.unavailable": "Reading aloud is not available in this language on this phone. The answer is on screen.",
+ "ask.step.plan": "Understanding your question",
+ "ask.step.index": "Looking through your record",
+ "ask.step.retrieve": "Finding what matches",
+ "ask.step.verify": "Checking the facts",
+ "ask.step.answer": "Writing the answer",
+ "ask.step.gate": "Checking every sentence has a source",
+ "ask.step.intent": "Reading your message",
+ "source.open": "Open in the app"
 }

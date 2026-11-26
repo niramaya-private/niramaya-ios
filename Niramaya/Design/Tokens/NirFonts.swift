@@ -1,19 +1,18 @@
 import SwiftUI
+import UIKit
 
-/// Niramaya · the three typefaces
+/// Niramaya · the typefaces
 ///
-/// Bricolage Grotesque 800 for display, Geist 400/500/600 for UI and Geist Mono
-/// 500 for every figure. The real files are bundled (Resources/Fonts) and
-/// registered through `UIAppFonts` in project.yml, rather than approximated
-/// with the system faces. One static file per weight, with a deterministic
-/// PostScript name, so a weight can never drift.
+/// Fraunces SemiBold for display (the serif titles of the web app), Geist 400/500/600 for UI and Geist Mono 500
+/// for figures. Noto Serif and Noto Sans Devanagari are bundled for Hindi and Marathi: Geist and Fraunces carry
+/// no Devanagari, so in those two languages each face is given a cascade (Latin from the brand face, Devanagari
+/// from Noto) and a medicine name or a dose stays in the brand face next to the Hindi text.
+/// The real files are bundled (Resources/Fonts) and registered through `UIAppFonts` in project.yml.
 ///
-/// All three are SIL Open Font Licence 1.1. The licence text ships next to the
-/// binaries (`OFL-*.txt` in Resources/Fonts) because the licence requires it
-/// to travel with the fonts.
+/// All of them are SIL Open Font Licence 1.1. The licence texts ship next to the binaries (`OFL-*.txt`).
 public enum NirFontFace: String, CaseIterable, Sendable {
-    /// Bricolage Grotesque ExtraBold. NEVER below 22pt.
-    case display = "BricolageGrotesque-ExtraBold"
+    /// Fraunces SemiBold, the serif display face. Not below 20pt.
+    case display = "Fraunces-SemiBold"
     /// Geist Regular.
     case ui = "Geist-Regular"
     /// Geist Medium, for UI that sits beside figures.
@@ -26,6 +25,15 @@ public enum NirFontFace: String, CaseIterable, Sendable {
     /// What `Font.custom` is given.
     public var postScriptName: String { rawValue }
 
+    /// The Devanagari face that stands in for this one in Hindi and Marathi.
+    var devanagariName: String {
+        switch self {
+        case .display: "NotoSerifDevanagari-Bold"
+        case .uiStrong: "NotoSansDevanagari-Bold"
+        case .ui, .uiMedium, .mono: "NotoSansDevanagari-Regular"
+        }
+    }
+
     /// (ascent + descent + lineGap) / unitsPerEm, read off each file's `hhea`.
     ///
     /// SwiftUI's `lineSpacing` is EXTRA space between lines, not a line height,
@@ -33,22 +41,36 @@ public enum NirFontFace: String, CaseIterable, Sendable {
     /// intrinsic multiple subtracted first.
     public var intrinsicLineHeight: CGFloat {
         switch self {
-        case .display: 1.20
+        case .display: 1.23
         case .ui, .uiMedium, .uiStrong, .mono: 1.30
         }
     }
+}
+
+/// Hindi and Marathi get the cascade fonts. Read when a font is made, which is whenever a view body runs.
+enum NirScript {
+    static var devanagari: Bool { ["hi", "mr"].contains(L.code) }
+}
+
+private func cascaded(_ face: NirFontFace, size: CGFloat) -> UIFont {
+    let base = UIFont(name: face.postScriptName, size: size) ?? .systemFont(ofSize: size)
+    let fallback = UIFontDescriptor(name: face.devanagariName, size: size)
+    let d = base.fontDescriptor.addingAttributes([.cascadeList: [fallback]])
+    return UIFont(descriptor: d, size: size)
 }
 
 public extension Font {
     /// A face at a fixed point size, with Dynamic Type scaling relative to
     /// `textStyle`. Prefer a `NirType` rung over calling this directly.
     static func nir(_ face: NirFontFace, size: CGFloat, relativeTo textStyle: Font.TextStyle) -> Font {
-        .custom(face.postScriptName, size: size, relativeTo: textStyle)
+        if NirScript.devanagari {
+            return Font(UIFontMetrics(forTextStyle: textStyle.uiStyle).scaledFont(for: cascaded(face, size: size)))
+        }
+        return .custom(face.postScriptName, size: size, relativeTo: textStyle)
     }
 
-    /// A face at a size that does not respond to Dynamic Type. Only for the
-    /// giant figures, which fit their panel by shrinking rather than growing.
+    /// A face at a size that does not respond to Dynamic Type.
     static func nirFixed(_ face: NirFontFace, size: CGFloat) -> Font {
-        .custom(face.postScriptName, fixedSize: size)
+        NirScript.devanagari ? Font(cascaded(face, size: size)) : .custom(face.postScriptName, fixedSize: size)
     }
 }

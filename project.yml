@@ -39,7 +39,8 @@ targets:
       path: Niramaya/Info.plist
       properties:
         API_BASE_URL: $(API_BASE_URL)
-        UIAppFonts: [BricolageGrotesque-ExtraBold.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf, GeistMono-Medium.ttf]
+        UIAppFonts: [Fraunces-SemiBold.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf, GeistMono-Medium.ttf, NotoSerifDevanagari-Bold.ttf, NotoSansDevanagari-Regular.ttf, NotoSansDevanagari-Bold.ttf]
+        UIUserInterfaceStyle: Light
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           NSAllowsArbitraryLoadsInWebContent: false

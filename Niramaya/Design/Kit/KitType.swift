@@ -5,7 +5,7 @@ import SwiftUI
 
 // MARK: - Page title
 
-/// The page's one title in Bricolage 800 with the accent dot the web puts
+/// The page's one title in Fraunces with the accent dot the web puts
 /// before it ("• Medicines"), an optional meta line, and optional trailing
 /// actions. Use it at the top of a scroll view when the navigation title is
 /// hidden, or as the large title of a pushed screen.
@@ -41,7 +41,7 @@ struct KitPageTitle<Trailing: View>: View {
                     }
                     title
                         .font(.display(34, relativeTo: .largeTitle))
-                        .tracking(-34 * 0.04)
+                        .tracking(-34 * 0.01)
                         .foregroundStyle(NirColor.ink)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
@@ -65,7 +65,7 @@ struct KitPageTitle<Trailing: View>: View {
 
 // MARK: - Section head
 
-/// The web's `SectionHead`: an h3 in Bricolage 800 with an optional caption on
+/// The web's `SectionHead`: an h3 in Fraunces with an optional caption on
 /// the right ("Health today" ... "Last synced just now"). More
 /// space above a heading than below it: give the section 32pt above.
 struct KitSectionHead<Trailing: View>: View {
@@ -118,7 +118,7 @@ struct KitSectionHead<Trailing: View>: View {
     }
 }
 
-/// A panel's own title (`PanelHeader`): Bricolage 20 with a right-aligned meta.
+/// A panel's own title (`PanelHeader`): Fraunces 20 with a right-aligned meta.
 struct KitPanelTitle: View {
     let title: Text
     var meta: String?

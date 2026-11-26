@@ -27,7 +27,7 @@ struct SafetyInfoView: View {
 
             KitSectionHead("safety.conditions")
             RowGroup {
-                ForEach(conditions) { c in Row(title: Text(verbatim: c.name), subtitle: Text(LocalizedStringKey("status.\(c.status)"))) { StateChip(.draft, "safety.chip_waiting") } }
+                ForEach(conditions) { c in Row(title: Text(verbatim: c.name), subtitle: Text(LocalizedStringKey("status." + c.status))) { StateChip(.draft, "safety.chip_waiting") } }
                 if conditions.isEmpty && loaded { Row(title: Text("safety.none_recorded")) { StateChip(.unknown, "safety.chip_not_asked") } }
                 addRow("safety.add_condition", .condition)
             }
@@ -62,7 +62,7 @@ struct SafetyInfoView: View {
     }
 
     private func areaRow(_ a: BodyArea) -> some View {
-        Row(title: Text(LocalizedStringKey("area.\(a.area)")), subtitle: Text(verbatim: [a.side.map { L.t("side.\($0)") }, a.note].compactMap { $0 }.joined(separator: ", "))) {
+        Row(title: Text(LocalizedStringKey("area." + a.area)), subtitle: Text(verbatim: [a.side.map { L.t("side.\($0)") }, a.note].compactMap { $0 }.joined(separator: ", "))) {
             if a.confirmed { StateChip(.confirmed) } else { StateChip(.draft, "safety.chip_waiting") }
         }
     }

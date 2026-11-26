@@ -5,7 +5,7 @@ struct LaunchScreen: View {
     var body: some View {
         Text("app.name_dot")
             .font(.display(72, relativeTo: .largeTitle))
-            .tracking(-72 * 0.03)
+            .tracking(-72 * 0.01)
             .foregroundStyle(NirColor.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.6)

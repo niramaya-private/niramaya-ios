@@ -133,7 +133,7 @@ struct AddEntrySheet: View {
             case .condition:
                 Field(label: "add.condition_name", text: $name, id: "add-name")
             case .area, .implant:
-                Picker("safety.area", selection: $area) { ForEach(Self.areas, id: \.self) { Text(LocalizedStringKey("area.\($0)")).tag($0) } }
+                Picker("safety.area", selection: $area) { ForEach(Self.areas, id: \.self) { Text(LocalizedStringKey("area." + $0)).tag($0) } }
                     .pickerStyle(.menu).frame(minHeight: 56, alignment: .leading).tint(NirColor.ink)
                 Segments(options: [("left", "side.left"), ("right", "side.right"), ("both", "side.both")], selection: $side)
                 Field(label: "add.note", text: $detail)

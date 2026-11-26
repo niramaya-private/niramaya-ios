@@ -29,11 +29,16 @@
 	</dict>
 	<key>UIAppFonts</key>
 	<array>
-		<string>BricolageGrotesque-ExtraBold.ttf</string>
+		<string>Fraunces-SemiBold.ttf</string>
 		<string>Geist-Regular.ttf</string>
 		<string>Geist-Medium.ttf</string>
 		<string>Geist-SemiBold.ttf</string>
 		<string>GeistMono-Medium.ttf</string>
+		<string>NotoSerifDevanagari-Bold.ttf</string>
+		<string>NotoSansDevanagari-Regular.ttf</string>
+		<string>NotoSansDevanagari-Bold.ttf</string>
 	</array>
+	<key>UIUserInterfaceStyle</key>
+	<string>Light</string>
 </dict>
 </plist>

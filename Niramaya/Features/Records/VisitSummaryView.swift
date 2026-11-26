@@ -32,7 +32,7 @@ struct VisitSummaryView: View {
                 HStack { SourceChip(text: L.t("source.visit_note")); if let n = visit.number { SourceChip(text: L.t("source.rx", n)) } }
             }
             if visit.machineTranslated && !english { Notice("visit.machine_warning", severity: .info) }
-            Button { app.askPrefill = L.t("visit.ask_q", Fmt.dayMonth(visit.createdAt)); app.tab = 2 } label: {
+            Button { app.ask(L.t("visit.ask_q", Fmt.dayMonth(visit.createdAt))) } label: {
                 HStack(spacing: 8) { NirmayaMascotView(size: 26, engine: engine) { OrbSignal() }.frame(width: 30, height: 30); Text("visit.ask") }
             }.buttonStyle(.kit(.primary, fullWidth: true))
         }

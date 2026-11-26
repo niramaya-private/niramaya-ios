@@ -5,6 +5,9 @@ import Speech
 struct AskCite: Identifiable { let id: String; let sourceType: String; let text: String }
 struct AskSentence: Identifiable { let id = UUID(); let text: String; let cites: [String] }
 
+/// One thing the assistant did on the way to the answer (the API names them: plan, index, retrieve, verify, answer, gate).
+struct AskStep: Identifiable { let id: String; var done = false }
+
 struct AskTurn: Identifiable {
     enum Outcome { case streaming, answer, refusal, emergency, error }
     let id = UUID()
@@ -17,6 +20,9 @@ struct AskTurn: Identifiable {
     var trimmed = false
     var disclaimer: String?
     var audio: Data?
+    var steps: [AskStep] = []
+    /// An honest note under the answer, for example when reading aloud is not possible.
+    var notice: String?
 }
 
 /// On device speech recognition, used only when the server's speech service is unavailable.
@@ -75,12 +81,18 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
             turns[i].outcome = .error
             turns[i].message = (error as? APIError).map { L.error($0.code, fallback: $0.message.isEmpty ? L.t("error.generic") : $0.message) } ?? error.localizedDescription
         }
+        finishSteps(i)
         settle(turns[i])
     }
 
     private func apply(_ ev: SSEEvent, to i: Int) {
         guard let obj = (try? JSONSerialization.jsonObject(with: ev.data)) as? [String: Any] else { return }
         switch ev.name {
+        case "step":
+            if let n = obj["name"] as? String, !turns[i].steps.contains(where: { $0.id == n }) {
+                for k in turns[i].steps.indices { turns[i].steps[k].done = true }
+                turns[i].steps.append(AskStep(id: n))
+            }
         case "sentence":
             if let t = obj["text"] as? String {
                 turns[i].sentences.append(AskSentence(text: t, cites: (obj["cites"] as? [Any])?.map { "\($0)" } ?? []))
@@ -97,6 +109,8 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         default: break
         }
     }
+
+    private func finishSteps(_ i: Int) { for k in turns[i].steps.indices { turns[i].steps[k].done = true } }
 
     private func settle(_ t: AskTurn) {
         switch t.outcome {
@@ -133,7 +147,9 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
             turns[i].question = r.transcript
             fill(&turns[i], from: r.answer)
             busy = false
-            if let b64 = r.audioWavBase64, let d = Data(base64Encoded: b64) { turns[i].audio = d; play(d) } else { settle(turns[i]) }
+            if let b64 = r.audioWavBase64, let d = Data(base64Encoded: b64) { turns[i].audio = d; play(d) }
+            else { if r.audioError != nil { turns[i].notice = L.t("ask.listen.unavailable") }; settle(turns[i]) }
+            finishSteps(i)
             if turns[i].outcome == .emergency { settle(turns[i]) }
         } catch let e as APIError where e.code == "STT_UNAVAILABLE" || e.code == "NETWORK_ERROR" {
             turns.removeLast(); busy = false
@@ -164,8 +180,12 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
     func listen(_ t: AskTurn) {
         if speaking { stopSpeaking(); return }
         if let a = t.audio { play(a); return }
+        guard let i = turns.firstIndex(where: { $0.id == t.id }) else { return }
+        let voice = AVSpeechSynthesisVoice(language: L.code == "en" ? "en-IN" : L.code)
+        guard voice != nil else { turns[i].notice = L.t("ask.listen.unavailable"); Haptic.warning(); return }
+        turns[i].notice = nil
         let u = AVSpeechUtterance(string: t.sentences.map(\.text).joined(separator: " "))
-        u.voice = AVSpeechSynthesisVoice(language: L.code == "en" ? "en-IN" : L.code)
+        u.voice = voice
         speaking = true; orb = .speaking
         try? AVAudioSession.sharedInstance().setCategory(.playback); try? AVAudioSession.sharedInstance().setActive(true)
         synth.speak(u)
@@ -208,6 +228,15 @@ struct AskView: View {
     @State private var toggled = false
     @State private var sourceOpen: AskCite?
 
+    /// Where the cited item lives: Medicines for a medicine or dose, Today for an appointment, Records for everything else.
+    static func tab(for sourceType: String) -> Int? {
+        let t = sourceType.lowercased()
+        if t.contains("medic") || t.contains("dose") { return 1 }
+        if t.contains("appoint") { return 0 }
+        if t.contains("lab") || t.contains("visit") || t.contains("doc") || t.contains("care") || t.contains("rx") || t.contains("prescription") || t.contains("record") { return 2 }
+        return nil
+    }
+
     private var started: Bool { !vm.turns.isEmpty }
 
     private var signal: OrbSignal {
@@ -249,14 +278,23 @@ struct AskView: View {
             composer
         }
         .background(NirColor.background.ignoresSafeArea())
-        .navigationTitle("tab.ask")
+        .navigationTitle("tab.ask.a11y")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { app.showAsk = false } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel(Text("common.close")).accessibilityIdentifier("ask-close")
+            }
+        }
         .sheet(item: $sourceOpen) { c in
             NirSheet(title: "source.title") {
                 TagChip(text: Text(verbatim: c.sourceType.replacingOccurrences(of: "_", with: " ")), icon: "doc.text")
                 Text(verbatim: c.text).font(.ui(15)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
                 StateChip(.confirmed, "source.from_record")
+                if let tab = Self.tab(for: c.sourceType) {
+                    Button { sourceOpen = nil; app.showAsk = false; app.tab = tab } label: { Label("source.open", systemImage: "arrow.right").frame(maxWidth: .infinity) }
+                        .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("source-open")
+                }
             }.presentationDetents([.medium])
         }
         .task {
@@ -316,7 +354,6 @@ struct AskView: View {
                 prompt("stethoscope", "ask.prompt.visit")
             }
             .padding(.top, 10)
-            Text("ask.safety_line").font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 6)
         }
     }
 
@@ -355,7 +392,7 @@ struct AskView: View {
     @ViewBuilder private func answer(_ t: AskTurn) -> some View {
         switch t.outcome {
         case .streaming where t.sentences.isEmpty:
-            KitPanel { HStack(spacing: 10) { ProgressView().tint(NirColor.ink); Text("ask.thinking").font(.ui(15)).foregroundStyle(NirColor.dim2) } }
+            StepsPanel(steps: t.steps)
         case .refusal: refusal(t)
         case .emergency:
             VStack(alignment: .leading, spacing: 10) {
@@ -381,7 +418,7 @@ struct AskView: View {
         let order = orderedCites(t)
         return KitPanel {
             VStack(alignment: .leading, spacing: 12) {
-                if t.outcome == .answer { StateChip(.confirmed, "ask.cited_chip") } else { StateChip(.draft) }
+                StateChip(.draft, "ask.draft_chip")
                 ForEach(t.sentences) { s in
                     (Text(verbatim: s.text) + Text(verbatim: " " + s.cites.compactMap { order.firstIndex(of: $0).map { "[\($0 + 1)]" } }.joined()).font(.figure(13)).foregroundColor(NirColor.dim2))
                         .font(.ui(15)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
@@ -396,7 +433,7 @@ struct AskView: View {
                         }
                     }
                     if t.trimmed { Text("assistant.trimmed").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
-                    Text(verbatim: t.disclaimer ?? L.t("ask.not_advice")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                    if let n = t.notice { Notice(verbatim: n) }
                 }
             }
         }.accessibilityIdentifier("answer")
@@ -488,5 +525,49 @@ struct AskView: View {
         let q = text; text = ""; focused = false
         engine.sent()
         Task { await vm.ask(q) }
+    }
+}
+
+
+/// The assistant's steps, one row each: a spinner while it works on it, a check when it is done.
+struct StepsPanel: View {
+    let steps: [AskStep]
+
+    var body: some View {
+        KitPanel(padding: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                if steps.isEmpty { row(AskStep(id: "plan")) }
+                ForEach(steps) { row($0) }
+            }
+            .animation(.easeOut(duration: 0.2), value: steps.count)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("steps")
+    }
+
+    private func row(_ st: AskStep) -> some View {
+        HStack(spacing: 12) {
+            ZStack {
+                if st.done {
+                    Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(NirColor.onField)
+                        .frame(width: 22, height: 22).background(NirColor.mint, in: Circle())
+                } else {
+                    ProgressView().controlSize(.small).tint(NirColor.pine2).frame(width: 22, height: 22)
+                }
+            }
+            Text(verbatim: L.t("ask.step." + st.id)).font(.ui(15, st.done ? .ui : .uiMedium, relativeTo: .body))
+                .foregroundStyle(st.done ? NirColor.dim2 : NirColor.ink).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// The assistant as its own full screen: a title and one Close button, nothing else in the bar.
+struct AskScreen: View {
+    @Environment(AppState.self) private var app
+    var body: some View {
+        @Bindable var app = app
+        NavigationStack { AskView() }
+            .fullScreenCover(item: $app.emergency) { info in EmergencyView(info: info) }
     }
 }

@@ -98,7 +98,8 @@ struct ProfileFailedView: View {
     }
 }
 
-/// The system tab bar: Today, Medicines, Ask, Records and More. Nothing in the bar is drawn by the app.
+/// The system tab bar: Today, Medicines, Records, Messages and More. Nothing in the bar is drawn by the app.
+/// Ask is not a tab: it is the card on Today, and it opens full screen.
 struct MainTabs: View {
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
@@ -109,15 +110,17 @@ struct MainTabs: View {
         TabView(selection: $app.tab) {
             Tab("tab.today", systemImage: "sun.max", value: 0) { NavigationStack { TodayView() } }
             Tab("tab.medicines", systemImage: "pills", value: 1) { NavigationStack { MedicinesView() } }
-            Tab("tab.ask", systemImage: "sparkles", value: 2) { NavigationStack { AskView() } }
-            Tab("tab.records", systemImage: "folder", value: 3) { NavigationStack { RecordsView() } }
-            Tab("tab.more", systemImage: "ellipsis", value: 4) { MoreView() }.badge(messages.unread)
+            Tab("tab.records", systemImage: "folder", value: 2) { NavigationStack { RecordsView() } }
+            Tab("tab.messages", systemImage: "envelope", value: 3) { NavigationStack { MessagesView() } }.badge(messages.unread)
+            Tab("tab.more", systemImage: "ellipsis", value: 4) { MoreView() }
         }
+        .badgeProminence(.decreased)
         .tabBarMinimizeBehavior(.onScrollDown)
         .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 96).allowsHitTesting(true) }
         .sheet(isPresented: $app.showShare) { ShareSheet() }
+        .fullScreenCover(isPresented: $app.showAsk) { AskScreen() }
         .fullScreenCover(isPresented: $app.showSafetyNotice) { SafetyNoticeView() }
-        .fullScreenCover(item: $app.emergency) { info in EmergencyView(info: info) }
+        .fullScreenCover(item: Binding(get: { app.showAsk ? nil : app.emergency }, set: { app.emergency = $0 })) { info in EmergencyView(info: info) }
         .task {
             await app.loadFlags()
             await doses.flushQueue()

@@ -72,7 +72,7 @@ struct StepScaffold<Content: View, Footer: View>: View {
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(title)
-                            .font(.display(34, relativeTo: .largeTitle)).tracking(-34 * 0.04)
+                            .font(.display(34, relativeTo: .largeTitle)).tracking(-34 * 0.01)
                             .foregroundStyle(NirColor.ink)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)

@@ -62,15 +62,9 @@ struct RecordsView: View {
     var body: some View {
         ScreenScroll(spacing: KitLayout.sectionGap) {
             KitPageTitle("records.title")
-                .padding(.top, KitLayout.titleTop)
                 .riseIn(index: 0)
             VStack(alignment: .leading, spacing: KitLayout.stackGap) {
-                KitCapsules(items: [
-                    .init(value: Segment.visits, title: L.t("records.visits")),
-                    .init(value: .results, title: L.t("records.results")),
-                    .init(value: .documents, title: L.t("records.documents")),
-                    .init(value: .prescriptions, title: L.t("records.prescriptions")),
-                ], selection: $segment)
+                Segments(options: [(Segment.visits, "records.visits"), (.results, "records.results"), (.documents, "records.documents"), (.prescriptions, "records.prescriptions")], selection: $segment)
                 if app.offline { Notice("records.offline", severity: .info) }
                 if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load(); await rx.load() } } }
             }
@@ -89,9 +83,7 @@ struct RecordsView: View {
                 .accessibilityIdentifier("share-records")
         }
         .animation(.easeOut(duration: 0.12), value: segment)
-        .navigationTitle("tab.records")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
+        .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $openVisit) { VisitSummaryView(visit: $0) }
         .sheet(isPresented: $showAddDoc) { AddDocumentSheet(vm: vm) }
         .sheet(item: $openDoc) { DocumentPreview(doc: $0, labs: vm.labs) }
@@ -106,26 +98,11 @@ struct RecordsView: View {
 
     @ViewBuilder private var visits: some View {
         VStack(alignment: .leading, spacing: KitLayout.headGap) {
-            KitSectionHead("care.title")
-            KitPanel {
-                VStack(alignment: .leading, spacing: 14) {
-                    if !vm.plan.isEmpty { StateChip(.confirmed, "care.chip_confirmed") }
-                    if vm.plan.isEmpty { Text("care.none").font(.ui(15)).foregroundStyle(NirColor.dim2) }
-                    ForEach(Array(vm.plan.enumerated()), id: \.element.id) { n, i in
-                        if n > 0 { KitHairline() }
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                TagChip(text: Text(LocalizedStringKey("care.kind.\(i.kind)")), icon: i.kind == "test" ? "testtube.2" : "list.bullet")
-                                if i.status == "done" { SeverityChip(severity: .fine, text: "care.status.done") }
-                                else if i.status == "received" { SeverityChip(severity: .info, text: "care.status.received") }
-                                else { SeverityChip(severity: .notChecked, text: LocalizedStringKey("care.status.\(i.status)")) }
-                            }
-                            if i.kind != "follow_up" { Text(verbatim: i.text).font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true) }
-                            if let due = i.dueOn, i.status == "pending" { Text(L.t("care.due", due.formatted(date: .abbreviated, time: .omitted))).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
-                            if i.kind != "test" && i.status == "pending" { Button { Task { await vm.markDone(i) } } label: { Text("care.mark_done") }.buttonStyle(.kitQuiet) }
-                        }
-                    }
-                    Text("care.note").font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+            KitSectionHead("care.title") { if !vm.plan.isEmpty { StateChip(.confirmed, "care.chip_confirmed") } }
+            if vm.plan.isEmpty { KitPanel { EmptyState("care.none") } }
+            else {
+                RowGroup {
+                    ForEach(vm.plan) { i in carePlanRow(i) }
                 }
             }
         }
@@ -145,6 +122,28 @@ struct RecordsView: View {
                 }
             }
         }
+    }
+
+    private func carePlanRow(_ i: CareItem) -> some View {
+        let done = i.status == "done"
+        let text = i.kind == "follow_up" ? L.t("care.kind.follow_up") : i.text
+        var sub = i.kind == "follow_up" ? "" : L.t("care.kind." + i.kind)
+        if let due = i.dueOn, i.status == "pending" { sub += (sub.isEmpty ? "" : " \u{00B7} ") + L.t("care.due", due.formatted(date: .abbreviated, time: .omitted)) }
+        else if i.status == "received" { sub += " \u{00B7} " + L.t("care.status.received") }
+        return HStack(spacing: 14) {
+            Image(systemName: i.kind == "test" ? "testtube.2" : (i.kind == "follow_up" ? "calendar.badge.clock" : "list.bullet")).font(.system(size: 14, weight: .semibold)).foregroundStyle(NirColor.ink)
+                .frame(width: NirSpace.chip, height: NirSpace.chip).overlay(Circle().strokeBorder(NirColor.line, lineWidth: 1)).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: text).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(done ? NirColor.dim2 : NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: sub).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 4)
+            if i.kind != "test" && i.status == "pending" {
+                Button { Haptic.success(); Task { await vm.markDone(i) } } label: { Image(systemName: "circle").font(.system(size: 24)).foregroundStyle(NirColor.line).frame(width: 44, height: 44) }
+                    .buttonStyle(.plain).accessibilityLabel(Text("care.mark_done")).accessibilityHint(Text(verbatim: text))
+            } else if done { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(NirColor.mint).accessibilityLabel(Text("care.status.done")) }
+        }
+        .padding(.vertical, 10).frame(minHeight: 56)
     }
 
     // MARK: results
@@ -168,7 +167,7 @@ struct RecordsView: View {
                         }
                         if let lo = l.refLow, let hi = l.refHigh { Text(L.t("results.range", lo.formatted(), hi.formatted(), l.unit ?? "")).font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
                         else { Text("results.no_range").font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
-                        Text(LocalizedStringKey("results.sentence.\(l.flag)")).font(.ui(15)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                        Text(LocalizedStringKey("results.sentence." + l.flag)).font(.ui(15)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
                         if l.status != "confirmed" {
                             HStack(spacing: 8) { StateChip(.draft); Text("results.draft_note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
                         }
@@ -181,7 +180,7 @@ struct RecordsView: View {
 
     @ViewBuilder private func labChip(_ l: Lab) -> some View {
         switch l.flag {
-        case "high", "low", "critical": SeverityChip(severity: .check, text: LocalizedStringKey("results.chip.\(l.flag)"))
+        case "high", "low", "critical": SeverityChip(severity: .check, text: LocalizedStringKey("results.chip." + l.flag))
         case "normal": SeverityChip(severity: .fine, text: "results.chip.normal")
         default: StateChip(.unknown, "flag.unknown")
         }
@@ -213,7 +212,7 @@ struct RecordsView: View {
     @ViewBuilder private func docChip(_ d: Doc) -> some View {
         switch d.status {
         case "processed": StateChip(.draft, "docs.read_draft")
-        case "processing", "uploaded": SeverityChip(severity: .info, text: LocalizedStringKey("doc.\(d.status)"))
+        case "processing", "uploaded": SeverityChip(severity: .info, text: LocalizedStringKey("doc." + d.status))
         case "failed": SeverityChip(severity: .notChecked, text: "doc.failed")
         default: StateChip(.unknown)
         }

@@ -159,10 +159,10 @@ struct Segments<T: Hashable>: View {
                 let on = i == index
                 Button { if !on { Haptic.selection(); withAnimation(.smooth(duration: 0.34)) { selection = options[i].0 } } } label: {
                     Text(options[i].1)
-                        .font(.ui(14, .uiStrong, relativeTo: .body))
+                        .font(.ui(13, .uiStrong, relativeTo: .body))
                         .foregroundStyle(on ? NirColor.background : NirColor.dim2)
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                        .padding(.horizontal, 4)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .padding(.horizontal, 2)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(on ? NirColor.ink : Color.clear, in: Capsule())
                         .contentShape(Capsule())

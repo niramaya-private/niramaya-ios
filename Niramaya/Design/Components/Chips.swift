@@ -98,8 +98,10 @@ struct SourceChip: View {
     var body: some View {
         Button { Haptic.selection(); action?() } label: {
             HStack(spacing: 8) {
-                Image(systemName: "doc.text").font(.system(size: 12, weight: .semibold))
-                if let number { Text(verbatim: "[\(number)]").font(.figure(13, relativeTo: .footnote)) }
+                if let number {
+                    Text(verbatim: "\(number)").font(.figure(12.5, relativeTo: .footnote)).foregroundStyle(NirColor.mint)
+                        .frame(width: 24, height: 24).background(NirColor.pine, in: Circle())
+                } else { Image(systemName: "doc.text").font(.system(size: 12, weight: .semibold)) }
                 Text(verbatim: text).font(.ui(13.5, .uiMedium, relativeTo: .footnote)).multilineTextAlignment(.leading).lineLimit(3)
                 Spacer(minLength: 0)
             }

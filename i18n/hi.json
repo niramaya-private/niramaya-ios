@@ -689,5 +689,21 @@
  "error.INVALID_HEIGHT": "यह ऊँचाई सही नहीं लगती। संख्या जाँचें, सेमी में।",
  "error.INVALID_WEIGHT": "यह वज़न सही नहीं लगता। संख्या जाँचें, किग्रा में।",
  "error.INVALID_AVATAR": "वह तस्वीर सहेजी नहीं जा सकी।",
- "error.PROFILE_INCOMPLETE": "पहले अपनी जानकारी पूरी करें।"
+ "error.PROFILE_INCOMPLETE": "पहले अपनी जानकारी पूरी करें।",
+ "tab.messages": "संदेश",
+ "today.next_appt": "अगली अपॉइंटमेंट",
+ "today.meds": "आज की दवाइयाँ",
+ "today.meds.count": "%d में से %d ली गईं",
+ "today.ask.title": "निर्मया से पूछें",
+ "today.ask.sub": "आपकी दवाइयाँ, रिपोर्ट और विज़िट",
+ "ask.draft_chip": "आपके रिकॉर्ड से ड्राफ़्ट",
+ "ask.listen.unavailable": "इस फ़ोन पर इस भाषा में पढ़कर सुनाना उपलब्ध नहीं है। उत्तर स्क्रीन पर है।",
+ "ask.step.plan": "आपका प्रश्न समझ रहे हैं",
+ "ask.step.index": "आपका रिकॉर्ड देख रहे हैं",
+ "ask.step.retrieve": "जो मेल खाता है वह ढूँढ रहे हैं",
+ "ask.step.verify": "तथ्य जाँच रहे हैं",
+ "ask.step.answer": "उत्तर लिख रहे हैं",
+ "ask.step.gate": "हर वाक्य का स्रोत जाँच रहे हैं",
+ "ask.step.intent": "आपका संदेश पढ़ रहे हैं",
+ "source.open": "ऐप में खोलें"
 }

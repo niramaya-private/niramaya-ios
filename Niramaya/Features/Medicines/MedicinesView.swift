@@ -21,7 +21,6 @@ struct MedicinesView: View {
     var body: some View {
         ScreenScroll(spacing: KitLayout.sectionGap) {
             KitPageTitle("meds.title", meta: L.t("meds.count", active.count))
-                .padding(.top, KitLayout.titleTop)
                 .riseIn(index: 0)
 
             VStack(alignment: .leading, spacing: KitLayout.stackGap) {
@@ -60,9 +59,7 @@ struct MedicinesView: View {
                     .buttonStyle(.kit(.secondary, fullWidth: true))
             }
         }
-        .navigationTitle("tab.medicines")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) } }
+        .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $openMed) { MedicineDetailView(med: $0) }
         .sheet(isPresented: $showAdd) { AddEntrySheet(kind: .medicine) { await doses.load(offline: app.offline) } }
         .task {
@@ -124,7 +121,7 @@ struct MedicinesView: View {
             Button { openMed = med } label: {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "\(d.name) \(d.doseText)").font(.figure(15.5, relativeTo: .body)).foregroundStyle(st == "taken" ? NirColor.dim2 : NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                        Text(verbatim: "\(d.name) \(d.doseText)").font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(st == "taken" ? NirColor.dim2 : NirColor.ink).fixedSize(horizontal: false, vertical: true)
                         Text(verbatim: med?.instructions ?? Fmt.time(d.scheduledAt)).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 4)
@@ -245,14 +242,14 @@ struct MedicineDetailView: View {
                             }
                             .frame(maxWidth: .infinity)
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text(verbatim: d.formatted(.dateTime.weekday(.wide).locale(L.locale)))).accessibilityValue(Text(LocalizedStringKey("meds.day.\(k)")))
+                            .accessibilityLabel(Text(verbatim: d.formatted(.dateTime.weekday(.wide).locale(L.locale)))).accessibilityValue(Text(LocalizedStringKey("meds.day." + k)))
                         }
                     }
                 }
             }
             VStack(spacing: KitLayout.stackGap) {
                 Button {
-                    app.askPrefill = L.t("meds.ask_q", med.name); app.tab = 2; dismiss()
+                    dismiss(); app.ask(L.t("meds.ask_q", med.name))
                 } label: {
                     HStack(spacing: 10) {
                         NirmayaMascotView(size: 26, engine: engine) { OrbSignal() }.frame(width: 30, height: 30)

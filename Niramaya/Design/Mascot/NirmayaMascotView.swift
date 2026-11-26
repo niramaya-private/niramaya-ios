@@ -54,8 +54,7 @@ struct NirmayaMascotView: View {
         let canvasSide = size * 2.7
         // On a light background the cream ring and white marks would vanish, so they turn deep slate.
         let light = colorScheme == .light
-        var look = NirmayaMascotLook.nirmaya
-        if light { look.ring = Color(mascotHex: 0x2F4B63) }
+        let look = NirmayaMascotLook.nirmaya
         return Canvas(rendersAsynchronously: false) { context, canvasSize in
             NirmayaMascotDrawing.draw(frame, R: R, look: look, lightStage: light, in: &context, size: canvasSize)
         }
@@ -71,10 +70,11 @@ struct NirmayaMascotLook: Equatable {
     var eyes: Color
     var ring: Color
 
-    /// The one look: a warm pink gradient, ink eyes and a cream ring.
+    /// The one look, the same as the web mascot: a flat mint body, deep pine eyes and brows, a solid saffron ring.
+    /// No gradient, no blush, no glow (the three stops are the same colour so the shading is flat).
     static let nirmaya = NirmayaMascotLook(
-        bodyStops: [Color(mascotHex: 0xD9708F), Color(mascotHex: 0xF0A3A8), Color(mascotHex: 0xFCE4CA)],
-        eyes: Color(mascotHex: 0x1A1A1A), ring: Color(mascotHex: 0xE6E0D1))
+        bodyStops: [Color(mascotHex: 0x6BE3B2), Color(mascotHex: 0x6BE3B2)],
+        eyes: Color(mascotHex: 0x07342E), ring: Color(mascotHex: 0xE0A030))
 }
 
 // MARK: - Drawing
@@ -88,8 +88,8 @@ enum NirmayaMascotDrawing {
 
     static func draw(_ f: NirmayaMascotFrame, R: Double, look: NirmayaMascotLook, lightStage: Bool,
                      in context: inout GraphicsContext, size: CGSize) {
-        let markColor = lightStage ? Color(mascotHex: 0x2F4B63) : Color(mascotHex: 0xE9EBEF)
-        let smokeColor = lightStage ? Color(mascotHex: 0x7D8FA0) : Color(mascotHex: 0xC9D3DD)
+        let markColor = lightStage ? Color(mascotHex: 0x0A2A25) : Color(mascotHex: 0xE9F6F0)
+        let smokeColor = lightStage ? Color(mascotHex: 0x9CC3B6) : Color(mascotHex: 0xC9E3D8)
         let c = NirmayaMascotGeometry.center(in: size, frame: f, R: R)
         let u = NirmayaMascotGeometry.px(R)
         let t = f.t
@@ -117,7 +117,7 @@ enum NirmayaMascotDrawing {
 
         // The face is drawn tilted and clipped to the body.
         drawFace(f, eyes: eyes, center: c, R: R, look: look, tilt: tilt, in: stage)
-        if f.blush > 0.01 {
+        if false && f.blush > 0.01 {
             for side in [-1.0, 1.0] {
                 let bx = (eyes.left.x + eyes.right.x) / 2 + side * eyes.spacing * 1.25
                 let by = eyes.left.y + eyes.height * 0.75
@@ -406,16 +406,12 @@ enum NirmayaMascotDrawing {
         Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
     }
 
-    /// A soft round puff: a radial gradient (no blur) with `stops` = opacity at 0, 0.6 and 1.
+    /// A flat round puff (no gradient, no blur); the middle stop sets its opacity.
     private static func softPuff(at p: CGPoint, radius r: Double, color: Color, opacity: Double, stops: [Double],
                                  in ctx: inout GraphicsContext) {
         guard opacity > 0.003, r > 0.1 else { return }
-        let g = Gradient(stops: [
-            .init(color: color.opacity(stops[0] * opacity), location: 0),
-            .init(color: color.opacity(stops[1] * opacity), location: 0.6),
-            .init(color: color.opacity(stops[2] * opacity), location: 1),
-        ])
-        ctx.fill(circle(p, r), with: .radialGradient(g, center: p, startRadius: 0, endRadius: r))
+        // flat disc, as on the web: one tone, no gradient
+        ctx.fill(circle(p, r), with: .color(color.opacity(stops[1] * opacity)))
     }
 
     /// SVG `<rect rx>`: rx is clamped to half the width and (as ry) to half the height.
