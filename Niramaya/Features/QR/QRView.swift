@@ -42,11 +42,26 @@ final class QRVM {
 
     struct QRBody: Encodable { let scopes: [String]; let duration_minutes: Int }
 
+    /// One pixel per module with a 4 module white quiet zone, so the view can scale it by a whole number with no smoothing.
+    /// Short code (NP1: plus 10 characters, 14 in all) at error correction H is a version 2, 25 by 25 module symbol. Version 1 has no
+    /// alignment pattern and the quirc decoder on the desk device read it far less reliably in the off-board model (spec 0028).
+    static let quietModules = 4
     static func render(_ s: String) -> UIImage? {
-        let f = CIFilter.qrCodeGenerator(); f.message = Data(s.utf8); f.correctionLevel = "L"
-        guard let out = f.outputImage?.transformed(by: CGAffineTransform(scaleX: 10, y: 10)), let cg = CIContext().createCGImage(out, from: out.extent) else { return nil }
-        return UIImage(cgImage: cg)
+        let f = CIFilter.qrCodeGenerator(); f.message = Data(s.utf8); f.correctionLevel = "H"
+        guard let out = f.outputImage, let full = CIContext().createCGImage(out, from: out.extent) else { return nil }
+        // CoreImage adds a one module border of its own, cut it so the quiet zone below is exactly 4 modules
+        guard let cg = full.cropping(to: CGRect(x: 1, y: 1, width: full.width - 2, height: full.height - 2)) else { return nil }
+        let n = cg.width, side = n + 2 * quietModules
+        let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; fmt.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: fmt).image { r in
+            UIColor.white.setFill(); r.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            r.cgContext.interpolationQuality = .none
+            r.cgContext.translateBy(x: 0, y: CGFloat(side)); r.cgContext.scaleBy(x: 1, y: -1)   // CGImage draws bottom up
+            r.cgContext.draw(cg, in: CGRect(x: quietModules, y: quietModules, width: n, height: n))
+        }
     }
+    /// Points per module: a whole number, so every module is a crisp block of whole pixels on 2x and 3x screens.
+    static func points(for img: UIImage, fitting width: CGFloat) -> CGFloat { max(4, floor(width / img.size.width)) * img.size.width }
 }
 
 /// Bottom sheet: pick how long, show the code in a draining ring, revoke. Brightness goes to full while open.
@@ -98,12 +113,13 @@ struct ShareSheet: View {
                     ZStack {
                         Circle().stroke(NirColor.wash, lineWidth: 6)
                         Circle().trim(from: 0, to: reduce ? 1 : (total > 0 ? left / total : 0)).stroke(expired ? NirColor.dim : NirColor.ink, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
-                        Image(uiImage: img).interpolation(.none).resizable().scaledToFit().frame(width: 160, height: 160).padding(12)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 8)).blur(radius: expired ? 10 : 0)
+                        let side = QRVM.points(for: img, fitting: 208)
+                        Image(uiImage: img).interpolation(.none).resizable().frame(width: side, height: side)
+                            .blur(radius: expired ? 10 : 0)
                             .accessibilityIdentifier("qr-image")
                         if expired { Text("share.expired").font(.ui(17, .uiStrong)).foregroundStyle(NirColor.ink).multilineTextAlignment(.center).padding(8).background(NirColor.background.opacity(0.9), in: RoundedRectangle(cornerRadius: 8)).frame(width: 150) }
                     }
-                    .frame(width: 262, height: 262).frame(maxWidth: .infinity)
+                    .frame(width: 304, height: 304).frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(L.t("share.qr.a11y", countdown(left))))
                     if expired {
