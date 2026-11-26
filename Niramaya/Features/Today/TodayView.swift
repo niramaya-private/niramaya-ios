@@ -22,6 +22,7 @@ struct TodayView: View {
     @Environment(Session.self) private var session
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
+    @Environment(MessagesStore.self) private var messages
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var vm = TodayVM()
@@ -45,6 +46,7 @@ struct TodayView: View {
                     if app.offline { Notice(verbatim: L.t("offline.notice", Fmt.time(doses.cachedAt ?? app.offlineSince ?? Date()))) }
                     if let e = doses.error { Notice(verbatim: e, severity: .info) { Task { await refresh() } } }
                     if !app.flags.isEmpty { safetyBanner }
+                    MessagesBanner()
                     hero
                     if doses.waiting > 0 { Notice(verbatim: L.t("offline.waiting", doses.waiting)) }
                 }
@@ -89,6 +91,7 @@ struct TodayView: View {
         await doses.load(offline: app.offline)
         await vm.load(offline: app.offline)
         await app.loadFlags()
+        await messages.load(offline: app.offline)
     }
 
     // MARK: safety

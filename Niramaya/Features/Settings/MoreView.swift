@@ -1,15 +1,16 @@
 import SwiftUI
 
-enum MoreRoute: Hashable { case language, health, safetyInfo, appointments, privacy, about }
+enum MoreRoute: Hashable { case language, health, safetyInfo, appointments, privacy, about, messages }
 
 struct MoreView: View {
     @Environment(Session.self) private var session
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
+    @Environment(MessagesStore.self) private var messages
     @AppStorage("lang") private var lang = "en"
     @AppStorage("remindersOn") private var reminders = false
     @State private var path: [MoreRoute] = {
-        switch Launch.open { case "privacy": [.privacy]; case "health", "healthdenied": [.health]; case "safetyinfo": [.safetyInfo]; case "appointments": [.appointments]; case "settings": [.language]; default: [] }
+        switch Launch.open { case "privacy": [.privacy]; case "health", "healthdenied": [.health]; case "safetyinfo": [.safetyInfo]; case "appointments": [.appointments]; case "settings": [.language]; case "messages", "messagedetail": [.messages]; default: [] }
     }()
     @State private var patient: Patient?
     @State private var confirmSignOut = false
@@ -47,6 +48,13 @@ struct MoreView: View {
             }
             .riseIn(index: 2)
             SettingsGroup(fill: NirColor.pink, title: "more.your_info", line: "more.your_info.line", glyph: "person.text.rectangle") {
+                Button { path.append(.messages) } label: {
+                    Row(icon: "envelope", title: Text("more.messages")) {
+                        if messages.unread > 0 { Text(verbatim: "\(messages.unread)").font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.onField).padding(.horizontal, 8).frame(minWidth: 24, minHeight: 24).background(NirColor.blue, in: Capsule()).accessibilityLabel(Text(L.t("messages.unread_count", messages.unread))) }
+                        Chevron()
+                    }
+                }.buttonStyle(.plain).accessibilityIdentifier("open-messages")
+                KitHairline()
                 Button { path.append(.safetyInfo) } label: { Row(icon: "cross.case", title: Text("more.safety_info")) { Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-safety-info")
                 KitHairline()
                 Button { path.append(.appointments) } label: { Row(icon: "calendar", title: Text("more.appointments")) { Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-appointments")
@@ -77,9 +85,15 @@ struct MoreView: View {
             case .appointments: AppointmentsView()
             case .privacy: PrivacyView()
             case .about: AboutView()
+            case .messages: MessagesView()
             }
         }
         .task { patient = try? await APIClient.shared.get("/api/patients/me", as: Patient.self) }
+        .onChange(of: app.openMessages, initial: true) { _, go in
+            guard go else { return }
+            app.openMessages = false
+            if path.last != .messages { path.append(.messages) }
+        }
         .confirmationDialog(Text("more.signout.confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("settings.signout", role: .destructive) { Task { await session.signOut() } }
             Button("common.cancel", role: .cancel) {}

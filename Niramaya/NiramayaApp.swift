@@ -6,13 +6,14 @@ struct NiramayaApp: App {
     @State private var app = AppState()
     @State private var toasts = ToastCenter()
     @State private var doses = DoseStore()
+    @State private var messages = MessagesStore()
     @AppStorage("lang") private var lang = "en"
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environment(session).environment(app).environment(toasts).environment(doses)
+                .environment(session).environment(app).environment(toasts).environment(doses).environment(messages)
                 .environment(\.locale, Locale(identifier: lang))
                 // INK, never a hue: the tint is the ink, so no system control turns blue.
                 .tint(NirColor.ink)
@@ -20,13 +21,18 @@ struct NiramayaApp: App {
                 .modifier(CalmMotion())
                 .onChange(of: phase) { _, p in
                     if p == .background { toasts.flush() }
+                    if p == .active, session.user != nil { messages.startPolling { app.offline } }
+                    if p != .active { messages.stopPolling() }
                     if p == .active, session.user != nil { Task { await HealthSyncCenter.shared.syncOnOpen(app) } }
                 }
                 .onChange(of: app.offline) { old, new in
-                    if old && !new { Task { await doses.flushQueue(); await doses.load(offline: false); toasts.say(L.t("offline.back")) } }
+                    if old && !new { Task { await doses.flushQueue(); await doses.load(offline: false); await messages.load(offline: false); toasts.say(L.t("offline.back")) } }
                 }
                 .task(id: session.user?.id) {
-                    if session.user != nil { HealthSyncCenter.shared.startObserving(app) }
+                    if session.user != nil {
+                        HealthSyncCenter.shared.startObserving(app)
+                        if phase == .active { messages.startPolling { app.offline } }
+                    } else { messages.reset() }
                 }
         }
     }
@@ -64,6 +70,7 @@ struct RootView: View {
 struct MainTabs: View {
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
+    @Environment(MessagesStore.self) private var messages
 
     var body: some View {
         @Bindable var app = app
@@ -72,7 +79,7 @@ struct MainTabs: View {
             Tab("tab.medicines", systemImage: "pills", value: 1) { NavigationStack { MedicinesView() } }
             Tab("tab.ask", systemImage: "sparkles", value: 2) { NavigationStack { AskView() } }
             Tab("tab.records", systemImage: "folder", value: 3) { NavigationStack { RecordsView() } }
-            Tab("tab.more", systemImage: "ellipsis", value: 4) { MoreView() }
+            Tab("tab.more", systemImage: "ellipsis", value: 4) { MoreView() }.badge(messages.unread)
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 96).allowsHitTesting(true) }

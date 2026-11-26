@@ -5,7 +5,9 @@ import Network
 /// State shared by several tabs: selected tab, connectivity, pending safety questions, share sheet, Ask hand-off.
 @Observable @MainActor
 final class AppState {
-    var tab = Int(Launch.value("-tab") ?? "0") ?? 0
+    var tab = Int(Launch.value("-tab") ?? (Launch.open?.hasPrefix("message") == true ? "4" : "0")) ?? 0
+    /// Set to push the Messages screen on More. More clears it once it has pushed.
+    var openMessages = false
     var offline = Launch.value("-state") == "offline"
     var offlineSince: Date?
     var flags: [PatientFlag] = []
@@ -31,6 +33,8 @@ final class AppState {
         monitor.start(queue: DispatchQueue(label: "net"))
         if offline { offlineSince = Date().addingTimeInterval(-240) }
     }
+
+    func showMessages() { tab = 4; openMessages = true }
 
     func finishFirstRun() {
         UserDefaults.standard.set(true, forKey: "firstRunDone")
