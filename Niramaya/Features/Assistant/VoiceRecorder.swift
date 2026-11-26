@@ -7,6 +7,8 @@ final class VoiceRecorder {
     private var converter: AVAudioConverter?
     private var pcm = Data()
     private(set) var recording = false
+    /// Paused: the microphone stays open but nothing is kept and the level reads zero.
+    var paused = false
     /// 0...1 loudness for the mascot and the level bars
     var level: Double = 0
     static let rate = 16000.0
@@ -19,7 +21,7 @@ final class VoiceRecorder {
         let s = AVAudioSession.sharedInstance()
         try s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetoothHFP])
         try s.setActive(true)
-        pcm = Data()
+        pcm = Data(); paused = false
         let input = engine.inputNode
         let inFormat = input.outputFormat(forBus: 0)
         guard let outFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Self.rate, channels: 1, interleaved: true),
@@ -27,6 +29,7 @@ final class VoiceRecorder {
         converter = conv
         input.installTap(onBus: 0, bufferSize: 4096, format: inFormat) { [weak self] buffer, _ in
             guard let self, let conv = self.converter else { return }
+            if self.paused { DispatchQueue.main.async { self.level = 0 }; return }
             if let ch = buffer.floatChannelData?[0] {
                 let n = Int(buffer.frameLength); var sum: Float = 0
                 for i in 0..<n { sum += ch[i] * ch[i] }
@@ -55,7 +58,7 @@ final class VoiceRecorder {
     func stop() -> Data {
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
-        recording = false
+        recording = false; paused = false
         level = 0
         return Self.wav(pcm)
     }
