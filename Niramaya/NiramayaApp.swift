@@ -69,7 +69,7 @@ struct RootView: View {
         }
         .id(stage)
         .transition(.opacity)
-        .animation(.smooth(duration: 0.45), value: stage)
+        .animation(.smooth(duration: 0.25), value: stage)
         .background(NirColor.background.ignoresSafeArea())
         .task(id: session.user?.id) {
             guard let id = session.user?.id else { profile.reset(); return }
@@ -111,10 +111,9 @@ struct MainTabs: View {
             Tab("tab.today", systemImage: "sun.max", value: 0) { NavigationStack { TodayView() } }
             Tab("tab.medicines", systemImage: "pills", value: 1) { NavigationStack { MedicinesView() } }
             Tab("tab.records", systemImage: "folder", value: 2) { NavigationStack { RecordsView() } }
-            Tab("tab.messages", systemImage: "envelope", value: 3) { NavigationStack { MessagesView() } }.badge(messages.unread)
+            Tab("tab.messages", systemImage: "envelope", value: 3) { NavigationStack { MessagesView() } }  // no red badge: red means clinical risk only, unread shows as the banner on Today and a count here
             Tab("tab.more", systemImage: "ellipsis", value: 4) { MoreView() }
         }
-        .badgeProminence(.decreased)
         .tabBarMinimizeBehavior(.onScrollDown)
         .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 96).allowsHitTesting(true) }
         .sheet(isPresented: $app.showShare) { ShareSheet() }

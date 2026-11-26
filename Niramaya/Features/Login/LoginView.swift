@@ -69,11 +69,11 @@ struct LoginFlow: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-                withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.1)) { keyboardUp = true }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { keyboardUp = true }
                 Task { try? await Task.sleep(for: .milliseconds(350)); withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-                withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.1)) { keyboardUp = false }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { keyboardUp = false }
             }
         }
         .background(NirColor.background.ignoresSafeArea())

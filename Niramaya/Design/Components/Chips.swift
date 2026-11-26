@@ -102,7 +102,7 @@ struct SourceChip: View {
                     Text(verbatim: "\(number)").font(.figure(12.5, relativeTo: .footnote)).foregroundStyle(NirColor.mint)
                         .frame(width: 24, height: 24).background(NirColor.pine, in: Circle())
                 } else { Image(systemName: "doc.text").font(.system(size: 12, weight: .semibold)) }
-                Text(verbatim: text).font(.ui(13.5, .uiMedium, relativeTo: .footnote)).multilineTextAlignment(.leading).lineLimit(3)
+                Text(verbatim: text).font(.ui(13.5, .uiMedium, relativeTo: .footnote)).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(NirColor.ink)

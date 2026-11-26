@@ -48,8 +48,6 @@ struct ColorField<Content: View>: View {
     let fill: Color
     var padding: CGFloat = KitLayout.panelPadding
     var radius: CGFloat = NirRadius.panel
-    /// Slow, pale wavy lines drifting over the field.
-    var waves = false
     @ViewBuilder var content: Content
 
     init(_ fill: Color, padding: CGFloat = KitLayout.panelPadding, radius: CGFloat = NirRadius.panel, @ViewBuilder content: () -> Content) {
@@ -57,11 +55,6 @@ struct ColorField<Content: View>: View {
         self.padding = padding
         self.radius = radius
         self.content = content()
-    }
-
-    init(_ fill: Color, padding: CGFloat = KitLayout.panelPadding, radius: CGFloat = NirRadius.panel, waves: Bool, @ViewBuilder content: () -> Content) {
-        self.init(fill, padding: padding, radius: radius, content: content)
-        self.waves = waves
     }
 
     var body: some View {
@@ -73,7 +66,6 @@ struct ColorField<Content: View>: View {
             .background {
                 let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
                 shape.fill(fill)
-                if waves { WavyLines().clipShape(shape) }
             }
     }
 }
@@ -173,74 +165,5 @@ extension View {
 }
 
 // MARK: - Waves
-
-/// Layered waves drifting slowly across a colour field: pale strokes in a
-/// lighter tint of the field, each the sum of two sines so no two bends look
-/// alike, with a few faint swells filled underneath for depth. A wave takes
-/// ten to twenty seconds to pass. Held still with Reduce Motion, and drawn
-/// only while the view is on screen.
-struct WavyLines: View {
-    var lines = 8
-    var tint = Color.white
-    /// Scales every stroke and swell: 1 on a bright field, less on a dark one.
-    var strength = 1.0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        if reduceMotion {
-            canvas(time: 0)
-        } else {
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
-                canvas(time: context.date.timeIntervalSinceReferenceDate)
-            }
-        }
-    }
-
-    private func canvas(time: Double) -> some View {
-        Canvas { context, size in
-            guard size.width > 0, size.height > 0 else { return }
-            for index in 0..<lines {
-                let n = Double(index)
-                let baseline = size.height * ((n + 0.5) / Double(lines))
-                let direction: Double = index.isMultiple(of: 2) ? 1 : -1
-                // Two harmonics, drifting at different slow paces.
-                let a1 = size.height * (0.045 + 0.02 * Double(index % 3))
-                let a2 = size.height * (0.02 + 0.012 * Double(index % 2))
-                let k1 = 2 * Double.pi / (size.width * (0.7 + 0.2 * Double(index % 4)))
-                let k2 = 2 * Double.pi / (size.width * (0.28 + 0.07 * Double(index % 3)))
-                let p1 = time * direction * (0.38 + 0.07 * Double(index % 3)) + n * 1.3
-                let p2 = -time * direction * (0.55 + 0.05 * Double(index % 2)) + n * 2.1
-                // The whole line also breathes up and down a little.
-                let bob = size.height * 0.012 * sin(time * 0.3 + n)
-
-                func y(_ x: Double) -> Double {
-                    baseline + bob + a1 * sin(k1 * x + p1) + a2 * sin(k2 * x + p2)
-                }
-
-                var path = Path()
-                var x = -4.0
-                path.move(to: CGPoint(x: x, y: y(x)))
-                while x <= size.width + 4 {
-                    x += 5
-                    path.addLine(to: CGPoint(x: x, y: y(x)))
-                }
-
-                if index % 3 == 0 {
-                    var swell = path
-                    swell.addLine(to: CGPoint(x: size.width + 4, y: size.height + 4))
-                    swell.addLine(to: CGPoint(x: -4, y: size.height + 4))
-                    swell.closeSubpath()
-                    context.fill(swell, with: .color(tint.opacity(0.07 * strength)))
-                }
-                let alpha = (0.16 + 0.07 * Double(index % 4)) * strength
-                let weight = 1.2 + 0.5 * Double(index % 3)
-                context.stroke(path, with: .color(tint.opacity(alpha)), style: StrokeStyle(lineWidth: weight, lineCap: .round, lineJoin: .round))
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .drawingGroup()
-    }
-}
 
 // MARK: - Sliding segments

@@ -66,8 +66,6 @@ struct MessagesView: View {
     private var empty: some View {
         KitPanel(padding: 22) {
             VStack(spacing: 4) {
-                MascotBadge(size: 72, state: .idle)
-                    .padding(.top, 8)
                 EmptyState("messages.empty", message: "messages.empty.sub")
             }
             .frame(maxWidth: .infinity)

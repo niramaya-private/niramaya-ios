@@ -705,5 +705,6 @@
  "ask.step.answer": "Writing the answer",
  "ask.step.gate": "Checking every sentence has a source",
  "ask.step.intent": "Reading your message",
- "source.open": "Open in the app"
+ "source.open": "Open in the app",
+ "ask.no_advice": "I can't advise on this"
 }

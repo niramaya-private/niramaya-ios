@@ -21,6 +21,7 @@ struct AskTurn: Identifiable {
     var disclaimer: String?
     var audio: Data?
     var steps: [AskStep] = []
+    var code: String?
     /// An honest note under the answer, for example when reading aloud is not possible.
     var notice: String?
 }
@@ -104,7 +105,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
             }
         case "done": turns[i].outcome = .answer; turns[i].trimmed = obj["trimmed"] as? Bool ?? false; turns[i].disclaimer = obj["disclaimer"] as? String
         case "smalltalk": turns[i].outcome = .smalltalk; turns[i].message = obj["message"] as? String; finishSteps(i)
-        case "refusal": turns[i].outcome = .refusal; turns[i].message = obj["message"] as? String; turns[i].disclaimer = obj["disclaimer"] as? String
+        case "refusal": turns[i].outcome = .refusal; turns[i].code = obj["code"] as? String; turns[i].message = obj["message"] as? String; turns[i].disclaimer = obj["disclaimer"] as? String
         case "emergency": turns[i].outcome = .emergency; turns[i].message = obj["message"] as? String
         case "error": turns[i].outcome = .error; turns[i].message = (obj["code"] as? String).map { L.error($0, fallback: obj["message"] as? String ?? "") } ?? obj["message"] as? String
         default: break
@@ -167,7 +168,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         switch a.outcome {
         case "smalltalk": t.outcome = .smalltalk; t.message = a.message
         case "emergency": t.outcome = .emergency; t.message = a.message
-        case "refusal": t.outcome = .refusal; t.message = a.message
+        case "refusal": t.outcome = .refusal; t.message = a.message; t.code = a.code
         case "error": t.outcome = .error; t.message = a.message
         default:
             t.outcome = .answer
@@ -303,7 +304,7 @@ struct AskView: View {
             vm.bind { q in app.raiseEmergency(q, selfHarm: false) }
             #if DEBUG
             if Launch.has("-listening") { vm.recording = true; vm.orb = .listening; vm.level = 0.55 }
-            if let q = Launch.value("-ask") { await vm.ask(q) }
+            if let q = Launch.value("-ask") { await vm.ask(q); if Launch.has("-opensource") { sourceOpen = vm.turns.last?.cites.values.first } }
             if let p = Launch.value("-autovoice") { await vm.sendVoice(VoiceRecorder.fakeSpeech(p)) }
             #endif
         }
@@ -325,7 +326,7 @@ struct AskView: View {
                 .scaleEffect(started ? 0.56 : 1)
                 .frame(width: 176, height: started ? 120 : 250)
                 .frame(maxWidth: .infinity)
-                .animation(.snappy(duration: 0.4), value: started)
+                .animation(.snappy(duration: 0.25), value: started)
                 .accessibilityHidden(true)
             Text(statusKey)
                 .font(started || vm.recording || vm.busy ? .ui(15, .uiMedium) : .display(30, relativeTo: .title))
@@ -447,14 +448,16 @@ struct AskView: View {
     private func refusal(_ t: AskTurn) -> some View {
         KitPanel {
             VStack(alignment: .leading, spacing: 10) {
-                StateChip(.unknown, "ask.no_source")
+                StateChip(.unknown, t.code == "ADVICE_NOT_ALLOWED" ? "ask.no_advice" : "ask.no_source")
                 if let m = t.message { Text(verbatim: m).font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true) }
                 else { Text("ask.refusal.title").font(.ui(16, .uiStrong)).foregroundStyle(NirColor.ink) }
-                KitHairline()
-                Text("ask.try_instead").font(.ui(13, .uiMedium)).foregroundStyle(NirColor.dim2)
-                Label("ask.try.rephrase", systemImage: "arrow.triangle.2.circlepath").font(.ui(15)).foregroundStyle(NirColor.ink)
-                Label("ask.try.call", systemImage: "phone").font(.ui(15)).foregroundStyle(NirColor.ink)
-                Label("ask.try.add_doc", systemImage: "doc.badge.plus").font(.ui(15)).foregroundStyle(NirColor.ink)
+                if t.code != "ADVICE_NOT_ALLOWED" {
+                    KitHairline()
+                    Text("ask.try_instead").font(.ui(13, .uiMedium)).foregroundStyle(NirColor.dim2)
+                    Label("ask.try.rephrase", systemImage: "arrow.triangle.2.circlepath").font(.ui(15)).foregroundStyle(NirColor.ink)
+                    Label("ask.try.call", systemImage: "phone").font(.ui(15)).foregroundStyle(NirColor.ink)
+                    Label("ask.try.add_doc", systemImage: "doc.badge.plus").font(.ui(15)).foregroundStyle(NirColor.ink)
+                }
             }
         }.accessibilityIdentifier("refusal")
     }

@@ -21056,6 +21056,24 @@
         }
       },
       "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "ask.no_advice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I can't advise on this"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "इस पर मैं सलाह नहीं दे सकता"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     }
   },
   "version": "1.0"

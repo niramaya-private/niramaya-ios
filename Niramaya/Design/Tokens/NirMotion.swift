@@ -46,9 +46,9 @@ public enum NirMotion {
 
     public enum Moment {
         /// `rise-in` / `ov-rise`: opacity 0 to 1 and a 0.18em lift.
-        public static let rise: Double = 0.520
+        public static let rise: Double = 0.250
         /// The stagger between siblings that rise (`--d * 70ms`).
-        public static let riseStagger: Double = 0.070
+        public static let riseStagger: Double = 0.040
         /// `ov-sweep`: a dial ring sweeping from empty to its value.
         public static let sweep: Double = 1.200
         /// `ov-draw`: a line drawing itself (sparkline, tether).
@@ -58,9 +58,9 @@ public enum NirMotion {
         /// `ov-bar`: a chart bar growing from its baseline.
         public static let bar: Double = 0.700
         /// `ov-pop`: a disc or a marker scaling in from 0.6.
-        public static let pop: Double = 0.420
+        public static let pop: Double = 0.250
         /// `ov-tick`: one bezel tick fading in (`--d * 18ms + 120ms`).
-        public static let tick: Double = 0.360
+        public static let tick: Double = 0.250
     }
 
     /// An authored one-shot moment on the web's ease-out curve. Under Reduce

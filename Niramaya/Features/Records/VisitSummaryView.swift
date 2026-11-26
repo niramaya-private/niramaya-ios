@@ -27,9 +27,9 @@ struct VisitSummaryView: View {
                 if let meds = visit.medicines, !meds.isEmpty {
                     KitHairline()
                     Text("visit.medicines").font(.ui(13, .uiMedium)).foregroundStyle(NirColor.dim2)
-                    ForEach(Array(meds.enumerated()), id: \.offset) { _, m in Text(verbatim: "\(m.name ?? "") \(m.doseText ?? "")").font(.figure(16, relativeTo: .body)).foregroundStyle(NirColor.ink) }
+                    ForEach(Array(meds.enumerated()), id: \.offset) { _, m in Text(verbatim: "\(m.name ?? "") \(m.doseText ?? "")").font(.ui(16, .uiMedium, relativeTo: .body)).foregroundStyle(NirColor.ink) }
                 }
-                HStack { SourceChip(text: L.t("source.visit_note")); if let n = visit.number { SourceChip(text: L.t("source.rx", n)) } }
+                VStack(spacing: 8) { SourceChip(text: L.t("source.visit_note")); if let n = visit.number { SourceChip(text: L.t("source.rx", n)) } }
             }
             if visit.machineTranslated && !english { Notice("visit.machine_warning", severity: .info) }
             Button { app.ask(L.t("visit.ask_q", Fmt.dayMonth(visit.createdAt))) } label: {

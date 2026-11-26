@@ -157,7 +157,7 @@ struct Segments<T: Hashable>: View {
         return HStack(spacing: 0) {
             ForEach(options.indices, id: \.self) { i in
                 let on = i == index
-                Button { if !on { Haptic.selection(); withAnimation(.smooth(duration: 0.34)) { selection = options[i].0 } } } label: {
+                Button { if !on { Haptic.selection(); withAnimation(.smooth(duration: 0.24)) { selection = options[i].0 } } } label: {
                     Text(options[i].1)
                         .font(.ui(13, .uiStrong, relativeTo: .body))
                         .foregroundStyle(on ? NirColor.background : NirColor.dim2)
@@ -185,60 +185,6 @@ struct Segments<T: Hashable>: View {
                 .overlay(Capsule().strokeBorder(on ? NirColor.ink : NirColor.line, lineWidth: 1))
         }
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
-    }
-}
-
-/// A coloured tile: a field of one fill, a display title, a mono figure, and a dark fill rising
-/// with `progress` (the way a gauge fills). No progress draws no fill. A tile never sizes to its text.
-struct FieldTile: View {
-    let fill: Color
-    let title: LocalizedStringKey
-    let figure: String?
-    let caption: LocalizedStringKey?
-    var progress: Double?
-    var symbol: String
-
-    @State private var rise: CGFloat = 0
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            fill
-            if let progress {
-                GeometryReader { g in
-                    Rectangle()
-                        .fill(Color.black.opacity(0.15))
-                        .frame(height: g.size.height * min(max(progress, 0), 1) * rise)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                }
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 6) {
-                    Image(systemName: symbol).font(.system(size: 14, weight: .bold))
-                    Text(title).font(.ui(13.5, .uiStrong, relativeTo: .footnote)).lineLimit(1).minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 14)
-                if let figure {
-                    Text(verbatim: figure)
-                        .font(.figure(24, relativeTo: .title2)).tracking(-0.5)
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                } else {
-                    Text(verbatim: "\u{2013}").font(.figure(24, relativeTo: .title2))
-                }
-                if let caption {
-                    Text(caption).font(.ui(12.5, relativeTo: .caption)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .foregroundStyle(NirColor.onField)
-            .padding(14)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .frame(minHeight: 132)
-        .clipShape(RoundedRectangle(cornerRadius: NirRadius.card, style: .continuous))
-        .environment(\.colorScheme, .light)
-        .drawOnAppear($rise, duration: NirMotion.Moment.fill, delay: 0.3)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(title))
-        .accessibilityValue(Text(verbatim: figure ?? L.t("health.nodata_short")))
     }
 }
 

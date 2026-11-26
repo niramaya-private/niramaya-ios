@@ -73,7 +73,7 @@ struct CareFan: View {
             .scaleEffect(0.88 + 0.12 * deal)
             .offset(x: 70 * (1 - deal), y: -150 * (1 - deal))
             .opacity(deal)
-            .animation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.72).delay(Double(i) * 0.14 + 0.12), value: dealt)
+            .animation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.25).delay(Double(i) * 0.05 + 0.12), value: dealt)
             .position(x: spec.x + Self.card.width / 2, y: spec.y + Self.card.height / 2 - 4)
     }
 }
@@ -113,7 +113,7 @@ private struct CareFanCard: View {
             .offset(x: 190 - 12, y: 112 - 12)
         }
         .frame(width: CareFan.card.width, height: CareFan.card.height, alignment: .topLeading)
-        .animation(.easeOut(duration: 0.3), value: lit)
+        .animation(.easeOut(duration: 0.25), value: lit)
     }
 }
 
