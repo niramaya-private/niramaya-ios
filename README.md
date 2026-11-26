@@ -26,5 +26,8 @@ Also: `-skipwelcome 1` (go straight to sign in), `-welcome 1 -welcomepage 0..3` 
 
 `-autologin <identifier>`, `-tab 0..4` (Today, Medicines, Ask, Records, More), `-open settings|rx|rxpdf`, `-take <medicine>`, `-ask "<question>"`, `-autovoice "<phrase>"` (fake speech), `-autoqr [record]` (also writes the code to Documents/last_qr.txt), `-book`, `-autosync -fakehealth 1`, `-seedhealth` (writes sample data into Apple Health), `-lang <code>`, `-noreminders 1`. They call the same code the buttons call, so a script can drive and check the app.
 
+## Messages (phase 18)
+Updates the doctor sends from the web app arrive in Messages (More, or the banner on Today). `GET /api/patients/me/messages` every 60 seconds while the app is active, on open and on pull to refresh; opening one marks it read (`POST .../read`, optimistic, rolled back quietly on failure). The text is plain text only, never markup or a link. More has the unread count and the tab bar badge. Debug arguments: `-open messages` (the list), `-open messagedetail [-msgindex N]` (one message), `-fakemessages N` (N made up messages, 0, 3, 5 or 100, including a very long one, Hindi and Malayalam; nothing is sent to the API), `-signinid <identifier> -signincode <code>` (sign in with a code planted in the database, never asks the server to send one).
+
 ## Health data
 Needs a real iPhone for real data. The app only reads six types (steps, heart rate, sleep, blood pressure, glucose, weight) and never writes. Apple Health authorization is a system sheet that must be tapped. The simulator can be filled with the debug `-seedhealth` or the Health app.

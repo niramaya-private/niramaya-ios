@@ -12,6 +12,11 @@ extension DoctorMessage {
         let d = when
         return Date().timeIntervalSince(d) < 7 * 86400 ? Fmt.ago(d) : Fmt.dayMonth(d)
     }
+    var kindWord: String {
+        switch kind { case "reminder": L.t("messages.kind.reminder"); case "followup": L.t("messages.kind.followup"); case "note": L.t("messages.kind.note"); default: L.t("messages.kind.other") }
+    }
+    /// "Reminder, Dr. Om Rajpal, 10 min ago" on one line that wraps as a whole.
+    var metaLine: String { ([kindWord, sender, whenText].compactMap { $0 }).joined(separator: " \u{00B7} ") }
     var previewText: String {
         let flat = (Self.plain(body) ?? "").split(whereSeparator: \.isNewline).joined(separator: " ")
         return String(flat.prefix(240))
@@ -33,7 +38,8 @@ struct MessagesView: View {
             if !store.loaded {
                 KitPanel { VStack(spacing: 14) { Skeleton(height: 16); Skeleton(width: 220, height: 12); Skeleton(height: 12) } }
             } else if store.items.isEmpty {
-                empty
+                // Never loaded and offline: say so (the note above), do not claim the inbox is empty.
+                if !(store.stale && store.lastLoaded == nil) { empty }
             } else {
                 list
             }
@@ -100,11 +106,8 @@ private struct MessageRow: View {
                 Text(verbatim: message.previewText)
                     .font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
                     .lineLimit(2).multilineTextAlignment(.leading)
-                HStack(spacing: 6) {
-                    Text(message.kindKey)
-                    if let s = message.sender { Text(verbatim: "\u{00B7}"); Text(verbatim: s).lineLimit(1) }
-                    Text(verbatim: "\u{00B7}"); Text(verbatim: message.whenText).lineLimit(1)
-                }
+                Text(verbatim: message.metaLine)
+                    .fixedSize(horizontal: false, vertical: true)
                 .font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
                 .padding(.top, 2)
             }
@@ -150,7 +153,7 @@ struct MessageDetailView: View {
                 .padding(.bottom, 6)
                 KitPanel(padding: 20) {
                     Text(verbatim: DoctorMessage.plain(m.body) ?? "")
-                        .font(.ui(17, relativeTo: .body)).lineSpacing(4)
+                        .font(.ui(17, relativeTo: .body)).lineSpacing(2)
                         .foregroundStyle(NirColor.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
