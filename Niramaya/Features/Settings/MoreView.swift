@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum MoreRoute: Hashable { case profile, language, health, safetyInfo, appointments, privacy, about }
+enum MoreRoute: Hashable { case profile, language, health, safetyInfo, privacy, about }
 
 struct MoreView: View {
     @Environment(Session.self) private var session
@@ -11,7 +11,7 @@ struct MoreView: View {
     @AppStorage("lang") private var lang = "en"
     @AppStorage("remindersOn") private var reminders = false
     @State private var path: [MoreRoute] = {
-        switch Launch.open { case "privacy": [.privacy]; case "health", "healthdenied": [.health]; case "safetyinfo": [.safetyInfo]; case "appointments": [.appointments]; case "settings": [.language]; case "editprofile": [.profile]; default: [] }
+        switch Launch.open { case "privacy": [.privacy]; case "health", "healthdenied": [.health]; case "safetyinfo": [.safetyInfo]; case "settings": [.language]; case "editprofile": [.profile]; default: [] }
     }()
     @State private var confirmSignOut = false
 
@@ -21,28 +21,32 @@ struct MoreView: View {
     }
 
     @ViewBuilder private var content: some View {
-        ScreenScroll(spacing: KitLayout.sectionGap) {
+        ScreenScroll(spacing: HomeLayout.sectionGap) {
             KitPageTitle("more.title").riseIn(index: 0)
             profile.riseIn(index: 1)
-            section("more.your_info") {
-                link(.appointments, "calendar", "more.appointments", id: "open-appointments")
+            section("more.account") {
+                link(.profile, "person", "more.edit_profile", id: "open-edit-profile")
+                Button { path.append(.language) } label: { ListRow(icon: "globe", title: Text("settings.language")) { Text(verbatim: langName).font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2); Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-settings")
                 link(.safetyInfo, "cross.case", "more.safety_info", id: "open-safety-info")
-                link(.privacy, "lock.shield", "more.privacy", id: "open-privacy")
             }.riseIn(index: 2)
-            section("more.settings") {
-                Button { path.append(.language) } label: { Row(icon: "globe", title: Text("settings.language")) { Text(verbatim: langName).font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2); Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-settings")
-                Row(icon: "bell", title: Text("more.reminders")) {
+            section("more.health_data") {
+                link(.health, "heart.text.square", "more.health", id: "open-health")
+                ListRow(icon: "bell", title: Text("more.reminders")) {
                     Toggle("", isOn: Binding(get: { reminders }, set: { on in
                         reminders = on; Haptic.selection()
                         if on { Task { _ = await Reminders.ask(); await Reminders.schedule(doses.today) } }
                     })).labelsHidden().tint(NirColor.pine2).accessibilityLabel(Text("more.reminders"))
                 }
-                link(.health, "heart.text.square", "more.health", id: "open-health")
             }.riseIn(index: 3)
-            section("more.account") {
-                link(.about, "info.circle", "more.about", id: "open-about")
-                Button { confirmSignOut = true } label: { Row(icon: "rectangle.portrait.and.arrow.right", title: Text("settings.signout")) }.buttonStyle(.plain).accessibilityIdentifier("signout")
+            section("more.privacy_access") {
+                Button { app.showShare = true } label: { ListRow(icon: "qrcode", title: Text("more.qr"), subtitle: Text("more.qr.sub")) }.buttonStyle(.plain).accessibilityIdentifier("open-qr")
+                link(.privacy, "lock.shield", "more.privacy", id: "open-privacy")
             }.riseIn(index: 4)
+            section("more.app") {
+                link(.about, "info.circle", "more.about", id: "open-about")
+            }.riseIn(index: 5)
+            Button { confirmSignOut = true } label: { Label("settings.signout", systemImage: "rectangle.portrait.and.arrow.right").frame(maxWidth: .infinity) }
+                .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("signout").riseIn(index: 6)
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: MoreRoute.self) { r in
@@ -51,7 +55,6 @@ struct MoreView: View {
             case .language: LanguageView()
             case .health: HealthStatusView()
             case .safetyInfo: SafetyInfoView()
-            case .appointments: AppointmentsView()
             case .privacy: PrivacyView()
             case .about: AboutView()
             }
@@ -65,14 +68,13 @@ struct MoreView: View {
 
 extension MoreView {
     private func section<C: View>(_ title: LocalizedStringKey, @ViewBuilder _ rows: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: KitLayout.headGap) {
-            KitSectionHead(title)
-            RowGroup { rows() }
+        HomeSection(header: SectionHeader(title)) {
+            NirCard { RowGroupLess { rows() } }
         }
     }
 
     private func link(_ r: MoreRoute, _ icon: String, _ title: LocalizedStringKey, id: String) -> some View {
-        Button { path.append(r) } label: { Row(icon: icon, title: Text(title)) { Chevron() } }.buttonStyle(.plain).accessibilityIdentifier(id)
+        Button { path.append(r) } label: { ListRow(icon: icon, title: Text(title)) }.buttonStyle(.plain).accessibilityIdentifier(id)
     }
 
     /// The one way into the profile: the picture, the name and who you are. Opens Edit profile.
@@ -80,13 +82,13 @@ extension MoreView {
         let p = profiles.profile
         let name = p?.name ?? session.user?.name ?? session.user?.identifier ?? ""
         return Button { path.append(.profile) } label: {
-            KitPanel(padding: 14) {
+            NirCard(tint: NirColor.hero) {
                 HStack(spacing: 14) {
-                    AvatarView(seed: p?.avatarSeed, name: name, size: 56)
+                    AvatarView(seed: p?.avatarSeed, name: name, size: 64)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: name).font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
-                        if let age = p?.age { Text(L.t("more.age", age)).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
-                        else if let id = session.user?.identifier { Text(verbatim: id).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).lineLimit(1) }
+                        Text(verbatim: name).font(.display(22, relativeTo: .title3)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                        if let age = p?.age { Text(L.t("more.age", age)).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.pine) }
+                        else if let id = session.user?.identifier { Text(verbatim: id).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.pine).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
                     Chevron()

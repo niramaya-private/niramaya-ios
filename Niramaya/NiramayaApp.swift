@@ -98,8 +98,8 @@ struct ProfileFailedView: View {
     }
 }
 
-/// The system tab bar: Today, Medicines, Records, Messages and More. Nothing in the bar is drawn by the app.
-/// Ask is not a tab: it is the card on Today, and it opens full screen.
+/// The system tab bar: Today, Medicines, Care, Messages and More. Nothing in the bar is drawn by the app.
+/// Ask is not a tab: it is a quick tile on Today, and it opens full screen.
 struct MainTabs: View {
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
@@ -110,7 +110,7 @@ struct MainTabs: View {
         TabView(selection: $app.tab) {
             Tab("tab.today", systemImage: "sun.max", value: 0) { NavigationStack { TodayView() } }
             Tab("tab.medicines", systemImage: "pills", value: 1) { NavigationStack { MedicinesView() } }
-            Tab("tab.records", systemImage: "folder", value: 2) { NavigationStack { RecordsView() } }
+            Tab("tab.care", systemImage: "cross.case", value: 2) { NavigationStack { RecordsView() } }
             Tab("tab.messages", systemImage: "envelope", value: 3) { NavigationStack { MessagesView() } }  // no red badge: red means clinical risk only, unread shows as the banner on Today and a count here
             Tab("tab.more", systemImage: "ellipsis", value: 4) { MoreView() }
         }

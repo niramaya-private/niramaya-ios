@@ -20,14 +20,14 @@ struct PrescriptionsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load() } } }
-            if vm.items.isEmpty && vm.loaded && vm.error == nil { KitPanel { EmptyState("rx.empty") } }
+            if vm.items.isEmpty && vm.loaded && vm.error == nil { EmptyCard("rx.empty") }
             if let first = vm.items.first { PrescriptionBody(rx: first, expanded: true) }
             if vm.items.count > 1 {
-                KitSectionHead("rx.earlier")
+                SectionHeader("rx.earlier")
                 RowGroup {
                     ForEach(vm.items.dropFirst()) { rx in
                         NavigationLink { PrescriptionDetail(rx: rx) } label: {
-                            Row(icon: "doc.text", title: Text(verbatim: rx.number ?? "-"), subtitle: Text(verbatim: rx.signedAt.map { Fmt.dayMonth($0) } ?? ""), mono: true) { Chevron() }
+                            ListRow(icon: "doc.text", title: Text(verbatim: rx.number ?? "-"), subtitle: Text(verbatim: rx.signedAt.map { Fmt.dayMonth($0) } ?? ""))
                         }.buttonStyle(.plain)
                     }
                 }

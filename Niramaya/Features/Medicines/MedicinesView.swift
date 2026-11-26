@@ -9,55 +9,28 @@ struct MedicinesView: View {
     @State private var openMed: Medication?
 
     private var active: [Medication] { doses.meds.filter { $0.status == "active" } }
-    private enum Part: Int, CaseIterable { case morning, afternoon, night
-        var key: LocalizedStringKey { switch self { case .morning: "meds.morning"; case .afternoon: "meds.afternoon"; case .night: "meds.night" } }
-    }
-    private func part(_ d: Dose) -> Part {
-        let h = Calendar.current.component(.hour, from: d.scheduledAt)
-        return h < 12 ? .morning : (h < 17 ? .afternoon : .night)
-    }
     private var yesterdayMissed: [Dose] { doses.week.dropLast().last?.doses.filter { $0.status == "missed" } ?? [] }
+    private var refills: [Medication] { active.filter { endsSoon($0) } }
+    private var missedToday: Int { doses.today.filter { doses.status($0) == "missed" }.count }
 
     var body: some View {
-        ScreenScroll(spacing: KitLayout.sectionGap) {
+        ScreenScroll(spacing: HomeLayout.sectionGap) {
             KitPageTitle("meds.title", meta: L.t("meds.count", active.count))
                 .riseIn(index: 0)
 
             VStack(alignment: .leading, spacing: KitLayout.stackGap) {
                 if app.offline { Notice(verbatim: L.t("offline.notice", Fmt.time(doses.cachedAt ?? Date()))) }
                 if let e = doses.error { Notice(verbatim: e, severity: .info) { Task { await doses.load(offline: app.offline) } } }
-                weekStrip
+                summary
             }
             .riseIn(index: 1)
 
-            if doses.today.isEmpty && doses.loaded {
-                KitPanel { EmptyState(title: "meds.empty") { Button("meds.add") { showAdd = true }.buttonStyle(.kitPrimary) } }
-            }
-            ForEach(Part.allCases, id: \.rawValue) { p in
-                let rows = doses.today.filter { part($0) == p }
-                if !rows.isEmpty {
-                    VStack(alignment: .leading, spacing: KitLayout.headGap) {
-                        KitSectionHead(p.key)
-                        RowGroup { ForEach(rows) { d in doseRow(d) } }
-                    }
-                }
-            }
-            if !yesterdayMissed.isEmpty {
-                VStack(alignment: .leading, spacing: KitLayout.headGap) {
-                    KitSectionHead("meds.yesterday")
-                    RowGroup { ForEach(yesterdayMissed) { d in doseRow(d) } }
-                }
-            }
-            VStack(alignment: .leading, spacing: KitLayout.stackGap) {
-                if doses.today.contains(where: { doses.status($0) == "missed" }) || !yesterdayMissed.isEmpty {
-                    Notice("meds.missed_help", severity: .info)
-                }
-                ForEach(active.filter { endsSoon($0) }) { m in
-                    Notice(verbatim: L.t("meds.refill", m.name), severity: .info)
-                }
-                Button { showAdd = true } label: { Label("meds.add", systemImage: "plus").frame(maxWidth: .infinity) }
-                    .buttonStyle(.kit(.secondary, fullWidth: true))
-            }
+            schedule.riseIn(index: 2)
+            if missedToday > 0 || !yesterdayMissed.isEmpty || !refills.isEmpty { attention.riseIn(index: 3) }
+            allMedicines.riseIn(index: 4)
+
+            Button { showAdd = true } label: { Label("meds.add", systemImage: "plus").frame(maxWidth: .infinity) }
+                .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("add-medicine")
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $openMed) { MedicineDetailView(med: $0) }
@@ -77,86 +50,167 @@ struct MedicinesView: View {
         return days >= 0 && days <= 7
     }
 
-    // MARK: week strip
+    // MARK: summary: the ring for today and the heat strip for the week
 
-    private var weekStrip: some View {
-        KitPanel {
-            VStack(alignment: .leading, spacing: 14) {
-                KitPanelTitle("meds.this_week")
-                HStack(spacing: 6) {
-                    ForEach(doses.week) { day in
-                        VStack(spacing: 8) {
-                            Text(day.day.formatted(.dateTime.weekday(.abbreviated).locale(L.locale))).font(.ui(12.5, relativeTo: .caption)).foregroundStyle(NirColor.dim2).lineLimit(1).minimumScaleFactor(0.7)
-                            DayDot(kind: DayDot.Kind(dayKey(day)))
+    private var weekRatio: Int? {
+        let past = doses.week.filter { !Calendar.current.isDateInToday($0.day) }.flatMap(\.doses)
+        guard !past.isEmpty else { return nil }
+        return Int((Double(past.filter { $0.status == "taken" }.count) / Double(past.count) * 100).rounded())
+    }
+
+    @ViewBuilder private var summary: some View {
+        if !doses.loaded {
+            NirCard { VStack(alignment: .leading, spacing: 12) { Skeleton(width: 160, height: 18); Skeleton(height: 44) } }
+        } else {
+            NirCard {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 16) {
+                        ProgressRing(progress: Double(doses.takenCount) / Double(max(1, doses.today.count)), size: 64, lineWidth: 8) {
+                            Text(verbatim: "\(doses.takenCount)/\(doses.today.count)").font(.figure(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
                         }
-                        .frame(maxWidth: .infinity)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(verbatim: day.day.formatted(.dateTime.weekday(.wide).locale(L.locale))))
-                        .accessibilityValue(Text(LocalizedStringKey(dayKey(day))))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("meds.today_progress").font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink)
+                            Text(verbatim: weekRatio.map { L.t("meds.week_ratio", $0) } ?? L.t("meds.week_none")).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    KitHairline()
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("meds.this_week").font(.ui(13, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                        heatStrip
                     }
                 }
-                if doses.week.isEmpty { Text("meds.week_none").font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
             }
         }
     }
 
-    private func dayKey(_ d: DayDoses) -> String {
-        if Calendar.current.isDateInToday(d.day) { return "meds.day.today" }
-        if d.doses.isEmpty { return "meds.day.none" }
-        let t = d.doses.filter { $0.status == "taken" }.count
-        return t == d.doses.count ? "meds.day.all" : (t > 0 ? "meds.day.some" : "meds.day.missed")
+    private func fraction(_ d: DayDoses) -> Double? {
+        let all = d.doses
+        guard !all.isEmpty else { return nil }
+        return Double(all.filter { $0.status == "taken" }.count) / Double(all.count)
     }
 
-    // MARK: rows
-
-    private func doseRow(_ d: Dose) -> some View {
-        let st = doses.status(d)
-        let med = doses.meds.first { $0.id == d.medicationId }
-        return HStack(spacing: 6) {
-            Button {
-                if st == "pending" || st == "missed" { withAnimation(NirMotion.standard(reduceMotion: reduce)) { doses.markTaken(d, toasts: toasts) } }
-            } label: { tick(st).frame(width: 44, height: 44) }
-            .buttonStyle(.plain).accessibilityLabel(Text(L.t("dose.mark_taken_named", d.name))).accessibilityAddTraits(st == "taken" ? .isSelected : [])
-            .accessibilityIdentifier("take-\(d.name)")
-            Button { openMed = med } label: {
-                HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "\(d.name) \(d.doseText)").font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(st == "taken" ? NirColor.dim2 : NirColor.ink).fixedSize(horizontal: false, vertical: true)
-                        Text(verbatim: med?.instructions ?? Fmt.time(d.scheduledAt)).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
+    /// Seven squares, one per day. Mint fills as more doses were taken; a dashed outline is a day with no doses on file.
+    private var heatStrip: some View {
+        HStack(spacing: 6) {
+            ForEach(doses.week) { day in
+                let f = fraction(day)
+                let today = Calendar.current.isDateInToday(day.day)
+                VStack(spacing: 6) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(f.map { NirColor.mint.opacity(0.18 + 0.82 * $0) } ?? Color.clear)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(f == nil ? NirColor.line : (today ? NirColor.pine : Color.clear), style: StrokeStyle(lineWidth: today ? 2 : 1, dash: f == nil ? [3, 3] : []))
+                        Text(verbatim: f == nil ? "\u{2013}" : "\(day.doses.filter { $0.status == "taken" }.count)/\(day.doses.count)").font(.figure(12, relativeTo: .caption)).foregroundStyle(f == nil ? NirColor.dim : NirColor.onField).minimumScaleFactor(0.7).lineLimit(1)
                     }
-                    Spacer(minLength: 4)
-                    doseChip(d, st)
-                }.contentShape(Rectangle())
-            }.buttonStyle(.plain)
-        }
-        .padding(.vertical, 6).frame(minHeight: 56)
-    }
-
-    @ViewBuilder private func tick(_ st: String) -> some View {
-        ZStack {
-            switch st {
-            case "taken":
-                Circle().fill(NirColor.green).frame(width: 30, height: 30)
-                Circle().strokeBorder(NirColor.ink, lineWidth: 1).frame(width: 30, height: 30)
-                Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(NirColor.onField)
-            case "missed": Circle().strokeBorder(NirColor.dim2, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 30, height: 30)
-            case "skipped":
-                Circle().strokeBorder(NirColor.dim, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 30, height: 30)
-                Image(systemName: "minus").font(.system(size: 11, weight: .bold)).foregroundStyle(NirColor.dim)
-            default: Circle().strokeBorder(NirColor.ink, lineWidth: 1.5).frame(width: 30, height: 30)
+                    .frame(height: 40)
+                    Text(day.day.formatted(.dateTime.weekday(.abbreviated).locale(L.locale))).font(.ui(12, relativeTo: .caption)).foregroundStyle(today ? NirColor.ink : NirColor.dim2).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: day.day.formatted(.dateTime.weekday(.wide).locale(L.locale))))
+                .accessibilityValue(Text(verbatim: f.map { L.t("meds.day.pct", Int(($0 * 100).rounded())) } ?? L.t("meds.day.none")))
             }
         }
     }
 
-    @ViewBuilder private func doseChip(_ d: Dose, _ st: String) -> some View {
-        switch st {
-        case "taken": SeverityChip(severity: .fine, text: "dose.taken")
-        case "missed": SeverityChip(severity: .notChecked, text: "dose.missed")
-        case "skipped": StateChip(.unknown, "dose.skipped")
-        default:
-            if doses.due(d) <= Date().addingTimeInterval(3600) { Text(L.t("dose.due_at", Fmt.time(doses.due(d)))).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.ink) }
-            else { Text("dose.later").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+    // MARK: schedule by time of day
+
+    private func mark(_ d: Dose) -> DoseMark {
+        switch doses.status(d) { case "taken": .taken; case "missed": .overdue; case "skipped": .skipped; default: .pending }
+    }
+
+    @ViewBuilder private var schedule: some View {
+        HomeSection(header: SectionHeader("meds.schedule")) {
+            if !doses.loaded {
+                SkeletonList()
+            } else if doses.today.isEmpty {
+                EmptyCard(title: "meds.empty") { Button("meds.add") { showAdd = true }.buttonStyle(.kitPrimary) }
+            } else {
+                NirCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(DayPart.allCases) { part in
+                            let rows = doses.today.filter { DayPart.of($0.scheduledAt) == part }
+                            if !rows.isEmpty {
+                                VStack(alignment: .leading, spacing: 0) {
+                                    DayPartLabel(part: part).padding(.bottom, 2)
+                                    ForEach(rows) { d in
+                                        let med = doses.meds.first { $0.id == d.medicationId }
+                                        TimelineRow(mark: mark(d), title: "\(d.name) \(d.doseText)", time: Fmt.time(d.scheduledAt), subtitle: med?.instructions,
+                                                    onToggle: { withAnimation(reduce ? nil : .smooth(duration: 0.25)) { doses.markTaken(d, toasts: toasts) } },
+                                                    onOpen: med == nil ? nil : { openMed = med })
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    // MARK: needs attention
+
+    private var attention: some View {
+        HomeSection(header: SectionHeader("meds.attention")) {
+            NirCard {
+                VStack(alignment: .leading, spacing: 0) {
+                    RowGroupLess {
+                        ForEach(yesterdayMissed) { d in
+                            ListRow(icon: "clock.arrow.circlepath", title: Text(verbatim: "\(d.name) \(d.doseText)"), subtitle: Text("meds.missed_yesterday")) { StateChip(.unknown, "dose.missed") }
+                        }
+                        ForEach(refills) { m in
+                            ListRow(icon: "arrow.triangle.2.circlepath", title: Text(verbatim: m.name), subtitle: Text(verbatim: L.t("meds.refill", m.name))) { EmptyView() }
+                        }
+                        if missedToday > 0 || !yesterdayMissed.isEmpty {
+                            ListRow(icon: "info.circle", title: Text("meds.missed_title"), subtitle: Text("meds.missed_help")) { EmptyView() }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: all medicines
+
+    @ViewBuilder private var allMedicines: some View {
+        HomeSection(header: SectionHeader("meds.all", caption: active.isEmpty ? nil : "\(active.count)")) {
+            if active.isEmpty && doses.loaded { EmptyCard("meds.none_active") }
+            else if !active.isEmpty {
+                NirCard {
+                    RowGroupLess {
+                        ForEach(active) { m in
+                            Button { openMed = m } label: {
+                                HStack(spacing: 12) {
+                                    IconDisc(symbol: "pills")
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(verbatim: "\(m.name) \(m.doseText)").font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                                        Text(verbatim: m.times.joined(separator: "  ")).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                                        if m.source == "doctor" { StateChip(.confirmed, "meds.prescribed") } else { StateChip(.draft, "meds.you_added") }
+                                    }
+                                    Spacer(minLength: 4)
+                                    Chevron()
+                                }
+                                .padding(.vertical, 10).frame(minHeight: 56).contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Rows with a hairline between them, inside a card that already has its padding.
+struct RowGroupLess<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View { VStack(spacing: 0) { _VariadicView.Tree(RowDivider()) { content } } }
+}
+
+private struct RowDivider: _VariadicView_UnaryViewRoot {
+    func body(children: _VariadicView.Children) -> some View {
+        let last = children.last?.id
+        VStack(spacing: 0) { ForEach(children) { c in c; if c.id != last { KitHairline() } } }
     }
 }
 

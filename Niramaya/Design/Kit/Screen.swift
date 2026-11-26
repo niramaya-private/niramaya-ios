@@ -19,6 +19,8 @@ enum Haptic {
 struct ScreenScroll<Content: View>: View {
     var spacing: CGFloat = KitLayout.stackGap
     @ViewBuilder var content: Content
+    /// Debug only: `-scrolly 700` opens every page already scrolled, so a screenshot can show the lower part.
+    @State private var position = ScrollPosition()
 
     var body: some View {
         ScrollView {
@@ -29,6 +31,8 @@ struct ScreenScroll<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .containerRelativeFrame(.horizontal)
         }
+        .scrollPosition($position)
+        .task { if let y = Launch.value("-scrolly").flatMap({ Double($0) }) { try? await Task.sleep(for: .milliseconds(1800)); position.scrollTo(y: y) } }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background(NirColor.background.ignoresSafeArea())

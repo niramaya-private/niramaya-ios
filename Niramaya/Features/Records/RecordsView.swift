@@ -43,46 +43,48 @@ final class RecordsVM {
     }
 }
 
+/// The Care tab's sections.
+enum CareSegment: Hashable {
+    case records, prescriptions, appointments, results
+    static var launch: CareSegment {
+        switch Launch.value("-seg") {
+        case "results": .results
+        case "prescriptions": .prescriptions
+        case "appointments": .appointments
+        case "documents", "records": .records
+        default: (Launch.open == "rx" || Launch.open == "rxpdf") ? .prescriptions : (Launch.open == "appointments" ? .appointments : .records)
+        }
+    }
+}
+
+/// Care: everything about my treatment, in four sections behind one row of pills.
 struct RecordsView: View {
-    enum Segment: Hashable { case visits, results, documents, prescriptions }
     @Environment(AppState.self) private var app
     @State private var vm = RecordsVM()
     @State private var rx = RxVM()
-    @State private var segment: Segment
     @State private var showAddDoc = false
     @State private var openVisit: VisitSummary?
     @State private var openDoc: Doc?
 
-    init(initial: Segment? = nil) {
-        let o = Launch.value("-seg")
-        let fromLaunch: Segment? = o == "results" ? .results : o == "documents" ? .documents : o == "prescriptions" ? .prescriptions : nil
-        _segment = State(initialValue: initial ?? fromLaunch ?? (Launch.open == "rx" || Launch.open == "rxpdf" ? .prescriptions : .visits))
-    }
-
     var body: some View {
-        ScreenScroll(spacing: KitLayout.sectionGap) {
-            KitPageTitle("records.title")
+        @Bindable var app = app
+        return ScreenScroll(spacing: HomeLayout.sectionGap) {
+            KitPageTitle("care.page_title")
                 .riseIn(index: 0)
             VStack(alignment: .leading, spacing: KitLayout.stackGap) {
-                Segments(options: [(Segment.visits, "records.visits"), (.results, "records.results"), (.documents, "records.documents"), (.prescriptions, "records.prescriptions")], selection: $segment)
+                ChipTabs(options: [(CareSegment.records, "care.seg.records"), (.prescriptions, "care.seg.prescriptions"), (.appointments, "care.seg.appointments"), (.results, "care.seg.results")], selection: $app.care)
                 if app.offline { Notice("records.offline", severity: .info) }
                 if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load(); await rx.load() } } }
             }
             .riseIn(index: 1)
-            Group {
-                switch segment {
-                case .visits: visits
-                case .results: results
-                case .documents: documents
-                case .prescriptions: PrescriptionsSection(vm: rx)
-                }
+            switch app.care {
+            case .records: recordsSection
+            case .results: results
+            case .prescriptions: PrescriptionsSection(vm: rx)
+            case .appointments: AppointmentsView(embedded: true)
             }
-            .transition(.opacity)
-            Button { app.showShare = true } label: { Label("records.share", systemImage: "qrcode").frame(maxWidth: .infinity) }
-                .buttonStyle(.kit(.primary, fullWidth: true))
-                .accessibilityIdentifier("share-records")
         }
-        .animation(.easeOut(duration: 0.12), value: segment)
+        .animation(.easeOut(duration: 0.12), value: app.care)
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $openVisit) { VisitSummaryView(visit: $0) }
         .sheet(isPresented: $showAddDoc) { AddDocumentSheet(vm: vm) }
@@ -96,10 +98,11 @@ struct RecordsView: View {
 
     // MARK: visits
 
-    @ViewBuilder private var visits: some View {
+    @ViewBuilder private var recordsSection: some View {
         VStack(alignment: .leading, spacing: KitLayout.headGap) {
-            KitSectionHead("care.title") { if !vm.plan.isEmpty { StateChip(.confirmed, "care.chip_confirmed") } }
-            if vm.plan.isEmpty { KitPanel { EmptyState("care.none") } }
+            SectionHeader("care.title")
+            if !vm.plan.isEmpty { HStack { StateChip(.confirmed, "care.chip_confirmed"); Spacer() } }
+            if vm.plan.isEmpty { EmptyCard("care.none") }
             else {
                 RowGroup {
                     ForEach(vm.plan) { i in carePlanRow(i) }
@@ -107,13 +110,13 @@ struct RecordsView: View {
             }
         }
         VStack(alignment: .leading, spacing: KitLayout.headGap) {
-            KitSectionHead("records.visits")
-            if vm.visits.isEmpty && vm.loaded { KitPanel { EmptyState("records.visits.empty") } }
+            SectionHeader("records.visits")
+            if vm.visits.isEmpty && vm.loaded { EmptyCard("records.visits.empty") }
             else {
                 RowGroup {
                     ForEach(vm.visits) { v in
                         Button { openVisit = v } label: {
-                            Row(icon: "stethoscope", title: Text(verbatim: L.t("visit.on", Fmt.dayMonth(v.createdAt)))) {
+                            ListRow(icon: "stethoscope", title: Text(verbatim: L.t("visit.on", Fmt.dayMonth(v.createdAt)))) {
                                 if v.machineTranslated { StateChip(.draft, "visit.chip_draft") } else { StateChip(.confirmed, "visit.chip_confirmed") }
                                 Chevron()
                             }
@@ -122,6 +125,13 @@ struct RecordsView: View {
                 }
             }
         }
+        VStack(alignment: .leading, spacing: KitLayout.headGap) {
+            SectionHeader("records.documents")
+            documents
+        }
+        Button { app.showShare = true } label: { Label("records.share", systemImage: "qrcode").frame(maxWidth: .infinity) }
+            .buttonStyle(.kit(.secondary, fullWidth: true))
+            .accessibilityIdentifier("share-records")
     }
 
     private func carePlanRow(_ i: CareItem) -> some View {
@@ -130,9 +140,8 @@ struct RecordsView: View {
         var sub = i.kind == "follow_up" ? "" : L.t("care.kind." + i.kind)
         if let due = i.dueOn, i.status == "pending" { sub += (sub.isEmpty ? "" : " \u{00B7} ") + L.t("care.due", due.formatted(date: .abbreviated, time: .omitted)) }
         else if i.status == "received" { sub += " \u{00B7} " + L.t("care.status.received") }
-        return HStack(spacing: 14) {
-            Image(systemName: i.kind == "test" ? "testtube.2" : (i.kind == "follow_up" ? "calendar.badge.clock" : "list.bullet")).font(.system(size: 14, weight: .semibold)).foregroundStyle(NirColor.ink)
-                .frame(width: NirSpace.chip, height: NirSpace.chip).overlay(Circle().strokeBorder(NirColor.line, lineWidth: 1)).accessibilityHidden(true)
+        return HStack(spacing: 12) {
+            IconDisc(symbol: i.kind == "test" ? "testtube.2" : (i.kind == "follow_up" ? "calendar.badge.clock" : "list.bullet"))
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: text).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(done ? NirColor.dim2 : NirColor.ink).fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: sub).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
@@ -150,7 +159,7 @@ struct RecordsView: View {
 
     @ViewBuilder private var results: some View {
         if vm.labs.isEmpty && vm.loaded {
-            KitPanel { EmptyState(title: "records.results.empty") { Button("records.add_doc") { showAddDoc = true }.buttonStyle(.kitPrimary) } }
+            EmptyCard(title: "records.results.empty") { Button("records.add_doc") { showAddDoc = true }.buttonStyle(.kitPrimary) }
         }
         VStack(alignment: .leading, spacing: KitLayout.stackGap) {
             ForEach(vm.labs) { l in
@@ -192,7 +201,7 @@ struct RecordsView: View {
         KitAddSlot(title: "records.add_doc", symbol: "camera") { showAddDoc = true }
             .accessibilityIdentifier("add-document")
         if vm.uploading { Notice("docs.uploading") }
-        if vm.docs.isEmpty && vm.loaded { KitPanel { EmptyState("records.docs.empty") } }
+        if vm.docs.isEmpty && vm.loaded { EmptyCard("records.docs.empty") }
         LazyVGrid(columns: [GridItem(.flexible(), spacing: KitLayout.stackGap), GridItem(.flexible(), spacing: KitLayout.stackGap)], spacing: KitLayout.stackGap) {
             ForEach(vm.docs) { d in
                 Button { openDoc = d } label: {

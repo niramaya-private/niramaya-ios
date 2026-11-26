@@ -10,14 +10,16 @@ final class AppState {
     static func tabFor(_ open: String?) -> String {
         switch open {
         case "medicine": "1"
-        case "visit", "rx", "rxpdf": "2"
+        case "visit", "rx", "rxpdf", "appointments": "2"
         case "messages", "messagedetail": "3"
-        case "privacy", "health", "healthdenied", "safetyinfo", "appointments", "settings", "editprofile": "4"
+        case "privacy", "health", "healthdenied", "safetyinfo", "settings", "editprofile": "4"
         default: "0"
         }
     }
     /// The assistant, full screen.
     var showAsk = Launch.open == "ask"
+    /// The segment the Care tab shows. Today and More set it before switching tabs.
+    var care: CareSegment = CareSegment.launch
     var offline = Launch.value("-state") == "offline"
     var offlineSince: Date?
     var flags: [PatientFlag] = []

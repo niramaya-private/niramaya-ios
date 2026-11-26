@@ -31,12 +31,11 @@ struct MessagesView: View {
     @State private var didAutoOpen = false
 
     var body: some View {
-        ScreenScroll(spacing: KitLayout.stackGap) {
+        ScreenScroll(spacing: HomeLayout.sectionGap) {
             KitPageTitle("messages.title", meta: store.unread > 0 ? L.t("messages.unread_count", store.unread) : nil)
-                .padding(.bottom, KitLayout.titleGap - KitLayout.stackGap)
             if store.stale { staleNote }
             if !store.loaded {
-                KitPanel { VStack(spacing: 14) { Skeleton(height: 16); Skeleton(width: 220, height: 12); Skeleton(height: 12) } }
+                SkeletonList(rows: 3)
             } else if store.items.isEmpty {
                 // Never loaded and offline: say so (the note above), do not claim the inbox is empty.
                 if !(store.stale && store.lastLoaded == nil) { empty }
@@ -64,26 +63,30 @@ struct MessagesView: View {
     }
 
     private var empty: some View {
-        KitPanel(padding: 22) {
-            VStack(spacing: 4) {
-                EmptyState("messages.empty", message: "messages.empty.sub")
-            }
-            .frame(maxWidth: .infinity)
-        }
+        EmptyCard("messages.empty", message: "messages.empty.sub")
     }
 
     private var list: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(store.items.enumerated()), id: \.element.id) { i, m in
-                Button { Haptic.selection(); opened = m } label: { MessageRow(message: m) }
-                    .buttonStyle(.kitPress)
-                    .accessibilityIdentifier("message-\(i)")
-                if i < store.items.count - 1 { KitHairline() }
+        let fresh = store.items.filter(\.isUnread)
+        let earlier = store.items.filter { !$0.isUnread }
+        return VStack(alignment: .leading, spacing: HomeLayout.sectionGap) {
+            if !fresh.isEmpty { group("messages.new", fresh, tint: NirColor.hero) }
+            if !earlier.isEmpty { group(fresh.isEmpty ? "messages.title" : "messages.earlier", earlier, tint: nil) }
+        }
+    }
+
+    private func group(_ title: LocalizedStringKey, _ rows: [DoctorMessage], tint: Color?) -> some View {
+        HomeSection(header: SectionHeader(title, caption: "\(rows.count)")) {
+            NirCard(tint: tint) {
+                RowGroupLess {
+                    ForEach(rows) { m in
+                        Button { Haptic.selection(); opened = m } label: { MessageRow(message: m) }
+                            .buttonStyle(.kitPress)
+                            .accessibilityIdentifier("message-\(store.items.firstIndex(of: m) ?? 0)")
+                    }
+                }
             }
         }
-        .padding(.horizontal, KitLayout.panelPadding - 2)
-        .frame(maxWidth: .infinity)
-        .nativeCard()
     }
 }
 
@@ -91,29 +94,8 @@ private struct MessageRow: View {
     let message: DoctorMessage
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Circle().fill(message.isUnread ? NirColor.ink : Color.clear)
-                .frame(width: 10, height: 10)
-                .padding(.top, 7)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: DoctorMessage.plain(message.title) ?? "")
-                    .font(.ui(16, message.isUnread ? .uiStrong : .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink)
-                    .lineLimit(2).multilineTextAlignment(.leading)
-                Text(verbatim: message.previewText)
-                    .font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
-                    .lineLimit(2).multilineTextAlignment(.leading)
-                Text(verbatim: message.metaLine)
-                    .fixedSize(horizontal: false, vertical: true)
-                .font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
-                .padding(.top, 2)
-            }
-            Spacer(minLength: 4)
-            Chevron().padding(.top, 8)
-        }
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .contentShape(Rectangle())
+        ListRow(title: Text(verbatim: DoctorMessage.plain(message.title) ?? ""), subtitle: Text(verbatim: message.previewText + "\n" + message.metaLine), unread: message.isUnread,
+                leading: { IconDisc(symbol: message.kindIcon, fill: message.isUnread ? NirColor.surface : NirColor.wash) }, trailing: { Chevron() })
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: (message.isUnread ? L.t("messages.a11y.unread") + ". " : "") + (DoctorMessage.plain(message.title) ?? "")))
         .accessibilityValue(Text(verbatim: [message.previewText, message.sender, message.whenText].compactMap { $0 }.joined(separator: ". ")))

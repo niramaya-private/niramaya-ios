@@ -56,12 +56,40 @@ struct AppointmentsView: View {
     private var upcoming: [Appointment] { vm.mine.filter { $0.status == "booked" && $0.startsAt > Date() && !vm.hidden.contains($0.id) } }
     private var past: [Appointment] { vm.mine.filter { $0.status != "booked" || $0.startsAt <= Date() }.sorted { $0.startsAt > $1.startsAt }.prefix(5).map { $0 } }
 
+    var embedded = false
+
     var body: some View {
-        ScreenScroll(spacing: 16) {
-            KitPageTitle("appt.title")
+        Group {
+            if embedded {
+                VStack(alignment: .leading, spacing: HomeLayout.sectionGap) { sections }
+            } else {
+                ScreenScroll(spacing: 16) {
+                    KitPageTitle("appt.title")
+                    sections
+                }
+                .navigationTitle("").navigationBarTitleDisplayMode(.inline)
+            }
+        }
+        .confirmationDialog(Text("appt.cancel.confirm"), isPresented: Binding(get: { confirmCancel != nil }, set: { if !$0 { confirmCancel = nil } }), titleVisibility: .visible) {
+            Button("appt.cancel", role: .destructive) {
+                if let a = confirmCancel {
+                    vm.hidden.insert(a.id)
+                    toasts.deferred(L.t("appt.toast_cancelled"), undo: { vm.hidden.remove(a.id) }) { Task { @MainActor in await vm.cancel(a) } }
+                }
+            }
+            Button("common.cancel", role: .cancel) {}
+        }
+        .task {
+            await vm.load()
+            if Launch.has("-book"), let s = vm.slots.first(where: { $0.available }) { await vm.book(s) }
+        }
+        .refreshable { await vm.load() }
+    }
+
+    @ViewBuilder private var sections: some View {
             if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load() } } }
-            KitSectionHead("appt.upcoming")
-            if upcoming.isEmpty { KitPanel { EmptyState("appt.none") } }
+            SectionHeader("appt.upcoming")
+            if upcoming.isEmpty { EmptyCard("appt.none") }
             ForEach(upcoming) { a in
                 Card {
                     HStack(alignment: .top, spacing: 12) {
@@ -83,31 +111,15 @@ struct AppointmentsView: View {
                 }
             }
             if !past.isEmpty {
-                KitSectionHead("appt.past")
+                SectionHeader("appt.past")
                 RowGroup {
                     ForEach(past) { a in
-                        Row(icon: "clock.arrow.circlepath", title: Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)), subtitle: Text(verbatim: a.doctor ?? ""))
+                        ListRow(icon: "clock.arrow.circlepath", title: Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)), subtitle: Text(verbatim: a.doctor ?? "")) { EmptyView() }
                     }
                 }
             }
-            KitSectionHead("appt.book")
+            SectionHeader("appt.book")
             booking
-        }
-        .navigationTitle("").navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog(Text("appt.cancel.confirm"), isPresented: Binding(get: { confirmCancel != nil }, set: { if !$0 { confirmCancel = nil } }), titleVisibility: .visible) {
-            Button("appt.cancel", role: .destructive) {
-                if let a = confirmCancel {
-                    vm.hidden.insert(a.id)
-                    toasts.deferred(L.t("appt.toast_cancelled"), undo: { vm.hidden.remove(a.id) }) { Task { @MainActor in await vm.cancel(a) } }
-                }
-            }
-            Button("common.cancel", role: .cancel) {}
-        }
-        .task {
-            await vm.load()
-            if Launch.has("-book"), let s = vm.slots.first(where: { $0.available }) { await vm.book(s) }
-        }
-        .refreshable { await vm.load() }
     }
 
     private var booking: some View {
