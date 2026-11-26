@@ -33,7 +33,7 @@ struct SafetyNoticeView: View {
                 HStack {
                     TagChip(text: Text(verbatim: langName), icon: "globe")
                     Spacer()
-                    Button { Haptic.selection(); showEnglish.toggle() } label: { Text(verbatim: "English") }.buttonStyle(.kitQuiet).accessibilityAddTraits(showEnglish ? .isSelected : [])
+                    if lang != "en" { Button { Haptic.selection(); showEnglish.toggle() } label: { Text(verbatim: "English") }.buttonStyle(.kitQuiet).accessibilityAddTraits(showEnglish ? .isSelected : []) }
                     Button { dismiss() } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }.accessibilityLabel(Text("common.close")).foregroundStyle(NirColor.ink)
                 }
                 HStack(spacing: 12) {

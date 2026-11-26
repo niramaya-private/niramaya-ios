@@ -50,7 +50,7 @@ final class ProfileStore {
 
     private func doneKey(_ userId: String) -> String { "onboardingDone.\(userId)" }
 
-    var onboardingCompleted: Bool { profile?.onboarding.completed ?? knownDone }
+    var onboardingCompleted: Bool { Launch.has("-forceonb") ? false : (profile?.onboarding.completed ?? knownDone) }
 
     func load(userId: String) async {
         phase = .loading

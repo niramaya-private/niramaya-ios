@@ -9,7 +9,7 @@ struct AskSentence: Identifiable { let id = UUID(); let text: String; let cites:
 struct AskStep: Identifiable { let id: String; var done = false }
 
 struct AskTurn: Identifiable {
-    enum Outcome { case streaming, answer, refusal, emergency, error }
+    enum Outcome { case streaming, answer, smalltalk, refusal, emergency, error }
     let id = UUID()
     var question: String
     var viaVoice = false
@@ -103,6 +103,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
                 if let d = v as? [String: Any] { turns[i].cites[k] = AskCite(id: k, sourceType: d["source_type"] as? String ?? "", text: d["text"] as? String ?? "") }
             }
         case "done": turns[i].outcome = .answer; turns[i].trimmed = obj["trimmed"] as? Bool ?? false; turns[i].disclaimer = obj["disclaimer"] as? String
+        case "smalltalk": turns[i].outcome = .smalltalk; turns[i].message = obj["message"] as? String; finishSteps(i)
         case "refusal": turns[i].outcome = .refusal; turns[i].message = obj["message"] as? String; turns[i].disclaimer = obj["disclaimer"] as? String
         case "emergency": turns[i].outcome = .emergency; turns[i].message = obj["message"] as? String
         case "error": turns[i].outcome = .error; turns[i].message = (obj["code"] as? String).map { L.error($0, fallback: obj["message"] as? String ?? "") } ?? obj["message"] as? String
@@ -164,6 +165,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
 
     private func fill(_ t: inout AskTurn, from a: AskResult) {
         switch a.outcome {
+        case "smalltalk": t.outcome = .smalltalk; t.message = a.message
         case "emergency": t.outcome = .emergency; t.message = a.message
         case "refusal": t.outcome = .refusal; t.message = a.message
         case "error": t.outcome = .error; t.message = a.message
@@ -393,6 +395,9 @@ struct AskView: View {
         switch t.outcome {
         case .streaming where t.sentences.isEmpty:
             StepsPanel(steps: t.steps)
+        case .smalltalk:
+            Text(verbatim: t.message ?? "").font(.ui(16)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4).accessibilityIdentifier("smalltalk")
         case .refusal: refusal(t)
         case .emergency:
             VStack(alignment: .leading, spacing: 10) {
@@ -443,9 +448,8 @@ struct AskView: View {
         KitPanel {
             VStack(alignment: .leading, spacing: 10) {
                 StateChip(.unknown, "ask.no_source")
-                Text("ask.refusal.title").font(.ui(16, .uiStrong)).foregroundStyle(NirColor.ink)
-                if let m = t.message { Text(verbatim: m).font(.ui(15)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true) }
-                Text("ask.refusal.nodoubt").font(.ui(15)).foregroundStyle(NirColor.dim2)
+                if let m = t.message { Text(verbatim: m).font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true) }
+                else { Text("ask.refusal.title").font(.ui(16, .uiStrong)).foregroundStyle(NirColor.ink) }
                 KitHairline()
                 Text("ask.try_instead").font(.ui(13, .uiMedium)).foregroundStyle(NirColor.dim2)
                 Label("ask.try.rephrase", systemImage: "arrow.triangle.2.circlepath").font(.ui(15)).foregroundStyle(NirColor.ink)

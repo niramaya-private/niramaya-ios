@@ -13737,13 +13737,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Decision support only. Call for help first."
+            "value": "Call for help first."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "केवल निर्णय सहायता। पहले मदद के लिए फ़ोन करें।"
+            "value": "पहले मदद के लिए फ़ोन करें।"
           }
         }
       },
@@ -19173,13 +19173,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your medicines, your records and your doctor's questions, in one calm place. Decision support only."
+            "value": "Your medicines, your records and your doctor's questions, in one calm place."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "आपकी दवाइयाँ, आपके रिकॉर्ड और आपके डॉक्टर के सवाल, एक शांत जगह पर। केवल निर्णय सहायता।"
+            "value": "आपकी दवाइयाँ, आपके रिकॉर्ड और आपके डॉक्टर के सवाल, एक शांत जगह पर।"
           }
         }
       },

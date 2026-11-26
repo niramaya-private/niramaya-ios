@@ -6,7 +6,16 @@ import Network
 @Observable @MainActor
 final class AppState {
     /// 0 Today, 1 Medicines, 2 Records, 3 Messages, 4 More. Ask is not a tab: it opens full screen from the card on Today.
-    var tab = Int(Launch.value("-tab") ?? (Launch.open?.hasPrefix("message") == true ? "3" : "0")) ?? 0
+    var tab = Int(Launch.value("-tab") ?? AppState.tabFor(Launch.open)) ?? 0
+    static func tabFor(_ open: String?) -> String {
+        switch open {
+        case "medicine": "1"
+        case "visit", "rx", "rxpdf": "2"
+        case "messages", "messagedetail": "3"
+        case "privacy", "health", "healthdenied", "safetyinfo", "appointments", "settings", "editprofile": "4"
+        default: "0"
+        }
+    }
     /// The assistant, full screen.
     var showAsk = Launch.open == "ask"
     var offline = Launch.value("-state") == "offline"
