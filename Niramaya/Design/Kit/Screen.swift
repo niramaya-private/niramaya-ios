@@ -254,23 +254,6 @@ struct Initials: View {
     }
 }
 
-/// "Decision support only. Synthetic data only." in the data caption, so it is on screen everywhere.
-struct DisclaimerBar: View {
-    var extra: LocalizedStringKey?
-    var body: some View {
-        VStack(spacing: 4) {
-            Text("app.disclaimer.short").nirType(NirType.dataCaption)
-            if let extra { Text(extra).nirType(NirType.dataCaption) }
-        }
-        .foregroundStyle(NirColor.dim).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, NirSpace.x8)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct DisclaimerFooter: View {
-    var body: some View { DisclaimerBar(extra: "app.synthetic") }
-}
-
 extension View {
     /// Applies a conditional modifier without changing identity of the rest of the chain.
     @ViewBuilder func `if`<T: View>(_ cond: Bool, _ f: (Self) -> T) -> some View { if cond { f(self) } else { self } }

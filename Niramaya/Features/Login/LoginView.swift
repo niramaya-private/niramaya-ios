@@ -59,7 +59,6 @@ struct LoginFlow: View {
                         .riseIn(index: 1, delay: 0.1)
                     form
                         .riseIn(index: 2, delay: 0.1)
-                    DisclaimerBar().padding(.top, 24)
                     Color.clear.frame(height: 24).id("end")
                 }
                 .padding(.horizontal, 22)

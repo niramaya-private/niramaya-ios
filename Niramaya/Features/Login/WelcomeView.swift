@@ -28,8 +28,7 @@ struct WelcomeView: View {
 
             VStack(spacing: 4) {
                 Button { onFinished(.signUp) } label: { Text("welcome.create").frame(maxWidth: .infinity) }
-                .buttonStyle(.kit(.primary, fullWidth: true))
-                .environment(\.colorScheme, onStage ? .dark : colorScheme)
+                .buttonStyle(.kit(onStage ? .mint : .primary, fullWidth: true))
                 .accessibilityIdentifier("welcome-create")
                 Button { onFinished(.signIn) } label: { Text("welcome.have_account") }
                     .buttonStyle(.kit(.secondary, fullWidth: true))
@@ -57,16 +56,14 @@ struct WelcomeView: View {
 /// Page one: the wordmark and a calm next-dose figure on the ink stage, with a grid of mono tiles behind it.
 private struct WelcomeLanding: View {
     let play: Bool
-    @State private var tilesIn = false
+    @State private var tilesIn = false  // kept so the page still animates in once
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static let words = ["ASPIRIN", "·DOSE··", "METFORM", "·VISIT··", "HBA1C··", "·PULSE··", "WALK···", "·SLEEP··"]
 
     var body: some View {
         ZStack {
-            grid
             VStack(alignment: .center, spacing: 14) {
                 Spacer(minLength: 0)
+                AskArtefact().frame(height: 170)
                 Text("app.name_dot")
                     .font(.display(68, relativeTo: .largeTitle))
                     .tracking(-68 * 0.01)
@@ -77,7 +74,7 @@ private struct WelcomeLanding: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("8:00")
                         .font(.figure(34, relativeTo: .title))
-                        .foregroundStyle(NirColor.pink)
+                        .foregroundStyle(NirColor.mint)
                     Text("welcome.next_dose")
                         .font(.ui(15, .uiMedium, relativeTo: .subheadline))
                         .foregroundStyle(NirColor.stageInk)
@@ -90,17 +87,7 @@ private struct WelcomeLanding: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 8)
                 Spacer(minLength: 0)
-                HStack(spacing: 18) {
-                    key(NirColor.pink, "tab.medicines")
-                    key(NirColor.blue, "tab.records")
-                    key(NirColor.green, "tab.ask")
-                }
-                Text("app.disclaimer.short")
-                    .nirType(NirType.dataCaption)
-                    .foregroundStyle(NirColor.stageDim)
-                    .multilineTextAlignment(.center)
-                    .padding(.bottom, 70)
-                    .padding(.top, 6)
+                Color.clear.frame(height: 70)
             }
             .padding(.horizontal, 24)
         }
@@ -109,50 +96,6 @@ private struct WelcomeLanding: View {
         .onChange(of: play, initial: true) { _, now in
             guard now, !tilesIn else { return }
             tilesIn = true
-        }
-    }
-
-    private var grid: some View {
-        GeometryReader { geo in
-            let side = (geo.size.width - 40 - 7 * 8) / 8
-            let count = max(1, Int(geo.size.height / (side + 8)) + 1)
-            VStack(spacing: 8) {
-                ForEach(0..<count, id: \.self) { r in
-                    let word = Array(Self.words[r % Self.words.count])
-                    HStack(spacing: 8) {
-                        ForEach(Array(word.enumerated()), id: \.offset) { _, ch in
-                            Text(String(ch))
-                                .font(.figure(14, relativeTo: .body))
-                                .foregroundStyle(NirColor.stageDim.opacity(ch == "·" ? 0.35 : 0.55))
-                                .frame(width: side, height: side)
-                                .background(NirColor.stageWash.opacity(0.7), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        }
-                    }
-                    .opacity(tilesIn ? 1 : 0)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.36).delay(Double(r) * 0.04), value: tilesIn)
-                }
-            }
-            .padding(.horizontal, 20)
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
-        }
-        .opacity(0.75)
-        .mask {
-            LinearGradient(stops: [
-                .init(color: .black, location: 0),
-                .init(color: .black, location: 0.1),
-                .init(color: .black.opacity(0.35), location: 0.2),
-                .init(color: .clear, location: 0.3),
-                .init(color: .clear, location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-        }
-        .clipped()
-        .accessibilityHidden(true)
-    }
-
-    private func key(_ fill: Color, _ title: LocalizedStringKey) -> some View {
-        HStack(spacing: 8) {
-            Circle().fill(fill).frame(width: 9, height: 9)
-            Text(title).nirType(NirType.dataCaption).foregroundStyle(NirColor.stageInk)
         }
     }
 }

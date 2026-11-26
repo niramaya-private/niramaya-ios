@@ -13,7 +13,7 @@ import SwiftUI
 ///              on a phone.
 ///   onField    ink fill on a colour field (a tile, a hero card)
 struct KitButtonStyle: ButtonStyle {
-    enum Kind { case primary, secondary, quiet, destructive }
+    enum Kind { case primary, secondary, quiet, destructive, mint }
     var kind: Kind = .primary
     var compact = false
     var fullWidth = false
@@ -62,6 +62,7 @@ struct KitButtonStyle: ButtonStyle {
     private var foreground: Color {
         switch kind {
         case .primary: NirColor.background
+        case .mint: NirColor.onField
         case .secondary, .quiet: NirColor.ink
         case .destructive: NirColor.alert
         }
@@ -70,6 +71,7 @@ struct KitButtonStyle: ButtonStyle {
     private var background: Color {
         switch kind {
         case .primary: NirColor.ink
+        case .mint: NirColor.mint
         case .secondary: NirColor.surface
         case .quiet, .destructive: .clear
         }
