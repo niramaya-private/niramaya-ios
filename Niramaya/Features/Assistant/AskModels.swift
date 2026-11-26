@@ -100,7 +100,7 @@ final class AskHistory {
     }
 
     /// Sign out: the files go, the list empties.
-    static func wipe() {
+    nonisolated static func wipe() {
         guard let dir = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: false),
               let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
         for f in files where f.lastPathComponent.hasPrefix("ask-history-") { try? FileManager.default.removeItem(at: f) }
