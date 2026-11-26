@@ -55,7 +55,6 @@ struct TodayView: View {
                 upcoming.riseIn(index: 2)
                 healthToday.riseIn(index: 3)
                 insight.riseIn(index: 4)
-                DisclaimerFooter()
             }
             .padding(.horizontal, KitLayout.gutter)
             .padding(.bottom, 120)

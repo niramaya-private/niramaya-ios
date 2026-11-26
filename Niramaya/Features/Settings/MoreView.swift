@@ -72,7 +72,6 @@ struct MoreView: View {
                 }.buttonStyle(.plain).accessibilityIdentifier("signout")
             }
             .riseIn(index: 4)
-            DisclaimerFooter().padding(.top, 12)
         }
         .navigationTitle("tab.more")
         .navigationBarTitleDisplayMode(.inline)

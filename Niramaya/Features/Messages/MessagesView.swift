@@ -43,7 +43,6 @@ struct MessagesView: View {
             } else {
                 list
             }
-            DisclaimerFooter().padding(.top, 12)
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $opened) { m in MessageDetailView(id: m.id) }
@@ -161,14 +160,9 @@ struct MessageDetailView: View {
                 if m.agentAssisted == true {
                     Notice("messages.assisted", severity: .info)
                 }
-                Text("messages.not_emergency")
-                    .font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
             } else {
                 KitPanel { EmptyState("messages.gone") }
             }
-            DisclaimerFooter().padding(.top, 12)
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .task(id: id) { store.markRead(id) }
