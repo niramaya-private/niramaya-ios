@@ -13,47 +13,40 @@ struct SafetyInfoView: View {
     @State private var error: String?
 
     var body: some View {
-        ScreenScroll(spacing: 16) {
+        ScreenScroll(spacing: HomeLayout.sectionGap) {
             KitPageTitle("safety.info.title")
-            Notice("safety.info.notice")
             if let error { Notice(verbatim: error, severity: .info) { Task { await load() } } }
 
-            KitSectionHead("safety.allergies")
-            RowGroup {
+            NirGroup(header: "safety.allergies") {
                 ForEach(allergies) { a in Row(title: Text(verbatim: a.substance), subtitle: Text(verbatim: [a.reaction, a.severity.map { L.t("severity.\($0)") }].compactMap { $0 }.joined(separator: ", "))) { StateChip(.draft) } }
                 if allergies.isEmpty && loaded { Row(title: Text("safety.none_recorded")) { StateChip(.unknown, "safety.chip_not_asked") } }
                 addRow("safety.add_allergy", .allergy)
             }
 
-            KitSectionHead("safety.conditions")
-            RowGroup {
+            NirGroup(header: "safety.conditions") {
                 ForEach(conditions) { c in Row(title: Text(verbatim: c.name), subtitle: Text(LocalizedStringKey("status." + c.status))) { StateChip(.draft) } }
                 if conditions.isEmpty && loaded { Row(title: Text("safety.none_recorded")) { StateChip(.unknown, "safety.chip_not_asked") } }
                 addRow("safety.add_condition", .condition)
             }
 
-            KitSectionHead("safety.medicines")
-            RowGroup {
+            NirGroup(header: "safety.medicines") {
                 ForEach(meds.filter { $0.status == "active" }) { m in
                     Row(title: Text(verbatim: m.name), subtitle: Text(verbatim: m.doseText), mono: true) { if m.source == "doctor" { StateChip(.confirmed) } else { StateChip(.draft) } }
                 }
                 Button { app.tab = 1 } label: { Row(icon: "pills", title: Text("safety.open_medicines")) { Chevron() } }.buttonStyle(.plain)
             }
 
-            KitSectionHead("safety.where_hurts")
-            RowGroup {
+            NirGroup(header: "safety.where_hurts") {
                 ForEach(areas.filter { $0.status != "implant" }) { a in areaRow(a) }
                 addRow("safety.add_area", .area)
             }
 
-            KitSectionHead("safety.other")
-            RowGroup {
+            NirGroup(header: "safety.other") {
                 ForEach(areas.filter { $0.status == "implant" }) { a in areaRow(a) }
                 Row(title: Text("safety.implants")) { StateChip(.unknown, "safety.chip_not_asked") }
                 addRow("safety.add_implant", .implant)
                 Row(title: Text("safety.pregnancy")) { StateChip(.unknown, "safety.chip_not_asked") }
             }
-            Text("safety.unknown_note").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .sheet(item: $add) { k in AddEntrySheet(kind: k) { await load() } }

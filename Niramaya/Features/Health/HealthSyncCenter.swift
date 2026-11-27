@@ -45,7 +45,11 @@ final class HealthSyncCenter {
     var asked = true        // false means the iOS permission sheet has never been shown
     private var observing = false
     private var lastAttempt = Date.distantPast
+    #if DEBUG
     private var fake: Bool { Launch.has("-fakehealth") }
+    #else
+    private var fake: Bool { false }
+    #endif
 
     private var readTypes: Set<HKObjectType> {
         Set(HType.allCases.map { $0.sampleType as HKObjectType } + [HKQuantityType(.bloodPressureDiastolic), HKQuantityType(.height)])
@@ -71,11 +75,13 @@ final class HealthSyncCenter {
     // MARK: per type status
 
     func loadStatus() async {
+        #if DEBUG
         if fake {
             let now = Date()
             lastSample = [.steps: now.addingTimeInterval(-240), .heartRate: now.addingTimeInterval(-300), .sleep: now.addingTimeInterval(-40000), .bloodPressure: now.addingTimeInterval(-3600), .glucose: now.addingTimeInterval(-7200), .weight: now.addingTimeInterval(-7200)]
             statusLoaded = true; return
         }
+        #endif
         guard available else { statusLoaded = true; return }
         var out: [HType: Date] = [:]
         for t in HType.allCases {
@@ -86,7 +92,9 @@ final class HealthSyncCenter {
 
     /// The newest height and weight in Apple Health, only to offer as a prefill at sign up. Nothing is uploaded from here.
     func latestBody() async -> (heightCm: Double?, weightKg: Double?) {
+        #if DEBUG
         if fake { return (168, 64.5) }
+        #endif
         let h = (await newest(HKQuantityType(.height))) as? HKQuantitySample
         let w = (await newest(HKQuantityType(.bodyMass))) as? HKQuantitySample
         return (h?.quantity.doubleValue(for: .meterUnit(with: .centi)), w?.quantity.doubleValue(for: .gramUnit(with: .kilo)))
@@ -193,7 +201,11 @@ final class HealthSyncCenter {
     func sync(_ app: AppState) async throws -> SyncReport {
         if syncing { return lastReport ?? SyncReport() }
         syncing = true; lastAttempt = Date(); defer { syncing = false }
+        #if DEBUG
         let items = fake ? fakeItems() : await collect()
+        #else
+        let items = await collect()
+        #endif
         var report = SyncReport(found: items.count)
         for start in stride(from: 0, to: items.count, by: 150) {
             let chunk = Array(items[start..<min(start + 150, items.count)])
@@ -213,6 +225,7 @@ final class HealthSyncCenter {
         return report
     }
 
+    #if DEBUG
     private func fakeItems() -> [VitalItem] {
         let now = Date()
         var out: [VitalItem] = []
@@ -225,6 +238,7 @@ final class HealthSyncCenter {
         out.append(VitalItem(type: "heart_rate", value: 900, measuredAt: JSON.iso(now), externalId: "fake-bad-1")) // refused by the server, must be skipped alone
         return out
     }
+    #endif
 
     #if DEBUG
     /// Demo data for the simulator, which has no sensors. Debug builds only: this is the one place that asks to write.

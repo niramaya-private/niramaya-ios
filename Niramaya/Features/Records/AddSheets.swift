@@ -125,7 +125,7 @@ struct AddEntrySheet: View {
             case .medicine:
                 Field(label: "add.medicine_name", text: $name, id: "add-name")
                 Field(label: "add.dose", text: $dose, mono: true, id: "add-dose")
-                Stepper(value: $perDay, in: 1...4) { Text(L.t("add.per_day_n", perDay)).font(.ui(15)) }.frame(minHeight: 56)
+                Stepper(value: $perDay, in: 1...4) { Text(L.plural("add.per_day_n", perDay)).font(.ui(15)) }.frame(minHeight: 56)
             case .allergy:
                 Field(label: "add.allergy_name", text: $name, id: "add-name")
                 Field(label: "add.reaction", text: $detail)

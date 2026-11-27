@@ -277,8 +277,9 @@ struct TimelineRow: View {
 
     @ViewBuilder private var trailing: some View {
         switch mark {
-        case .overdue: StateChip(.unknown, "dose.overdue")
-        case .skipped: StateChip(.unknown, "dose.skipped")
+        // Not taken yet is said once above the list (see TodayView); the row only keeps its dashed circle and its time.
+        case .overdue: Text(verbatim: time).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+        case .skipped: Text("dose.skipped").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
         case .taken: Text(verbatim: time).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
         case .pending: Text(verbatim: time).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.ink)
         }

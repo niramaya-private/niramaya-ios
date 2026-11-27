@@ -18,16 +18,15 @@ struct PrescriptionsSection: View {
     var vm: RxVM
     @State private var openRx: Rx?
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: HomeLayout.sectionGap) {
             if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load() } } }
-            if vm.items.isEmpty && vm.loaded && vm.error == nil { EmptyCard("rx.empty") }
+            if vm.items.isEmpty && vm.loaded && vm.error == nil { NirGroup { EmptyState("rx.empty").padding(.vertical, 8) } }
             if let first = vm.items.first { PrescriptionBody(rx: first, expanded: true) }
             if vm.items.count > 1 {
-                SectionHeader("rx.earlier")
-                RowGroup {
+                NirGroup(header: "rx.earlier") {
                     ForEach(vm.items.dropFirst()) { rx in
                         NavigationLink { PrescriptionDetail(rx: rx) } label: {
-                            ListRow(icon: "doc.text", title: Text(verbatim: rx.number ?? "-"), subtitle: Text(verbatim: rx.signedAt.map { Fmt.dayMonth($0) } ?? ""))
+                            ListRow(icon: "doc.text", title: Text(verbatim: rx.number ?? "-"), subtitle: rx.signedAt.map { Text(verbatim: Fmt.dayMonth($0)) })
                         }.buttonStyle(.plain)
                     }
                 }
@@ -47,24 +46,28 @@ struct PrescriptionBody: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Card {
-                HStack {
-                    Text(verbatim: rx.number ?? "-").font(.figure(17)).foregroundStyle(NirColor.ink)
-                    Spacer()
+            NirGroup {
+                AdaptiveStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: rx.number ?? "-").font(.figure(17, relativeTo: .headline)).foregroundStyle(NirColor.ink)
+                        if let d = rx.signedAt { Text(verbatim: d.formatted(.dateTime.day().month(.wide).year().locale(L.locale))).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
+                    }
+                    Spacer(minLength: 0)
                     if rx.status == "signed" { StateChip(.confirmed, "rxstatus.signed") } else if rx.status == "voided" { SeverityChip(severity: .stop) } else { StateChip(.draft, "rxstatus.draft") }
                 }
-                if let d = rx.signedAt { Text(verbatim: d.formatted(.dateTime.day().month(.wide).year().locale(L.locale))).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
+                .padding(.vertical, 12)
                 ForEach(rx.items.filter { $0.action == "start" }) { i in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "\(i.name) \(i.doseText ?? "")").font(.figure(16, relativeTo: .body)).foregroundStyle(NirColor.ink)
-                        Text(L.t("rx.schedule", i.times.count, i.times.joined(separator: ", "))).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
+                        Text(verbatim: "\(i.name) \(i.doseText ?? "")").font(.figure(16, relativeTo: .body)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                        Text(verbatim: L.plural("rx.times_a_day", i.times.count) + (i.times.isEmpty ? "" : ", " + i.times.joined(separator: ", "))).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
                     }
-                    KitHairline()
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
                 }
                 let stops = rx.items.filter { $0.action == "stop" }
-                if !stops.isEmpty { Text(L.t("rx.stop", stops.map(\.name).joined(separator: ", "))).font(.ui(15, .uiMedium, relativeTo: .subheadline)).foregroundStyle(NirColor.ink) }
-                if let f = rx.followUpDays { Text(L.t("rx.follow_up", f)).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink) }
+                if !stops.isEmpty { Text(L.t("rx.stop", stops.map(\.name).joined(separator: ", "))).font(.ui(15, .uiMedium, relativeTo: .subheadline)).foregroundStyle(NirColor.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12) }
+                if let f = rx.followUpDays { Text(L.t("rx.follow_up", f)).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12) }
             }
+
             if let error { Notice(verbatim: error, severity: .info) }
             if rx.status == "signed" {
                 AdaptiveStack(spacing: 12) {

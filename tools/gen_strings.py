@@ -11,12 +11,18 @@ files = {os.path.splitext(os.path.basename(p))[0]: json.load(open(p, encoding="u
 unreviewed = set(json.load(open(os.path.join(root, "i18n", "hi.unreviewed.json"), encoding="utf-8"))) if os.path.exists(os.path.join(root, "i18n", "hi.unreviewed.json")) else set()
 en = files["en"]
 strings = {}
+def unit(text, state="translated"):
+    """A plain string, or {"one": ..., "other": ...} for a count with plural forms (one catalogue plural variation per form)."""
+    if isinstance(text, dict):
+        return {"variations": {"plural": {cat: {"stringUnit": {"state": state, "value": v}} for cat, v in text.items()}}}
+    return {"stringUnit": {"state": state, "value": text}}
+
 for key, text in en.items():
-    locs = {"en": {"stringUnit": {"state": "translated", "value": text}}}
+    locs = {"en": unit(text)}
     for lang, d in files.items():
         if lang != "en" and key in d:
             state = "needs_review" if (lang == "hi" and key in unreviewed) else "translated"
-            locs[lang] = {"stringUnit": {"state": state, "value": d[key]}}
+            locs[lang] = unit(d[key], state)
     entry = {"extractionState": "manual", "localizations": locs}
     if key in unreviewed:
         entry["comment"] = "Hindi is machine drafted and unreviewed."
