@@ -94,26 +94,26 @@ public enum NirType {
     )
     /// 20 · Fraunces · the title inside a panel (`text-h4`)
     public static let h4 = NirTextStyle(
-        face: .display, size: 20, trackingEm: -0.03, lineHeight: 1.15, relativeTo: .headline
+        face: .display, size: 20, trackingEm: -0.01, lineHeight: 1.2, relativeTo: .headline
     )
     /// 22 · Fraunces · section headings ("Where your income goes")
     public static let h3 = NirTextStyle(
-        face: .display, size: 22, trackingEm: -0.01, lineHeight: 1.15, relativeTo: .title3
+        face: .display, size: 22, trackingEm: -0.01, lineHeight: 1.2, relativeTo: .title3
     )
     /// 26 · Fraunces · module headings, sheet titles
     public static let h2 = NirTextStyle(
-        face: .display, size: 26, trackingEm: -0.01, lineHeight: 1.05, relativeTo: .title2
+        face: .display, size: 26, trackingEm: -0.015, lineHeight: 1.2, relativeTo: .title2
     )
     /// 40 · display · page titles
     public static let h1 = NirTextStyle(
-        face: .display, size: 40, trackingEm: -0.01, lineHeight: 1.05, relativeTo: .largeTitle
+        face: .display, size: 40, trackingEm: -0.02, lineHeight: 1.1, relativeTo: .largeTitle
     )
     /// 11 · Geist Mono caps · the web's data caption ("A MONTH", "OF 31",
     /// "86% USED"): a unit or column caption NEXT TO a figure. Never a kicker
     /// above a heading, never a sentence.
     public static let dataCaption = NirTextStyle(
-        face: .mono, size: 11, trackingEm: 0.13, lineHeight: 1.2,
-        relativeTo: .caption2, isUppercase: true
+        face: .uiMedium, size: 12, trackingEm: 0, lineHeight: 1.25,
+        relativeTo: .caption2
     )
     /// 16 · Geist Mono · a figure in a list row (`.money`).
     public static let money = NirTextStyle(

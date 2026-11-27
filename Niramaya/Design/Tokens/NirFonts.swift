@@ -1,76 +1,64 @@
 import SwiftUI
 import UIKit
 
-/// Niramaya · the typefaces
+/// Niramaya · the typefaces (v3, spec 0039)
 ///
-/// Fraunces SemiBold for display (the serif titles of the web app), Geist 400/500/600 for UI and Geist Mono 500
-/// for figures. Noto Serif and Noto Sans Devanagari are bundled for Hindi and Marathi: Geist and Fraunces carry
-/// no Devanagari, so in those two languages each face is given a cascade (Latin from the brand face, Devanagari
-/// from Noto) and a medicine name or a dose stays in the brand face next to the Hindi text.
-/// The real files are bundled (Resources/Fonts) and registered through `UIAppFonts` in project.yml.
+/// ONE family: the system face (SF Pro, with the system's own Devanagari, Tamil, Telugu, Kannada, Malayalam
+/// and Bengali cascades, so all eight languages look native and need no cascade table). Hierarchy comes from
+/// size and weight only. Figures use tabular digits so a column of doses or lab values aligns.
 ///
-/// All of them are SIL Open Font Licence 1.1. The licence texts ship next to the binaries (`OFL-*.txt`).
+/// The one exception is the wordmark: Fraunces SemiBold is bundled and used by `NirBrandMark` only. Nothing
+/// else in the app sets Fraunces. The Geist and Noto files are no longer referenced by the UI.
+///
+/// The case names are kept from v2 so every call site compiles; each now names a weight of the system face.
 public enum NirFontFace: String, CaseIterable, Sendable {
-    /// Fraunces SemiBold, the serif display face. Not below 20pt.
+    /// Titles. System bold at 28 and up, semibold below.
     case display = "Fraunces-SemiBold"
-    /// Geist Regular.
+    /// Regular.
     case ui = "Geist-Regular"
-    /// Geist Medium, for UI that sits beside figures.
+    /// Medium.
     case uiMedium = "Geist-Medium"
-    /// Geist SemiBold.
+    /// Semibold.
     case uiStrong = "Geist-SemiBold"
-    /// Geist Mono Medium. Every figure and every micro label.
+    /// Medium with tabular digits: every figure.
     case mono = "GeistMono-Medium"
+    /// The wordmark only (Fraunces SemiBold).
+    case brand = "Fraunces-Brand"
 
-    /// What `Font.custom` is given.
     public var postScriptName: String { rawValue }
 
-    /// The Devanagari face that stands in for this one in Hindi and Marathi.
-    var devanagariName: String {
-        switch self {
-        case .display: "NotoSerifDevanagari-Bold"
-        case .uiStrong: "NotoSansDevanagari-Bold"
-        case .ui, .uiMedium, .mono: "NotoSansDevanagari-Regular"
-        }
-    }
+    /// SF line height is about 1.19 of the size.
+    public var intrinsicLineHeight: CGFloat { 1.19 }
 
-    /// (ascent + descent + lineGap) / unitsPerEm, read off each file's `hhea`.
-    ///
-    /// SwiftUI's `lineSpacing` is EXTRA space between lines, not a line height,
-    /// so turning a `--leading-*` multiple into it needs the face's own
-    /// intrinsic multiple subtracted first.
-    public var intrinsicLineHeight: CGFloat {
+    func weight(at size: CGFloat) -> UIFont.Weight {
         switch self {
-        case .display: 1.23
-        case .ui, .uiMedium, .uiStrong, .mono: 1.30
+        case .display: size >= 28 ? .bold : .semibold
+        case .ui: .regular
+        case .uiMedium, .mono: .medium
+        case .uiStrong: .semibold
+        case .brand: .semibold
         }
     }
 }
 
-/// Hindi and Marathi get the cascade fonts. Read when a font is made, which is whenever a view body runs.
-enum NirScript {
-    static var devanagari: Bool { ["hi", "mr"].contains(L.code) }
-}
+/// Kept for call sites that asked whether the cascade fonts were in use. The system face needs none.
+enum NirScript { static var devanagari: Bool { false } }
 
-private func cascaded(_ face: NirFontFace, size: CGFloat) -> UIFont {
-    let base = UIFont(name: face.postScriptName, size: size) ?? .systemFont(ofSize: size)
-    let fallback = UIFontDescriptor(name: face.devanagariName, size: size)
-    let d = base.fontDescriptor.addingAttributes([.cascadeList: [fallback]])
-    return UIFont(descriptor: d, size: size)
+private func base(_ face: NirFontFace, size: CGFloat) -> UIFont {
+    if face == .brand { return UIFont(name: "Fraunces-SemiBold", size: size) ?? .systemFont(ofSize: size, weight: .semibold) }
+    return .systemFont(ofSize: size, weight: face.weight(at: size))
 }
 
 public extension Font {
-    /// A face at a fixed point size, with Dynamic Type scaling relative to
-    /// `textStyle`. Prefer a `NirType` rung over calling this directly.
+    /// A face at a size that scales with Dynamic Type relative to `textStyle`. Prefer a `NirType` rung.
     static func nir(_ face: NirFontFace, size: CGFloat, relativeTo textStyle: Font.TextStyle) -> Font {
-        if NirScript.devanagari {
-            return Font(UIFontMetrics(forTextStyle: textStyle.uiStyle).scaledFont(for: cascaded(face, size: size)))
-        }
-        return .custom(face.postScriptName, size: size, relativeTo: textStyle)
+        let f = Font(UIFontMetrics(forTextStyle: textStyle.uiStyle).scaledFont(for: base(face, size: size)))
+        return face == .mono ? f.monospacedDigit() : f
     }
 
     /// A face at a size that does not respond to Dynamic Type.
     static func nirFixed(_ face: NirFontFace, size: CGFloat) -> Font {
-        NirScript.devanagari ? Font(cascaded(face, size: size)) : .custom(face.postScriptName, fixedSize: size)
+        let f = Font(base(face, size: size))
+        return face == .mono ? f.monospacedDigit() : f
     }
 }

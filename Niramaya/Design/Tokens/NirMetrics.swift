@@ -76,17 +76,19 @@ public enum NirRadius {
     /// The focus-ring corner on inline text.
     public static let xs: CGFloat = 4
     /// Level 1: blocks inside a container.
-    public static let sm: CGFloat = 14
+    public static let sm: CGFloat = 8
     /// Level 1: inner tiles (treemap cells, day squares, field windows).
-    public static let tile: CGFloat = 14
+    public static let tile: CGFloat = 8
     /// The six OTP boxes.
-    public static let otp: CGFloat = 16
+    public static let otp: CGFloat = 10
     /// Notices: a container, so level 0.
-    public static let notice: CGFloat = 22
+    public static let notice: CGFloat = 12
     /// THE container radius: panels, fields, stages, cards, sheets' cards.
-    public static let panel: CGFloat = 22
+    public static let panel: CGFloat = 12
     /// Same as `panel`. Kept for call sites from the 26pt era.
-    public static let card: CGFloat = 22
+    public static let card: CGFloat = 12
+    /// v3: buttons, fields, segmented controls and tabs. A rounded rectangle, not a capsule.
+    public static let control: CGFloat = 10
     /// Buttons, fields, chips, bars. A true pill, so this is only ever
     /// used through `Capsule()`.
     public static let pill: CGFloat = 999
