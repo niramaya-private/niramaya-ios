@@ -59,7 +59,7 @@ struct ToggleRow: View {
                 if let hint { Text(hint).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
             }
         }
-        .tint(NirColor.green)
+        .tint(NirColor.accent)
         .disabled(locked)
         .frame(minHeight: NirSpace.tapTarget)
         .onChange(of: isOn) { _, _ in Haptic.selection() }

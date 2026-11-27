@@ -78,7 +78,7 @@ struct FieldWindow<Content: View>: View {
         content
             .padding(KitLayout.innerPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(hex: 0xFAF5F2), in: RoundedRectangle(cornerRadius: NirRadius.tile, style: .continuous))
+            .background(NirColor.fillQuiet, in: RoundedRectangle(cornerRadius: NirRadius.tile, style: .continuous))
             .environment(\.colorScheme, .light)
     }
 }

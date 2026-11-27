@@ -54,7 +54,7 @@ private struct StatusPill: View {
     }
 }
 
-/// Draft (dashed ink, pencil), Confirmed (solid green, check), Unknown (dashed grey, a dash). Words always present.
+/// Draft (dashed ink, pencil), Confirmed (solid accent, check), Unknown (dashed grey, a dash). Words always present.
 struct StateChip: View {
     let state: ChipState
     var text: LocalizedStringKey?
@@ -63,7 +63,7 @@ struct StateChip: View {
     var body: some View {
         switch state {
         case .draft: StatusPill(text: Text(text ?? "state.draft"), icon: "pencil", ink: NirColor.ink, dashed: NirColor.ink)
-        case .confirmed: StatusPill(text: Text(text ?? "state.confirmed"), icon: "checkmark", fill: NirColor.green, ink: NirColor.onField)
+        case .confirmed: StatusPill(text: Text(text ?? "state.confirmed"), icon: "checkmark", fill: NirColor.accent, ink: NirColor.onAccent)
         case .unknown: StatusPill(text: Text(text ?? "state.unknown"), icon: "minus", ink: NirColor.dim2, dashed: NirColor.dim)
         }
     }
@@ -100,8 +100,8 @@ struct SourceChip: View {
         Button { Haptic.selection(); action?() } label: {
             HStack(spacing: 8) {
                 if let number {
-                    Text(verbatim: "\(number)").font(.figure(12.5, relativeTo: .footnote)).foregroundStyle(NirColor.mint)
-                        .frame(width: 24, height: 24).background(NirColor.pine, in: Circle())
+                    Text(verbatim: "\(number)").font(.figure(12.5, relativeTo: .footnote)).foregroundStyle(NirColor.onAccent)
+                        .frame(width: 24, height: 24)  .background(NirColor.pine, in: Circle())
                 } else { Image(systemName: "doc.text").font(.system(size: 12, weight: .semibold)) }
                 Text(verbatim: text).font(.ui(13.5, .uiMedium, relativeTo: .footnote)).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)

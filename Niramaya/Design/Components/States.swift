@@ -14,15 +14,20 @@ struct Skeleton: View {
     }
 }
 
-/// Centred: a title, one sentence, one action.
+/// Honest empty state: what is missing, one sentence, one action. Never a sample row.
 struct EmptyState<Action: View>: View {
     let title: LocalizedStringKey
     var message: LocalizedStringKey?
+    /// An optional SF Symbol in dim ink. No mascot, no illustration.
+    var symbol: String?
     @ViewBuilder var action: Action
 
     var body: some View {
         VStack(spacing: NirSpace.x12) {
-            MascotBadge(size: 40, state: .idle)
+            if let symbol {
+                Image(systemName: symbol).font(.system(size: 22, weight: .regular)).foregroundStyle(NirColor.dim)
+                    .accessibilityHidden(true)
+            }
             Text(title)
                 .font(.nir(.uiStrong, size: 17, relativeTo: .headline))
                 .foregroundStyle(NirColor.ink)
@@ -45,7 +50,10 @@ struct EmptyState<Action: View>: View {
 
 extension EmptyState where Action == EmptyView {
     init(_ title: LocalizedStringKey, message: LocalizedStringKey? = nil) {
-        self.init(title: title, message: message) { EmptyView() }
+        self.init(title: title, message: message, symbol: nil) { EmptyView() }
+    }
+    init(_ title: LocalizedStringKey, message: LocalizedStringKey? = nil, symbol: String) {
+        self.init(title: title, message: message, symbol: symbol) { EmptyView() }
     }
 }
 

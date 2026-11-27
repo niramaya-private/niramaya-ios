@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Buttons, pills, chips and tabs in the website's language: everything
-// interactive is a pill, 44pt tall on a phone, Geist 600.
+// interactive is a 10pt rounded rectangle, 44pt tall on a phone, system semibold (v3).
 
 // MARK: - Buttons
 
@@ -38,8 +38,8 @@ struct KitButtonStyle: ButtonStyle {
                 .foregroundStyle(NirColor.ink)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 32)
-                .background(NirColor.wash, in: Capsule())
-                .contentShape(Capsule())
+                .background(NirColor.wash, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
                 .frame(minHeight: 44)
         default:
             configuration.label
@@ -49,20 +49,20 @@ struct KitButtonStyle: ButtonStyle {
                 .padding(.horizontal, compact ? 14 : 20)
                 .frame(minHeight: compact ? 36 : 48)
                 .frame(maxWidth: fullWidth ? .infinity : nil)
-                .background(background, in: Capsule())
+                .background(background, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
                 .overlay {
-                    if kind == .secondary { Capsule().strokeBorder(NirColor.line, lineWidth: 1) }
-                    if kind == .destructive { Capsule().strokeBorder(NirColor.alert, lineWidth: 1) }
+                    if kind == .secondary { RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(NirColor.line, lineWidth: 1) }
+                    if kind == .destructive { RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(NirColor.alert, lineWidth: 1) }
                 }
-                .contentShape(Capsule())
+                .contentShape(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
                 .frame(minHeight: 44)
         }
     }
 
     private var foreground: Color {
         switch kind {
-        case .primary: NirColor.background
-        case .mint: NirColor.onField
+        case .primary: NirColor.onAccent
+        case .mint: NirColor.onAccent
         case .secondary, .quiet: NirColor.ink
         case .destructive: NirColor.alert
         }
@@ -71,7 +71,7 @@ struct KitButtonStyle: ButtonStyle {
     private var background: Color {
         switch kind {
         case .primary: NirColor.ink
-        case .mint: NirColor.mint
+        case .mint: NirColor.accent
         case .secondary: NirColor.surface
         case .quiet, .destructive: .clear
         }
@@ -117,23 +117,23 @@ struct KitCapsules<Value: Hashable>: View {
                         HStack(spacing: 6) {
                             Text(item.title)
                                 .font(.ui(14, .uiStrong, relativeTo: .subheadline))
-                                .foregroundStyle(on ? NirColor.background : NirColor.ink)
+                                .foregroundStyle(on ? NirColor.onAccent : NirColor.ink)
                             if let count = item.count {
                                 Text("\(count)")
                                     .font(.figure(12, relativeTo: .caption))
                                     .foregroundStyle(on ? NirColor.ink : NirColor.dim2)
                                     .padding(.horizontal, 6)
                                     .frame(minHeight: 18)
-                                    .background(on ? NirColor.background : NirColor.wash, in: Capsule())
+                                    .background(on ? NirColor.background : NirColor.wash, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                             }
                         }
                         .lineLimit(1)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 36)
-                        .background(on ? NirColor.ink : Color.clear, in: Capsule())
-                        .overlay(Capsule().strokeBorder(on ? NirColor.ink : NirColor.rule, lineWidth: 1))
+                        .background(on ? NirColor.ink : Color.clear, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(on ? NirColor.ink : NirColor.rule, lineWidth: 1))
                         .frame(minHeight: 44)
-                        .contentShape(Capsule())
+                        .contentShape(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])

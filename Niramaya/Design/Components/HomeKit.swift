@@ -1,7 +1,7 @@
 import SwiftUI
 
 // The shared pieces of the home, medicines, care, messages and more screens.
-// Spacing: 16 gutter, 24 between sections, 12 inside a card. Flat: paper ground, white cards with a hairline, no shadows.
+// v3 (spec 0039). Spacing: 16 gutter, 24 between sections, 12 inside a card. Flat: neutral paper, white groups with a hairline, radius 12, no shadows, no tinted blobs.
 
 enum HomeLayout {
     /// Between the titled sections of a page.
@@ -12,7 +12,7 @@ enum HomeLayout {
 
 // MARK: - Card
 
-/// The one white card: hairline, radius 22, 16 inside. A tint turns it into a soft field (the hero, a highlighted row).
+/// The one white group: hairline, radius 12, 16 inside. Prefer `NirGroup` (rows with dividers) over a card per item. A tint turns it into a soft field (the hero, a highlighted row).
 struct NirCard<Content: View>: View {
     var tint: Color?
     var padding: CGFloat = 16
@@ -68,15 +68,15 @@ struct HomeSection<Content: View>: View {
 struct ProgressRing<Center: View>: View {
     let progress: Double
     var size: CGFloat = 72
-    var lineWidth: CGFloat = 9
+    var lineWidth: CGFloat = 6
     @ViewBuilder var center: Center
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         ZStack {
-            Circle().stroke(NirColor.wash, lineWidth: lineWidth)
+            Circle().stroke(NirColor.fillQuiet, lineWidth: lineWidth)
             Circle().trim(from: 0, to: max(0.001, min(1, progress)))
-                .stroke(NirColor.pine2, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(NirColor.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
                 .rotationEffect(.degrees(-90))
                 .opacity(progress > 0 ? 1 : 0)
                 .animation(reduce ? nil : .smooth(duration: 0.25), value: progress)
@@ -138,10 +138,10 @@ struct QuickActionTile: View {
         Button { Haptic.selection(); action() } label: {
             VStack(spacing: 8) {
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(NirColor.pine)
-                        .frame(width: 44, height: 44).background(NirColor.wash, in: Circle()).accessibilityHidden(true)
+                    Image(systemName: icon).font(.system(size: 20, weight: .regular)).foregroundStyle(NirColor.accent)
+                        .frame(width: 44, height: 36).accessibilityHidden(true)
                     if badge > 0 {
-                        Text(verbatim: badge > 9 ? "9+" : "\(badge)").font(.figure(11, relativeTo: .caption2)).foregroundStyle(NirColor.mint)
+                        Text(verbatim: badge > 9 ? "9+" : "\(badge)").font(.figure(11, relativeTo: .caption2)).foregroundStyle(NirColor.onAccent)
                             .frame(minWidth: 18, minHeight: 18).padding(.horizontal, 2).background(NirColor.pine, in: Capsule())
                             .overlay(Capsule().strokeBorder(NirColor.surface, lineWidth: 2)).offset(x: 6, y: -4).accessibilityHidden(true)
                     }
@@ -264,8 +264,8 @@ struct TimelineRow: View {
         ZStack {
             switch mark {
             case .taken:
-                Circle().fill(NirColor.mint).frame(width: 28, height: 28)
-                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(NirColor.onField)
+                Circle().fill(NirColor.accent).frame(width: 28, height: 28)
+                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(NirColor.onAccent)
             case .overdue: Circle().strokeBorder(NirColor.ink, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 28, height: 28)
             case .skipped:
                 Circle().strokeBorder(NirColor.dim, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 28, height: 28)
@@ -304,20 +304,20 @@ struct ListRow<Leading: View, Trailing: View>: View {
                 if let subtitle { subtitle.font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: 4)
-            if unread { Circle().fill(NirColor.pine2).frame(width: 8, height: 8).accessibilityHidden(true) }
+            if unread { Circle().fill(NirColor.accent).frame(width: 8, height: 8).accessibilityHidden(true) }
             trailing
         }
         .padding(.vertical, 10).frame(minHeight: 56).contentShape(Rectangle())
     }
 }
 
-/// The soft icon disc used as the leading view of a ListRow.
+/// The leading glyph of a ListRow (v3: a plain SF Symbol, no disc; `fill` is ignored and kept for call sites).
 struct IconDisc: View {
     let symbol: String
     var fill: Color = NirColor.wash
     var body: some View {
-        Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(NirColor.pine)
-            .frame(width: 36, height: 36).background(fill, in: Circle()).accessibilityHidden(true)
+        Image(systemName: symbol).font(.system(size: 17, weight: .regular)).foregroundStyle(NirColor.dim2)
+            .frame(width: 28, height: 36).accessibilityHidden(true)
     }
 }
 
@@ -335,7 +335,7 @@ extension ListRow where Leading == IconDisc {
 
 // MARK: - Chip tabs
 
-/// A row of pills that scrolls sideways when the words are long (Hindi). The selected pill is pine.
+/// A row of tabs that scrolls sideways when the words are long (Hindi). The selected tab is ink.
 struct ChipTabs<T: Hashable>: View {
     let options: [(T, LocalizedStringKey)]
     @Binding var selection: T
@@ -348,11 +348,11 @@ struct ChipTabs<T: Hashable>: View {
                         let on = options[i].0 == selection
                         Button { if !on { Haptic.selection(); withAnimation(.smooth(duration: 0.2)) { selection = options[i].0 } } } label: {
                             Text(options[i].1).font(.ui(14.5, .uiStrong, relativeTo: .subheadline)).lineLimit(1)
-                                .foregroundStyle(on ? NirColor.mint : NirColor.ink)
-                                .padding(.horizontal, 16).frame(minHeight: 44)
-                                .background(on ? NirColor.pine : NirColor.surface, in: Capsule())
-                                .overlay(Capsule().strokeBorder(on ? NirColor.pine : NirColor.line, lineWidth: 1))
-                                .contentShape(Capsule())
+                                .foregroundStyle(on ? NirColor.onAccent : NirColor.ink)
+                                .padding(.horizontal, 14).frame(minHeight: 44)
+                                .background(on ? NirColor.ink : Color.clear, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(on ? NirColor.ink : NirColor.rule, lineWidth: 1))
+                                .contentShape(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
                         }
                         .buttonStyle(.plain).id(i)
                         .accessibilityAddTraits(on ? .isSelected : [])
@@ -378,7 +378,7 @@ struct SkeletonList: View {
             VStack(alignment: .leading, spacing: 18) {
                 ForEach(0..<rows, id: \.self) { _ in
                     HStack(spacing: 12) {
-                        Circle().fill(NirColor.wash).frame(width: 36, height: 36)
+                        RoundedRectangle(cornerRadius: 6, style: .continuous).fill(NirColor.wash).frame(width: 28, height: 28)
                         VStack(alignment: .leading, spacing: 8) { Skeleton(height: 14); Skeleton(width: 140, height: 11) }
                     }
                 }
@@ -388,12 +388,12 @@ struct SkeletonList: View {
     }
 }
 
-/// An empty list inside a card, with the mascot.
+/// An empty list inside a card. No mascot.
 struct EmptyCard<Action: View>: View {
     let title: LocalizedStringKey
     var message: LocalizedStringKey?
     @ViewBuilder var action: Action
-    var body: some View { NirCard { EmptyState(title: title, message: message) { action } } }
+    var body: some View { NirCard { EmptyState(title: title, message: message, symbol: nil) { action } } }
 }
 
 extension EmptyCard where Action == EmptyView {

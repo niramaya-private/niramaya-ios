@@ -17,7 +17,7 @@ struct AvatarKey: Equatable {
     var seed: String { "\(group)\(n)" }
     var asset: String { "av-\(group.prefix(1))\(group.suffix(1))-\(n)" }
     /// The backdrop follows the picture, so a shuffle changes the colour too.
-    var fill: Color { [NirColor.pink, NirColor.green, NirColor.blue][n % 3] }
+    var fill: Color { NirColor.wash }
 }
 
 /// The person's picture in a circle, or their initials in a circle until they have chosen one.
@@ -34,7 +34,7 @@ struct AvatarView: View {
                 .frame(width: size, height: size)
                 .background(key.fill, in: Circle())
                 .clipShape(Circle())
-                .overlay(Circle().strokeBorder(NirColor.ink, lineWidth: NirStroke.panel))
+                .overlay(Circle().strokeBorder(NirColor.rule, lineWidth: NirStroke.hair))
                 .accessibilityHidden(true)
         } else {
             Initials(name: name, size: size)

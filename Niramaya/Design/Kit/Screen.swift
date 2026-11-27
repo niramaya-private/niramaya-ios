@@ -90,8 +90,8 @@ struct Row<Trailing: View>: View {
                 Image(systemName: icon)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(NirColor.ink)
-                    .frame(width: NirSpace.chip, height: NirSpace.chip)
-                    .overlay(Circle().strokeBorder(NirColor.ink, lineWidth: NirStroke.panel))
+                    .foregroundStyle(NirColor.dim2)
+                    .frame(width: 28, height: NirSpace.chip)
                     .accessibilityHidden(true)
             }
         } detail: {
@@ -164,43 +164,43 @@ struct Segments<T: Hashable>: View {
                 Button { if !on { Haptic.selection(); withAnimation(.smooth(duration: 0.24)) { selection = options[i].0 } } } label: {
                     Text(options[i].1)
                         .font(.ui(13, .uiStrong, relativeTo: .body))
-                        .foregroundStyle(on ? NirColor.background : NirColor.dim2)
+                        .foregroundStyle(on ? NirColor.onAccent : NirColor.dim2)
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .padding(.horizontal, 2)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(on ? NirColor.ink : Color.clear, in: Capsule())
-                        .contentShape(Capsule())
+                        .background(on ? NirColor.ink : Color.clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(4)
-        .background(NirColor.wash, in: Capsule())
+        .padding(3)
+        .background(NirColor.wash, in: RoundedRectangle(cornerRadius: NirRadius.control + 3, style: .continuous))
     }
 
     private func stacked(_ i: Int) -> some View {
         let on = options[i].0 == selection
         return Button { if !on { Haptic.selection(); selection = options[i].0 } } label: {
             Text(options[i].1).font(.ui(15, .uiStrong, relativeTo: .body)).multilineTextAlignment(.center)
-                .foregroundStyle(on ? NirColor.background : NirColor.ink)
+                .foregroundStyle(on ? NirColor.onAccent : NirColor.ink)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(on ? NirColor.ink : Color.clear, in: Capsule())
-                .overlay(Capsule().strokeBorder(on ? NirColor.ink : NirColor.line, lineWidth: 1))
+                .background(on ? NirColor.ink : Color.clear, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(on ? NirColor.ink : NirColor.line, lineWidth: 1))
         }
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
-/// Initials in a hairline circle (a clinician or a person).
+/// Initials on a quiet disc with a hairline (a clinician or a person).
 struct Initials: View {
     let name: String
     var size: CGFloat = 56
     var body: some View {
         let parts = name.split(separator: " ").prefix(2).compactMap { $0.first }.map(String.init).joined()
         Text(verbatim: parts.uppercased()).font(.display(size * 0.38, relativeTo: .title2)).foregroundStyle(NirColor.ink)
-            .frame(width: size, height: size).background(NirColor.pink, in: Circle())
-            .overlay(Circle().strokeBorder(NirColor.ink, lineWidth: NirStroke.panel)).accessibilityHidden(true)
+            .frame(width: size, height: size).background(NirColor.wash, in: Circle())
+            .overlay(Circle().strokeBorder(NirColor.rule, lineWidth: NirStroke.hair)).accessibilityHidden(true)
     }
 }
 
