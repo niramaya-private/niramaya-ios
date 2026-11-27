@@ -140,8 +140,6 @@ struct TodayView: View {
                     Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(NirColor.accent).accessibilityHidden(true)
                 }
             }
-        } else {
-            NirCard { EmptyState("today.empty") }
         }
     }
 

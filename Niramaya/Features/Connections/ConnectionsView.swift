@@ -82,10 +82,11 @@ struct ConnectionsView: View {
     @ViewBuilder private var health: some View {
         let server = store.serverHealth
         let local = app.lastHealthSync
+        let status = store.healthStatus(local: local, hasSamples: !hc.lastSample.isEmpty)
         NirGroup(header: "connection.health") {
             ConnectionRow(icon: "heart.text.square", name: L.t("health.source.apple"),
-                          status: store.healthStatus(local: local, hasSamples: !hc.lastSample.isEmpty),
-                          facts: [
+                          status: status,
+                          facts: status == .notConnected ? [] : [
                             ConnectionFact("connection.last_sync", date: store.lastSync(local: local)),
                             ConnectionFact("connection.last_sample", date: server?.lastSampleAt ?? hc.lastSample.values.max()),
                             ConnectionFact("connection.samples", server.map { $0.samples.formatted(.number.locale(L.locale)) }),

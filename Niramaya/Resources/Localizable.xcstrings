@@ -16309,13 +16309,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing due. Good time for a walk."
+            "value": "No medicines due today."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "अभी कुछ बाक़ी नहीं। टहलने का अच्छा समय।"
+            "value": "आज कोई दवा नहीं है।"
           }
         }
       },

@@ -478,7 +478,7 @@
  "today.by_date": "By %@",
  "today.doctor_needs": "Your doctor needs %lld answers",
  "today.doctor_needs.hint": "Opens the questions",
- "today.empty": "Nothing due. Good time for a walk.",
+ "today.empty": "No medicines due today.",
  "today.health": "Health today",
  "today.health.nodata": "No data yet. Connect Apple Health or add a reading by hand.",
  "today.hero.a11y": "Next dose, %@ %@, %@",

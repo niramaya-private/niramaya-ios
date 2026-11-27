@@ -125,8 +125,10 @@ struct AppointmentsView: View {
                 Button { app.showShare = true } label: { Label("appt.check_in", systemImage: "qrcode").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
                     .buttonStyle(.plain).foregroundStyle(NirColor.accent)
             }
-            Button { confirmCancel = a } label: { Text("appt.cancel").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
-                .buttonStyle(.plain).foregroundStyle(NirColor.alert)
+            if !a.isCheckedIn {
+                Button { confirmCancel = a } label: { Text("appt.cancel").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                    .buttonStyle(.plain).foregroundStyle(NirColor.alert)
+            }
         }
     }
 

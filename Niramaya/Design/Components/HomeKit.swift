@@ -301,7 +301,7 @@ struct ListRow<Leading: View, Trailing: View>: View {
         AdaptiveStack(spacing: 12, alignment: .center) {
             leading
             VStack(alignment: .leading, spacing: 2) {
-                title.font(.ui(16, unread ? .uiStrong : .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                title.font(.ui(16, unread ? .uiStrong : .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 if let subtitle { subtitle.font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: 4)

@@ -478,7 +478,7 @@
  "today.by_date": "%@ तक",
  "today.doctor_needs": "आपके डॉक्टर को %lld जवाब चाहिए",
  "today.doctor_needs.hint": "सवाल खोलता है",
- "today.empty": "अभी कुछ बाक़ी नहीं। टहलने का अच्छा समय।",
+ "today.empty": "आज कोई दवा नहीं है।",
  "today.health": "आज की सेहत",
  "today.health.nodata": "अभी कोई डेटा नहीं। Apple Health जोड़ें या हाथ से रीडिंग डालें।",
  "today.hero.a11y": "अगली खुराक, %@ %@, %@",
