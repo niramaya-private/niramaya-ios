@@ -277,8 +277,9 @@ struct TimelineRow: View {
 
     @ViewBuilder private var trailing: some View {
         switch mark {
-        case .overdue: StateChip(.unknown, "dose.overdue")
-        case .skipped: StateChip(.unknown, "dose.skipped")
+        // Not taken yet is said once above the list (see TodayView); the row only keeps its dashed circle and its time.
+        case .overdue: Text(verbatim: time).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+        case .skipped: Text("dose.skipped").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
         case .taken: Text(verbatim: time).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
         case .pending: Text(verbatim: time).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.ink)
         }
@@ -300,7 +301,7 @@ struct ListRow<Leading: View, Trailing: View>: View {
         AdaptiveStack(spacing: 12, alignment: .center) {
             leading
             VStack(alignment: .leading, spacing: 2) {
-                title.font(.ui(16, unread ? .uiStrong : .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                title.font(.ui(16, unread ? .uiStrong : .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 if let subtitle { subtitle.font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: 4)

@@ -51,10 +51,9 @@ struct AppointmentsView: View {
     @Environment(ToastCenter.self) private var toasts
     @State private var vm = ApptVM()
     @State private var confirmCancel: Appointment?
-    private static let clock: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; f.timeZone = Config.tz; f.locale = Locale(identifier: "en_GB"); return f }()
 
-    private var upcoming: [Appointment] { vm.mine.filter { $0.status == "booked" && $0.startsAt > Date() && !vm.hidden.contains($0.id) } }
-    private var past: [Appointment] { vm.mine.filter { $0.status != "booked" || $0.startsAt <= Date() }.sorted { $0.startsAt > $1.startsAt }.prefix(5).map { $0 } }
+    private var upcoming: [Appointment] { vm.mine.filter { $0.isUpcoming && !vm.hidden.contains($0.id) }.sorted { $0.startsAt < $1.startsAt } }
+    private var past: [Appointment] { vm.mine.filter { !$0.isUpcoming }.sorted { $0.startsAt > $1.startsAt }.prefix(5).map { $0 } }
 
     var embedded = false
 
@@ -63,7 +62,7 @@ struct AppointmentsView: View {
             if embedded {
                 VStack(alignment: .leading, spacing: HomeLayout.sectionGap) { sections }
             } else {
-                ScreenScroll(spacing: 16) {
+                ScreenScroll(spacing: HomeLayout.sectionGap) {
                     KitPageTitle("appt.title")
                     sections
                 }
@@ -87,72 +86,88 @@ struct AppointmentsView: View {
     }
 
     @ViewBuilder private var sections: some View {
-            if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load() } } }
+        if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load() } } }
+        VStack(alignment: .leading, spacing: HomeLayout.inner) {
             SectionHeader("appt.upcoming")
-            if upcoming.isEmpty { EmptyCard("appt.none") }
-            ForEach(upcoming) { a in
-                Card {
-                    HStack(alignment: .top, spacing: 12) {
-                        VStack(spacing: 0) {
-                            Text(verbatim: a.startsAt.formatted(.dateTime.month(.abbreviated).locale(L.locale))).font(.ui(13, .uiMedium)).textCase(.uppercase).foregroundStyle(NirColor.ink)
-                            Text(verbatim: a.startsAt.formatted(.dateTime.day().locale(L.locale))).font(.display(30, relativeTo: .title)).foregroundStyle(NirColor.ink)
-                            Text(verbatim: a.startsAt.formatted(.dateTime.weekday(.abbreviated).locale(L.locale))).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
-                        }.frame(width: 64).padding(.vertical, 8).background(NirColor.wash, in: RoundedRectangle(cornerRadius: NirRadius.sm))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: a.doctor ?? "").font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink)
-                            Text(verbatim: Fmt.time(a.startsAt)).font(.figure(16, relativeTo: .body)).foregroundStyle(NirColor.ink)
-                            if let r = a.reason, r != "-" { Text(verbatim: r).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
-                        }
-                    }
-                    AdaptiveStack(spacing: 12) {
-                        Button { app.showShare = true } label: { Text("appt.check_in") }.buttonStyle(.kit(.primary, fullWidth: true))
-                        Button { confirmCancel = a } label: { Text("appt.cancel") }.buttonStyle(.kit(.destructive, fullWidth: true))
-                    }
+            if upcoming.isEmpty { NirGroup { EmptyState("appt.none").padding(.vertical, 8) } }
+            ForEach(upcoming) { a in upcomingCard(a) }
+        }
+        if !past.isEmpty {
+            NirGroup(header: "appt.past") {
+                ForEach(past) { a in
+                    ListRow(icon: "clock.arrow.circlepath", title: Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)), subtitle: Text(verbatim: a.doctor ?? "")) { if a.isCheckedIn { CheckedInTag() } }
                 }
             }
-            if !past.isEmpty {
-                SectionHeader("appt.past")
-                RowGroup {
-                    ForEach(past) { a in
-                        ListRow(icon: "clock.arrow.circlepath", title: Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)), subtitle: Text(verbatim: a.doctor ?? "")) { EmptyView() }
-                    }
-                }
-            }
+        }
+        VStack(alignment: .leading, spacing: HomeLayout.inner) {
             SectionHeader("appt.book")
             booking
+        }
+    }
+
+    /// One upcoming visit: when, who, why, and either the Checked in state (from the desk device) or the check in action.
+    private func upcomingCard(_ a: Appointment) -> some View {
+        NirGroup {
+            AdaptiveStack(spacing: 16, alignment: .top) {
+                NirFigure(value: Fmt.time(a.startsAt), caption: nil, scale: .large)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink)
+                    if let d = a.doctor { Text(verbatim: d).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
+                    if let r = a.reason, r != "-" { Text(verbatim: r).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 14)
+            .accessibilityElement(children: .combine)
+            if a.isCheckedIn {
+                HStack { CheckedInTag(); Spacer() }.frame(minHeight: 44)
+            } else {
+                Button { app.showShare = true } label: { Label("appt.check_in", systemImage: "qrcode").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                    .buttonStyle(.plain).foregroundStyle(NirColor.accent)
+            }
+            if !a.isCheckedIn {
+                Button { confirmCancel = a } label: { Text("appt.cancel").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                    .buttonStyle(.plain).foregroundStyle(NirColor.alert)
+            }
+        }
     }
 
     private var booking: some View {
-        Card {
-            if vm.doctors.count > 1 {
-                Picker("appt.doctor", selection: Binding(get: { vm.doctor?.id ?? "" }, set: { id in vm.doctor = vm.doctors.first { $0.id == id }; Task { await vm.loadSlots() } })) {
-                    ForEach(vm.doctors) { Text($0.name ?? "Doctor").tag($0.id) }
-                }.pickerStyle(.menu).frame(minHeight: 44)
-            } else if let d = vm.doctor { Text(verbatim: d.name ?? "").font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink) }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(0..<8, id: \.self) { n in
-                        let d = Calendar.current.date(byAdding: .day, value: n, to: Date())!
-                        let on = vm.dayOffset == n
-                        Button { Haptic.selection(); vm.dayOffset = n; Task { await vm.loadSlots() } } label: {
-                            VStack(spacing: 2) {
-                                Text(verbatim: d.formatted(.dateTime.weekday(.abbreviated).locale(L.locale))).font(.ui(13, relativeTo: .footnote))
-                                Text(verbatim: d.formatted(.dateTime.day().locale(L.locale))).font(.figure(17))
-                            }.frame(width: 56, height: 56)
-                            .foregroundStyle(on ? NirColor.background : NirColor.ink).background(on ? NirColor.ink : NirColor.wash, in: RoundedRectangle(cornerRadius: NirRadius.sm))
-                        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        NirGroup {
+            VStack(alignment: .leading, spacing: 14) {
+                if vm.doctors.count > 1 {
+                    Picker("appt.doctor", selection: Binding(get: { vm.doctor?.id ?? "" }, set: { id in vm.doctor = vm.doctors.first { $0.id == id }; Task { await vm.loadSlots() } })) {
+                        ForEach(vm.doctors) { Text(verbatim: $0.name ?? "-").tag($0.id) }
+                    }.pickerStyle(.menu).frame(minHeight: 44)
+                } else if let d = vm.doctor { Text(verbatim: d.name ?? "-").font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink) }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(0..<8, id: \.self) { n in
+                            let d = Calendar.current.date(byAdding: .day, value: n, to: Date())!
+                            let on = vm.dayOffset == n
+                            Button { Haptic.selection(); vm.dayOffset = n; Task { await vm.loadSlots() } } label: {
+                                VStack(spacing: 2) {
+                                    Text(verbatim: d.formatted(.dateTime.weekday(.abbreviated).locale(L.locale))).font(.ui(13, relativeTo: .footnote))
+                                    Text(verbatim: d.formatted(.dateTime.day().locale(L.locale))).font(.figure(17))
+                                }.frame(width: 56, height: 56)
+                                .foregroundStyle(on ? NirColor.onAccent : NirColor.ink)
+                                .background(on ? NirColor.ink : Color.clear, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(on ? NirColor.ink : NirColor.rule, lineWidth: 1))
+                            }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                        }
                     }
                 }
-            }
-            Field(label: "appt.reason", text: $vm.reason)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 8)], spacing: 8) {
-                ForEach(vm.slots) { s in
-                    Button { Task { await vm.book(s) } } label: {
-                        Text(verbatim: Self.clock.string(from: s.startsAt)).font(.figure(16, relativeTo: .body)).frame(maxWidth: .infinity, minHeight: 44)
-                    }.buttonStyle(.kit(.secondary, compact: true)).disabled(!s.available || vm.busy)
+                Field(label: "appt.reason", text: $vm.reason)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 8)], spacing: 8) {
+                    ForEach(vm.slots) { s in
+                        Button { Task { await vm.book(s) } } label: {
+                            Text(verbatim: Fmt.time(s.startsAt)).font(.figure(16, relativeTo: .body)).frame(maxWidth: .infinity, minHeight: 44)
+                        }.buttonStyle(.kit(.secondary, compact: true)).disabled(!s.available || vm.busy)
+                    }
                 }
+                if vm.slots.isEmpty { Text("appt.no_slots").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
             }
-            if vm.slots.isEmpty { Text("appt.no_slots").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
+            .padding(.vertical, 14)
         }
     }
 }

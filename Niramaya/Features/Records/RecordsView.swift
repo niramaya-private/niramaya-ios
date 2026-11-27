@@ -65,18 +65,17 @@ struct RecordsView: View {
     @State private var showAddDoc = false
     @State private var openVisit: VisitSummary?
     @State private var openDoc: Doc?
+    @State private var showDone = false
 
     var body: some View {
         @Bindable var app = app
         return ScreenScroll(spacing: HomeLayout.sectionGap) {
             KitPageTitle("care.page_title")
-                .riseIn(index: 0)
             VStack(alignment: .leading, spacing: KitLayout.stackGap) {
                 ChipTabs(options: [(CareSegment.records, "care.seg.records"), (.prescriptions, "care.seg.prescriptions"), (.appointments, "care.seg.appointments"), (.results, "care.seg.results")], selection: $app.care)
                 if app.offline { Notice("records.offline", severity: .info) }
                 if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load(); await rx.load() } } }
             }
-            .riseIn(index: 1)
             switch app.care {
             case .records: recordsSection
             case .results: results
@@ -99,21 +98,28 @@ struct RecordsView: View {
     // MARK: visits
 
     @ViewBuilder private var recordsSection: some View {
-        VStack(alignment: .leading, spacing: KitLayout.headGap) {
-            SectionHeader("care.title")
-            if !vm.plan.isEmpty { HStack { StateChip(.confirmed, "care.chip_confirmed"); Spacer() } }
-            if vm.plan.isEmpty { EmptyCard("care.none") }
-            else {
-                RowGroup {
-                    ForEach(vm.plan) { i in carePlanRow(i) }
+        VStack(alignment: .leading, spacing: HomeLayout.inner) {
+            SectionHeader("care.title", caption: vm.plan.isEmpty ? nil : L.t("care.open_count", openPlan.count))
+            if vm.plan.isEmpty && vm.loaded { NirGroup { EmptyState("care.none").padding(.vertical, 8) } }
+            else if !vm.plan.isEmpty {
+                // Open tasks first with one hollow circle each; the finished ones sit behind one line, so a long plan never shows a column of identical ticks.
+                if !openPlan.isEmpty { NirGroup { ForEach(openPlan) { i in carePlanRow(i) } } }
+                if !donePlan.isEmpty {
+                    NirGroup {
+                        Button { withAnimation(.smooth(duration: 0.2)) { showDone.toggle() } } label: {
+                            ListRow(title: Text(verbatim: L.t("care.done_count", donePlan.count)), leading: { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(NirColor.accent).frame(width: 28, height: 36).accessibilityHidden(true) },
+                                    trailing: { Image(systemName: showDone ? "chevron.up" : "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(NirColor.dim).accessibilityHidden(true) })
+                        }.buttonStyle(.plain).accessibilityAddTraits(.isButton).accessibilityValue(Text(showDone ? "common.expanded" : "common.collapsed"))
+                        if showDone { ForEach(donePlan) { i in carePlanRow(i) } }
+                    }
                 }
             }
         }
-        VStack(alignment: .leading, spacing: KitLayout.headGap) {
+        VStack(alignment: .leading, spacing: HomeLayout.inner) {
             SectionHeader("records.visits")
-            if vm.visits.isEmpty && vm.loaded { EmptyCard("records.visits.empty") }
+            if vm.visits.isEmpty && vm.loaded { NirGroup { EmptyState("records.visits.empty").padding(.vertical, 8) } }
             else {
-                RowGroup {
+                NirGroup {
                     ForEach(vm.visits) { v in
                         Button { openVisit = v } label: {
                             ListRow(icon: "stethoscope", title: Text(verbatim: L.t("visit.on", Fmt.dayMonth(v.createdAt)))) {
@@ -125,14 +131,17 @@ struct RecordsView: View {
                 }
             }
         }
-        VStack(alignment: .leading, spacing: KitLayout.headGap) {
-            SectionHeader("records.documents")
+        VStack(alignment: .leading, spacing: HomeLayout.inner) {
+            SectionHeader("records.documents", caption: vm.docs.isEmpty ? nil : "\(vm.docs.count)")
             documents
         }
         Button { app.showShare = true } label: { Label("records.share", systemImage: "qrcode").frame(maxWidth: .infinity) }
             .buttonStyle(.kit(.secondary, fullWidth: true))
             .accessibilityIdentifier("share-records")
     }
+
+    private var openPlan: [CareItem] { vm.plan.filter { $0.status == "pending" } }
+    private var donePlan: [CareItem] { vm.plan.filter { $0.status == "done" || $0.status == "received" } }
 
     private func carePlanRow(_ i: CareItem) -> some View {
         let done = i.status == "done"
@@ -144,13 +153,13 @@ struct RecordsView: View {
             IconDisc(symbol: i.kind == "test" ? "testtube.2" : (i.kind == "follow_up" ? "calendar.badge.clock" : "list.bullet"))
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: text).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(done ? NirColor.dim2 : NirColor.ink).fixedSize(horizontal: false, vertical: true)
-                Text(verbatim: sub).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
+                if !sub.isEmpty { Text(verbatim: sub).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: 4)
             if i.kind != "test" && i.status == "pending" {
-                Button { Haptic.success(); Task { await vm.markDone(i) } } label: { Image(systemName: "circle").font(.system(size: 24)).foregroundStyle(NirColor.line).frame(width: 44, height: 44) }
+                Button { Haptic.success(); Task { await vm.markDone(i) } } label: { Image(systemName: "circle").font(.system(size: 22, weight: .regular)).foregroundStyle(NirColor.line).frame(width: 44, height: 44) }
                     .buttonStyle(.plain).accessibilityLabel(Text("care.mark_done")).accessibilityHint(Text(verbatim: text))
-            } else if done { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(NirColor.mint).accessibilityLabel(Text("care.status.done")) }
+            } else if done { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(NirColor.accent).accessibilityLabel(Text("care.status.done")) }
         }
         .padding(.vertical, 10).frame(minHeight: 56)
     }
@@ -198,24 +207,17 @@ struct RecordsView: View {
     // MARK: documents
 
     @ViewBuilder private var documents: some View {
-        KitAddSlot(title: "records.add_doc", symbol: "camera") { showAddDoc = true }
-            .accessibilityIdentifier("add-document")
-        if vm.uploading { Notice("docs.uploading") }
-        if vm.docs.isEmpty && vm.loaded { EmptyCard("records.docs.empty") }
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: KitLayout.stackGap), GridItem(.flexible(), spacing: KitLayout.stackGap)], spacing: KitLayout.stackGap) {
+        NirGroup {
+            Button { showAddDoc = true } label: { ListRow(icon: "camera", title: Text("records.add_doc")) { Image(systemName: "plus").font(.system(size: 14, weight: .semibold)).foregroundStyle(NirColor.dim2) } }
+                .buttonStyle(.plain).accessibilityIdentifier("add-document")
+            if vm.uploading { ListRow(icon: "arrow.up.circle", title: Text("docs.uploading")) { ProgressView() } }
             ForEach(vm.docs) { d in
                 Button { openDoc = d } label: {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Image(systemName: d.filename.lowercased().hasSuffix("pdf") ? "doc.richtext" : "photo").font(.system(size: 26)).foregroundStyle(NirColor.onField)
-                            .frame(maxWidth: .infinity, minHeight: 64).background(NirColor.blue, in: RoundedRectangle(cornerRadius: NirRadius.sm, style: .continuous))
-                        Text(verbatim: d.filename).font(.ui(14.5, .uiMedium, relativeTo: .subheadline)).foregroundStyle(NirColor.ink).lineLimit(2).multilineTextAlignment(.leading)
-                        docChip(d)
-                    }
-                    .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .nativeCard()
-                }.buttonStyle(.kitPress)
+                    ListRow(icon: d.filename.lowercased().hasSuffix("pdf") ? "doc.richtext" : "photo", title: Text(verbatim: d.filename)) { docChip(d); Chevron() }
+                }.buttonStyle(.plain)
             }
         }
+        if vm.docs.isEmpty && vm.loaded { Text("records.docs.empty").font(.ui(14, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).padding(.horizontal, 4) }
     }
 
     @ViewBuilder private func docChip(_ d: Doc) -> some View {

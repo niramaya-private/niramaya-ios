@@ -36,14 +36,9 @@ struct SafetyNoticeView: View {
                     if lang != "en" { Button { Haptic.selection(); showEnglish.toggle() } label: { Text(verbatim: "English") }.buttonStyle(.kitQuiet).accessibilityAddTraits(showEnglish ? .isSelected : []) }
                     Button { dismiss() } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }.accessibilityLabel(Text("common.close")).foregroundStyle(NirColor.ink)
                 }
-                HStack(spacing: 12) {
-                    MascotBadge(size: 36, needsYou: true)
-                    SeverityChip(severity: .check)
-                }
+                SeverityChip(severity: .check)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L.t("safety.plan", procedure)).font(.display(28, relativeTo: .title)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                    Text("safety.confirm_things").font(.ui(15)).foregroundStyle(NirColor.ink)
-                    if showEnglish { Text(verbatim: L.t("safety.confirm_things", lang: "en")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
                 }
                 if let error { Notice(verbatim: error, severity: .info) }
                 Card(padding: 0) {
@@ -58,11 +53,7 @@ struct SafetyNoticeView: View {
                         if i < flags.count - 1 { KitHairline() }
                     }
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("safety.footer").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
-                    if showEnglish { Text(verbatim: L.t("safety.footer", lang: "en")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
-                    if machineTranslated || lang != "en" { StateChip(.draft, "safety.machine_chip") }
-                }
+                if machineTranslated || lang != "en" { HStack { StateChip(.draft, "safety.machine_chip"); Spacer(minLength: 0) } }
                 Button { Task { await send() } } label: { Text("safety.send") }.buttonStyle(.kit(.primary, fullWidth: true)).disabled(!allAnswered || sending).accessibilityIdentifier("send-answers")
             }
             .padding(.horizontal, KitLayout.gutter).padding(.vertical, 16)
@@ -77,9 +68,9 @@ struct SafetyNoticeView: View {
                     Text(LocalizedStringKey(key)).font(.ui(15, .uiStrong)).multilineTextAlignment(.center)
                         .foregroundStyle(on ? NirColor.background : NirColor.ink)
                         .frame(maxWidth: .infinity, minHeight: 48).padding(.horizontal, 4)
-                        .background(on ? NirColor.ink : NirColor.surface, in: Capsule())
-                        .overlay(Capsule().strokeBorder(on ? NirColor.ink : NirColor.line, lineWidth: 1))
-                        .contentShape(Capsule())
+                        .background(on ? NirColor.ink : NirColor.surface, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(on ? NirColor.ink : NirColor.line, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
                 }.buttonStyle(.kitPress).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
@@ -87,9 +78,8 @@ struct SafetyNoticeView: View {
 
     private var sentView: some View {
         VStack(spacing: 16) {
-            MascotBadge(size: 110)
+            Image(systemName: "checkmark").font(.system(size: 28, weight: .bold)).foregroundStyle(NirColor.accent).accessibilityHidden(true)
             Text("safety.sent").font(.display(28, relativeTo: .title)).foregroundStyle(NirColor.ink).multilineTextAlignment(.center)
-            Text("safety.sent.note").font(.ui(15)).foregroundStyle(NirColor.dim2).multilineTextAlignment(.center)
             Button { dismiss() } label: { Text("common.done") }.buttonStyle(.kit(.primary, fullWidth: true))
         }.padding(KitLayout.gutter)
     }
@@ -118,11 +108,11 @@ struct EmergencyView: View {
             NirColor.surface.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 12) { MascotBadge(size: 40); SeverityChip(severity: .stop) }
+                    SeverityChip(severity: .stop)
                     Text("emergency.title").font(.display(32, relativeTo: .largeTitle)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                     if !info.said.isEmpty { Text(L.t("emergency.you_wrote", info.said)).font(.ui(15)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true) }
                     Button { openURL(URL(string: "tel:112")!) } label: { Label { Text("emergency.call_112").font(.ui(22, .uiStrong)) } icon: { Image(systemName: "phone.fill") } }
-                        .buttonStyle(.plain).foregroundStyle(NirColor.background).padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: 72).background(NirColor.alert, in: Capsule()).accessibilityIdentifier("call-112")
+                        .buttonStyle(.plain).foregroundStyle(NirColor.background).padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: 72).background(NirColor.alert, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous)).accessibilityIdentifier("call-112")
                     Button { openURL(URL(string: "tel:108")!) } label: { Label("emergency.call_108", systemImage: "cross.case.fill") }.buttonStyle(.kit(.destructive, fullWidth: true))
                     Card(title: "emergency.while_wait") {
                         Text("emergency.wait.1").font(.ui(15)).foregroundStyle(NirColor.ink)
@@ -130,8 +120,7 @@ struct EmergencyView: View {
                         Text("emergency.wait.3").font(.ui(15)).foregroundStyle(NirColor.ink)
                     }
                     Text("emergency.tele_manas").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
-                    Button { dismiss() } label: { Text("emergency.safe_back") }.buttonStyle(.kitQuiet).frame(maxWidth: .infinity)
-                    Text("emergency.disclaimer").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).frame(maxWidth: .infinity, alignment: .center)
+                    Button { dismiss() } label: { Text("emergency.back") }.buttonStyle(.kitQuiet).frame(maxWidth: .infinity)
                 }.padding(KitLayout.gutter)
             }
         }

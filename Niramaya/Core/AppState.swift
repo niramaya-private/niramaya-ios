@@ -12,7 +12,7 @@ final class AppState {
         case "medicine": "1"
         case "visit", "rx", "rxpdf", "appointments": "2"
         case "messages", "messagedetail": "3"
-        case "privacy", "health", "healthdenied", "safetyinfo", "settings", "editprofile": "4"
+        case "privacy", "health", "healthdenied", "safetyinfo", "settings", "editprofile", "about", "moreconnections": "4"
         default: "0"
         }
     }
@@ -40,7 +40,7 @@ final class AppState {
             }
         }
         monitor.start(queue: DispatchQueue(label: "net"))
-        if offline { offlineSince = Date().addingTimeInterval(-240) }
+        if offline { offlineSince = Date() }
     }
 
     func showMessages() { tab = 3 }
@@ -86,6 +86,6 @@ enum Fmt {
         if m < 1 { return L.t("time.just_now") }
         if m < 60 { return L.t("time.min_ago", m) }
         if m < 60 * 24 { return L.t("time.hours_ago", m / 60) }
-        return L.t("time.days_ago", m / 1440)
+        return L.plural("time.days_ago", m / 1440)
     }
 }

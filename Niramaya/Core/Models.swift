@@ -23,7 +23,14 @@ struct CarePlan: Decodable { let items: [CareItem]; let open: Int }
 struct SharePath: Decodable { let path: String; let expiresAt: Date }
 struct Doctor: Decodable, Identifiable { let id: String; let name: String? }
 struct Slot: Decodable, Identifiable { let startsAt: Date; let available: Bool; var id: Date { startsAt } }
-struct Appointment: Decodable, Identifiable { let id: String; let startsAt: Date; let status: String; let reason: String?; let doctor: String? }
+struct Appointment: Decodable, Identifiable {
+    let id: String; let startsAt: Date; let status: String; let reason: String?; let doctor: String?
+    /// The API keeps `status: "booked"` and says separately that the desk device checked the patient in.
+    let checkedIn: Bool?
+    var isCheckedIn: Bool { checkedIn == true }
+    /// Still ahead of the patient: booked and not yet past, or checked in today (the visit is happening now).
+    var isUpcoming: Bool { status == "booked" && (startsAt > Date() || (isCheckedIn && Calendar.current.isDateInToday(startsAt))) }
+}
 struct QRCode: Decodable { let qrString: String; let scanBefore: Date; let scopes: [String]; let accessMinutes: Int }
 struct Grant: Decodable, Identifiable { let id: String; let scopes: [String]; let expiresAt: Date; let granteeName: String?; let active: Bool }
 struct Cite: Decodable { let sourceType: String; let sourceId: String; let text: String }
