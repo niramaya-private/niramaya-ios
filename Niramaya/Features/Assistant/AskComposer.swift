@@ -1,32 +1,37 @@
 import SwiftUI
 
-/// The dark pill that floats above the composer while the microphone is open: cancel, the live waveform, pause, send.
+/// The listening indicator: a plain bar above the composer with cancel, the live level, the timer, pause and send.
+/// Only the real microphone level moves it, nothing loops.
 struct AskVoicePill: View {
     let vm: AskVM
-    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        HStack(spacing: 8) {
-            round("xmark", "ask.voice.cancel", fill: Color.white.opacity(0.14), ink: NirColor.stageInk) { Task { await vm.finishRecording(cancel: true) } }
+        HStack(spacing: 4) {
+            round("xmark", "ask.voice.cancel", ink: NirColor.ink) { Task { await vm.finishRecording(cancel: true) } }
                 .accessibilityIdentifier("voice-cancel")
-            AskWaveform(bars: vm.paused ? Array(repeating: 0, count: 40) : vm.bars, color: .white, maxHeight: 26)
+            AskWaveform(bars: vm.paused ? Array(repeating: 0, count: 40) : vm.bars, color: NirColor.ink, maxHeight: 24)
                 .frame(maxWidth: .infinity)
-            Text(verbatim: AskFmt.clock(vm.recordSeconds)).font(.figure(13)).foregroundStyle(NirColor.stageDim).frame(minWidth: 34, alignment: .trailing)
-            round(vm.paused ? "play.fill" : "pause.fill", vm.paused ? "ask.voice.resume" : "ask.voice.pause", fill: Color.white.opacity(0.14), ink: NirColor.stageInk) { vm.togglePause() }
+            Text(verbatim: AskFmt.clock(vm.recordSeconds)).font(.figure(13)).foregroundStyle(NirColor.dim2).frame(minWidth: 34, alignment: .trailing)
+                .accessibilityLabel(Text(verbatim: L.t("ask.listening") + " " + AskFmt.clock(vm.recordSeconds)))
+            round(vm.paused ? "play.fill" : "pause.fill", vm.paused ? "ask.voice.resume" : "ask.voice.pause", ink: NirColor.ink) { vm.togglePause() }
                 .accessibilityIdentifier("voice-pause")
-            round("checkmark", "ask.voice.send", fill: NirColor.mint, ink: NirColor.onField) { Task { await vm.finishRecording(cancel: false) } }
-                .accessibilityIdentifier("voice-send")
+            Button { Task { await vm.finishRecording(cancel: false) } } label: {
+                Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(NirColor.onAccent)
+                    .frame(width: 36, height: 36).background(NirColor.accent, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.kitPress).accessibilityLabel(Text("ask.voice.send")).accessibilityIdentifier("voice-send")
         }
-        .padding(.horizontal, 8).frame(height: 52)
-        .background(NirColor.stage, in: Capsule())
+        .padding(.horizontal, 4).frame(minHeight: 52)
+        .background(NirColor.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(NirColor.line, lineWidth: 1))
         .accessibilityElement(children: .contain)
     }
 
-    private func round(_ icon: String, _ label: LocalizedStringKey, fill: Color, ink: Color, action: @escaping () -> Void) -> some View {
+    private func round(_ icon: String, _ label: LocalizedStringKey, ink: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 13, weight: .bold)).foregroundStyle(ink)
-                .frame(width: 36, height: 36).background(fill, in: Circle())
-                .frame(width: 44, height: 44).contentShape(Circle())
+            Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(ink)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.kitPress).accessibilityLabel(Text(label))
     }
@@ -50,16 +55,16 @@ struct AskComposer: View {
         HStack(spacing: 6) {
             languageMenu
             TextField("", text: $text, prompt: Text("assistant.placeholder").foregroundStyle(NirColor.dim), axis: .vertical).lineLimit(1...4)
-                .font(.ui(16)).foregroundStyle(NirColor.ink).tint(NirColor.pine).focused(focus).submitLabel(.send).onSubmit { send() }
+                .font(.ui(16)).foregroundStyle(NirColor.ink).tint(NirColor.accent).focused(focus).submitLabel(.send).onSubmit { send() }
                 .onChange(of: text) { _, _ in typing() }
                 .disabled(offline || vm.recording)
                 .accessibilityLabel(Text("assistant.placeholder")).accessibilityIdentifier("ask-field")
             mic
             trailing
         }
-        .padding(.leading, 8).padding(.trailing, 6).padding(.vertical, 6).frame(minHeight: 56)
-        .background(NirColor.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(focus.wrappedValue ? NirColor.pine : NirColor.line, lineWidth: focus.wrappedValue ? 1.5 : 1))
+        .padding(.leading, 12).padding(.trailing, 4).padding(.vertical, 4).frame(minHeight: 52)
+        .background(NirColor.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(focus.wrappedValue ? NirColor.accent : NirColor.line, lineWidth: focus.wrappedValue ? 1.5 : 1))
         .opacity(offline ? 0.6 : 1)
         .onChange(of: vm.recording) { _, on in if !on { toggled = false; pressStart = nil } }
     }
@@ -71,11 +76,11 @@ struct AskComposer: View {
             } label: { Text("ask.lang.title") }
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: "globe").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "globe").font(.system(size: 13, weight: .regular))
                 Text(verbatim: AskLanguage.short(vm.language)).font(.ui(12.5, .uiStrong, relativeTo: .caption)).lineLimit(1)
             }
-            .foregroundStyle(NirColor.pine).padding(.horizontal, 10).frame(height: 32).background(NirColor.wash, in: Capsule())
-            .frame(minHeight: 44).contentShape(Capsule())
+            .foregroundStyle(NirColor.dim2).padding(.horizontal, 6)
+            .frame(minHeight: 44).contentShape(Rectangle())
         }
         .disabled(vm.recording)
         .accessibilityLabel(Text("ask.lang.title")).accessibilityValue(Text(verbatim: AskLanguage.options.first { $0.code == vm.language }?.name ?? ""))
@@ -85,15 +90,17 @@ struct AskComposer: View {
     @ViewBuilder private var trailing: some View {
         if canSend && !vm.recording {
             Button(action: send) {
-                Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(NirColor.background)
-                    .frame(width: 40, height: 40).background(NirColor.pine, in: Circle())
+                Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(NirColor.onAccent)
+                    .frame(width: 36, height: 36).background(NirColor.accent, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.kitPress).disabled(vm.busy || offline)
             .accessibilityLabel(Text("assistant.send")).accessibilityIdentifier("send-question")
         } else {
             Button(action: voiceMode) {
-                Image(systemName: "waveform").font(.system(size: 15, weight: .bold)).foregroundStyle(NirColor.mint)
-                    .frame(width: 40, height: 40).background(NirColor.pine, in: Circle())
+                Image(systemName: "waveform").font(.system(size: 15, weight: .semibold)).foregroundStyle(NirColor.onAccent)
+                    .frame(width: 36, height: 36).background(NirColor.accent, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.kitPress).disabled(vm.busy || vm.recording || offline).opacity(vm.recording ? 0.35 : 1)
             .accessibilityLabel(Text("ask.voicemode.open")).accessibilityIdentifier("ask-voice-mode-button")
@@ -103,10 +110,9 @@ struct AskComposer: View {
     /// Hold to talk, let go to send, slide away to cancel. A short tap opens the pill: tick to send, cross to cancel.
     private var mic: some View {
         ZStack {
-            Circle().fill(vm.recording ? NirColor.mint : NirColor.wash).frame(width: 40, height: 40)
-            Image(systemName: vm.recording ? "mic.fill" : "mic").font(.system(size: 16, weight: .semibold)).foregroundStyle(vm.recording ? NirColor.onField : NirColor.pine)
+            Image(systemName: vm.recording ? "mic.fill" : "mic").font(.system(size: 17, weight: .regular)).foregroundStyle(vm.recording ? NirColor.accent : NirColor.ink)
         }
-        .frame(width: 44, height: 44).contentShape(Circle())
+        .frame(width: 44, height: 44).contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { _ in
                 guard !offline else { return }

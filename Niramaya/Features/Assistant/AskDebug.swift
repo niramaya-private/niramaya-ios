@@ -84,11 +84,11 @@ extension AskView {
             wave.append(0.12 + 0.5 * a * (0.4 + 0.6 * b))
         }
         switch name {
-        case "speaking": vm.speaking = true; vm.speakingTurn = vm.turns.last?.id; vm.speakProgress = 0.5; vm.orb = .speaking
-        case "listening": vm.recording = true; vm.orb = .listening; vm.bars = wave; vm.recordSeconds = 7
-        case "voicemode": vm.recording = true; vm.voiceMode = true; vm.orb = .listening; vm.bars = wave
-        case "voicemodespeak": vm.voiceMode = true; vm.speaking = true; vm.speakingTurn = vm.turns.last?.id; vm.orb = .speaking; vm.bars = wave
-        case "steps": vm.orb = .thinking
+        case "speaking": vm.speaking = true; vm.speakingTurn = vm.turns.last?.id; vm.speakProgress = 0.5; vm.phase = .speaking
+        case "listening": vm.recording = true; vm.phase = .listening; vm.bars = wave; vm.recordSeconds = 7
+        case "voicemode": vm.recording = true; vm.voiceMode = true; vm.phase = .listening; vm.bars = wave
+        case "voicemodespeak": vm.voiceMode = true; vm.speaking = true; vm.speakingTurn = vm.turns.last?.id; vm.phase = .speaking; vm.bars = wave
+        case "steps": vm.phase = .thinking
         default: break
         }
         if let t = Launch.value("-asktype") { text = t }
