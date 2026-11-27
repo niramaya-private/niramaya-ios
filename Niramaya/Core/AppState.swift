@@ -9,10 +9,10 @@ final class AppState {
     var tab = Int(Launch.value("-tab") ?? AppState.tabFor(Launch.open)) ?? 0
     static func tabFor(_ open: String?) -> String {
         switch open {
-        case "medicine": "1"
-        case "visit", "rx", "rxpdf", "appointments": "2"
+        case "medicine", "refills": "1"
+        case "visit", "rx", "rxpdf", "appointments", "tasks", "referrals", "vaccinations": "2"
         case "messages", "messagedetail": "3"
-        case "privacy", "health", "healthdenied", "safetyinfo", "settings", "editprofile", "about", "moreconnections": "4"
+        case "privacy", "health", "healthdenied", "safetyinfo", "settings", "editprofile", "about", "moreconnections", "emergencycard", "caregivers": "4"
         default: "0"
         }
     }

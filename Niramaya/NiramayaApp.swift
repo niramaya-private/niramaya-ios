@@ -8,6 +8,11 @@ struct NiramayaApp: App {
     @State private var doses = DoseStore()
     @State private var messages = MessagesStore()
     @State private var profile = ProfileStore()
+    @State private var badges = BadgeStore()
+    @State private var threads = ThreadsStore()
+    @State private var tasks = TasksStore()
+    @State private var caregivers = CaregiverStore()
+    @State private var referrals = ReferralsStore()
     @AppStorage("lang") private var lang = "en"
     @Environment(\.scenePhase) private var phase
 
@@ -15,6 +20,7 @@ struct NiramayaApp: App {
         WindowGroup {
             RootView()
                 .environment(session).environment(app).environment(toasts).environment(doses).environment(messages).environment(profile)
+                .environment(badges).environment(threads).environment(tasks).environment(caregivers).environment(referrals)
                 .environment(\.locale, Locale(identifier: lang))
                 // INK, never a hue: the tint is the ink, so no system control turns blue.
                 .tint(NirColor.ink)
@@ -22,18 +28,18 @@ struct NiramayaApp: App {
                 .modifier(CalmMotion())
                 .onChange(of: phase) { _, p in
                     if p == .background { toasts.flush() }
-                    if p == .active, session.user != nil { messages.startPolling { app.offline } }
-                    if p != .active { messages.stopPolling() }
+                    if p == .active, session.user != nil { messages.startPolling { app.offline }; badges.startPolling { app.offline } }
+                    if p != .active { messages.stopPolling(); badges.stopPolling() }
                     if p == .active, session.user != nil { Task { await HealthSyncCenter.shared.syncOnOpen(app) } }
                 }
                 .onChange(of: app.offline) { old, new in
-                    if old && !new { Task { await doses.flushQueue(); await doses.load(offline: false); await messages.load(offline: false); toasts.say(L.t("offline.back")) } }
+                    if old && !new { Task { await doses.flushQueue(); await doses.load(offline: false); await messages.load(offline: false); await badges.refresh(); toasts.say(L.t("offline.back")) } }
                 }
                 .task(id: session.user?.id) {
                     if session.user != nil {
                         HealthSyncCenter.shared.startObserving(app)
-                        if phase == .active { messages.startPolling { app.offline } }
-                    } else { messages.reset() }
+                        if phase == .active { messages.startPolling { app.offline }; badges.startPolling { app.offline } }
+                    } else { messages.reset(); badges.reset(); threads.reset(); tasks.reset(); caregivers.reset(); referrals.reset() }
                 }
         }
     }
@@ -151,14 +157,18 @@ struct MainTabs: View {
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
     @Environment(MessagesStore.self) private var messages
+    @Environment(BadgeStore.self) private var badges
 
     var body: some View {
         @Bindable var app = app
+        let b = badges.value
         TabView(selection: $app.tab) {
             Tab("tab.today", systemImage: "sun.max", value: 0) { NavigationStack { TodayView() } }
             Tab("tab.medicines", systemImage: "pills", value: 1) { NavigationStack { MedicinesView() } }
             Tab("tab.care", systemImage: "cross.case", value: 2) { NavigationStack { RecordsView() } }
-            Tab("tab.messages", systemImage: "envelope", value: 3) { NavigationStack { MessagesView() } }  // no red badge: red means clinical risk only, unread shows as the banner on Today and a count here
+                .badge(b.tasksOverdue + b.tasksOpen)
+            Tab("tab.messages", systemImage: "envelope", value: 3) { NavigationStack { MessagesView() } }
+                .badge(b.threadsUnread + messages.unread)  // no red badge: red means clinical risk only, unread shows as the banner on Today and a count here
             Tab("tab.more", systemImage: "ellipsis", value: 4) { MoreView() }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
@@ -168,6 +178,7 @@ struct MainTabs: View {
         .fullScreenCover(isPresented: $app.showSafetyNotice) { SafetyNoticeView() }
         .fullScreenCover(item: Binding(get: { app.showAsk ? nil : app.emergency }, set: { app.emergency = $0 })) { info in EmergencyView(info: info) }
         .task {
+            await badges.refresh()
             await app.loadFlags()
             await doses.flushQueue()
             await HealthSyncCenter.shared.syncOnOpen(app)

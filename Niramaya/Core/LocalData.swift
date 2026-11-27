@@ -11,6 +11,7 @@ enum LocalData {
         for key in ["doseQueue", "dosesCache", "dosesCachedAt", "lastHealthSync"] { d.removeObject(forKey: key) }
         for key in d.dictionaryRepresentation().keys where key.hasPrefix("onboardingDone.") { d.removeObject(forKey: key) }
         AskHistory.wipe()
+        EmergencyCache.wipe()
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
