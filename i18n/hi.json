@@ -811,5 +811,16 @@
  "ask.voicemode.transcript": "शब्द दिखाएँ",
  "ask.voicemode.hide_transcript": "शब्द छिपाएँ",
  "ask.voicemode.no_transcript": "अभी कुछ नहीं कहा गया।",
- "ask.paused": "रुका हुआ"
+ "ask.paused": "रुका हुआ",
+ "connection.connected": "जुड़ा हुआ",
+ "connection.idle": "जुड़ा हुआ, कुछ नया नहीं",
+ "connection.not_connected": "जुड़ा नहीं",
+ "connection.last_sync": "अंतिम सिंक",
+ "connection.synced": "सिंक हुआ",
+ "connection.device": "उपकरण",
+ "connection.doctor": "डॉक्टर",
+ "connection.checked_in": "चेक इन",
+ "connection.scopes": "पहुंच",
+ "connection.expires": "पहुंच समाप्त",
+ "connection.title": "कनेक्शन"
 }

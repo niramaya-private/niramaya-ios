@@ -811,5 +811,16 @@
  "ask.voicemode.transcript": "Show words",
  "ask.voicemode.hide_transcript": "Hide words",
  "ask.voicemode.no_transcript": "Nothing said yet.",
- "ask.paused": "Paused"
+ "ask.paused": "Paused",
+ "connection.connected": "Connected",
+ "connection.idle": "Connected, nothing new",
+ "connection.not_connected": "Not connected",
+ "connection.last_sync": "Last sync",
+ "connection.synced": "Synced",
+ "connection.device": "Device",
+ "connection.doctor": "Doctor",
+ "connection.checked_in": "Checked in",
+ "connection.scopes": "Access",
+ "connection.expires": "Access ends",
+ "connection.title": "Connections"
 }
