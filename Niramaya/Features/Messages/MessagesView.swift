@@ -29,25 +29,30 @@ extension DoctorMessage {
 struct MessagesView: View {
     @Environment(MessagesStore.self) private var store
     @Environment(AppState.self) private var app
+    @Environment(ThreadsStore.self) private var threads
     @State private var opened: DoctorMessage?
+    @State private var openThread: ThreadSummary?
     @State private var didAutoOpen = false
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("messages.title", meta: store.unread > 0 ? L.t("messages.unread_count", store.unread) : nil)
+            KitPageTitle("messages.title", meta: store.unread + threads.unreadTotal > 0 ? L.t("messages.unread_count", store.unread + threads.unreadTotal) : nil)
             if store.stale { staleNote }
+            doctorThreads
             if !store.loaded {
                 SkeletonList(rows: 3)
             } else if store.items.isEmpty {
                 // Never loaded and offline: say so (the note above), do not claim the inbox is empty.
-                if !(store.stale && store.lastLoaded == nil) { NirGroup { EmptyState("messages.empty").padding(.vertical, 8) } }
+                if !(store.stale && store.lastLoaded == nil) && threads.threads.isEmpty { NirGroup { EmptyState("messages.empty").padding(.vertical, 8) } }
             } else {
                 list
             }
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $opened) { m in MessageDetailView(id: m.id) }
+        .navigationDestination(item: $openThread) { t in ThreadView(doctor: t.doctor) }
         .task {
+            if !app.offline { await threads.load() }
             if !store.loaded { await store.load(offline: app.offline) }
             #if DEBUG
             if Launch.open == "messagedetail", !didAutoOpen {
@@ -57,7 +62,27 @@ struct MessagesView: View {
             }
             #endif
         }
-        .refreshable { await store.load(offline: app.offline) }
+        .refreshable { await store.load(offline: app.offline); await threads.load() }
+    }
+
+    /// One row per treating doctor: the last words, an accent dot when something is unread.
+    @ViewBuilder private var doctorThreads: some View {
+        if !threads.threads.isEmpty {
+            NirGroup(header: "thread.doctors") {
+                ForEach(threads.threads) { t in
+                    Button { Haptic.selection(); openThread = t } label: {
+                        ListRow(title: Text(verbatim: t.doctor.name ?? "\u{2013}"),
+                                subtitle: Text(verbatim: t.lastMessage.flatMap { plainText($0.body) } ?? L.t("thread.none_yet")),
+                                unread: t.unread > 0,
+                                leading: { IconDisc(symbol: "bubble.left") },
+                                trailing: { if t.unread > 0 { Text(verbatim: "\(t.unread)").font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.ink) }; Chevron() })
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: (t.doctor.name ?? "") + (t.unread > 0 ? ". " + L.plural("thread.unread", t.unread) : "")))
+                    .accessibilityHint(Text(verbatim: t.lastMessage.flatMap { plainText($0.body) } ?? ""))
+                }
+            }
+        }
     }
 
     @ViewBuilder private var staleNote: some View {

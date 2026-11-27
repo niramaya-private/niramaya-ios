@@ -7,6 +7,8 @@ struct MedicinesView: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var showAdd = false
     @State private var openMed: Medication?
+    @State private var showRefills = Launch.open == "refills"
+    @State private var refillOpen = 0
 
     private var active: [Medication] { doses.meds.filter { $0.status == "active" } }
     private var yesterdayMissed: [Dose] { doses.week.dropLast().last?.doses.filter { $0.status == "missed" } ?? [] }
@@ -26,14 +28,21 @@ struct MedicinesView: View {
             schedule
             if missedToday > 0 || !yesterdayMissed.isEmpty || !refills.isEmpty { attention }
             allMedicines
+            NirGroup {
+                Button { showRefills = true } label: {
+                    ListRow(icon: "arrow.triangle.2.circlepath", title: Text("refill.title"), subtitle: refillOpen > 0 ? Text(verbatim: L.plural("refill.open_count", refillOpen)) : nil)
+                }.buttonStyle(.plain).accessibilityIdentifier("open-refills")
+            }
 
             Button { showAdd = true } label: { Label("meds.add", systemImage: "plus").frame(maxWidth: .infinity) }
                 .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("add-medicine")
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $openMed) { MedicineDetailView(med: $0) }
+        .navigationDestination(isPresented: $showRefills) { RefillsView() }
         .sheet(isPresented: $showAdd) { AddEntrySheet(kind: .medicine) { await doses.load(offline: app.offline) } }
         .task {
+            if !app.offline { let r = RefillsVM(); await r.load(); refillOpen = r.openCount }
             if !doses.loaded { await doses.load(offline: app.offline) }
             if Launch.open == "medicine" { openMed = active.first }
         }
@@ -164,9 +173,11 @@ struct MedicineDetailView: View {
     let med: Medication
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
+    @Environment(BadgeStore.self) private var badges
     @Environment(\.dismiss) private var dismiss
     @State private var confirmStop = false
     @State private var error: String?
+    @State private var requestRefill = false
 
     /// This medicine over the last seven days: taken of due, a dash for a day with nothing due.
     private var week: [FigureStrip.Cell] {
@@ -200,11 +211,14 @@ struct MedicineDetailView: View {
                 } label: { Label(L.t("meds.ask_about", med.name), systemImage: "sparkles").frame(maxWidth: .infinity) }
                     .buttonStyle(.kit(.secondary, fullWidth: true))
                 if med.status == "active" {
+                    Button { requestRefill = true } label: { Label("refill.request", systemImage: "arrow.triangle.2.circlepath").frame(maxWidth: .infinity) }
+                        .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("request-refill")
                     Button(role: .destructive) { confirmStop = true } label: { Text("meds.stop").frame(maxWidth: .infinity) }.buttonStyle(.kit(.destructive, fullWidth: true))
                 }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $requestRefill) { RefillRequestSheet(med: med) { Task { await badges.refresh() } } }
         .confirmationDialog(Text("meds.stop.confirm"), isPresented: $confirmStop, titleVisibility: .visible) {
             Button("meds.stop", role: .destructive) { Task { await stop() } }
             Button("common.cancel", role: .cancel) {}

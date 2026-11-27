@@ -25,6 +25,11 @@ struct Doctor: Decodable, Identifiable { let id: String; let name: String? }
 struct Slot: Decodable, Identifiable { let startsAt: Date; let available: Bool; var id: Date { startsAt } }
 struct Appointment: Decodable, Identifiable {
     let id: String; let startsAt: Date; let status: String; let reason: String?; let doctor: String?
+    let doctorId: String?
+    /// pending, confirmed or declined: the doctor answers an app booking. The desk and older rows are confirmed.
+    let confirmation: String?
+    let declineNote: String?
+    let rescheduledFrom: Date?
     /// The API keeps `status: "booked"` and says separately that the desk device checked the patient in.
     let checkedIn: Bool?
     var isCheckedIn: Bool { checkedIn == true }
@@ -49,5 +54,5 @@ struct BodyArea: Decodable, Identifiable { let id: String; let area: String; let
 struct VisitSummary: Decodable, Identifiable, Hashable {
     let id: String; let number: String?; let language: String; let lines: [String]; let linesEnglish: [String]?; let machineTranslated: Bool; let medicines: [VisitMed]?; let createdAt: Date
 }
-struct VisitMed: Decodable, Hashable { let name: String?; let doseText: String? }
+struct VisitMed: Decodable, Hashable { let name: String?; let dose: String?; let doseText: String?; let times: [String]?; let days: Int? }
 struct VitalRow: Decodable, Identifiable { let id: String; let type: String; let value: Double; let value2: Double?; let unit: String?; let measuredAt: Date; let source: String?; let flag: String? }

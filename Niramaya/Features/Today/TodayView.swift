@@ -46,7 +46,7 @@ final class TodayVM {
     }
 }
 
-private enum TodayRoute: Hashable { case health, connections }
+private enum TodayRoute: Hashable { case health, connections, tasks }
 
 /// Today answers one question: what do I do now. The next dose (or the next fixed thing), today's doses by time of day,
 /// the week's health, what is connected, the latest message. Everything else lives in its own tab.
@@ -57,6 +57,7 @@ struct TodayView: View {
     @Environment(MessagesStore.self) private var messages
     @Environment(ProfileStore.self) private var profiles
     @Environment(ToastCenter.self) private var toasts
+    @Environment(TasksStore.self) private var tasks
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var vm = TodayVM()
     @State private var conns = ConnectionsStore()
@@ -79,6 +80,7 @@ struct TodayView: View {
                 if doses.waiting > 0 { Notice(verbatim: L.t("offline.waiting", doses.waiting)) }
             }
 
+            tasksBlock
             quickActions
             medicinesBlock
             weekBlock
@@ -89,7 +91,7 @@ struct TodayView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $route) { r in
-            switch r { case .health: HealthStatusView(); case .connections: ConnectionsView() }
+            switch r { case .health: HealthStatusView(); case .connections: ConnectionsView(); case .tasks: TasksView() }
         }
         .task {
             await refresh()
@@ -108,6 +110,22 @@ struct TodayView: View {
         await vm.load(offline: app.offline)
         await app.loadFlags()
         await messages.load(offline: app.offline)
+        if !app.offline { await tasks.load() }
+    }
+
+    // MARK: follow-ups due
+
+    /// Follow-up tasks that are late or due before the day ends. Nothing is shown when none is due.
+    @ViewBuilder private var tasksBlock: some View {
+        let due = tasks.dueNow
+        if !due.isEmpty {
+            Button { route = .tasks } label: {
+                NirGroup(header: "task.due_now") {
+                    ForEach(due.prefix(3)) { t in TaskRow(task: t) }
+                    if due.count > 3 { ListRow(title: Text(verbatim: L.plural("task.more_count", due.count - 3)), leading: { EmptyView() }, trailing: { Chevron() }) }
+                }
+            }.buttonStyle(.plain).accessibilityHint(Text("task.open_hint")).accessibilityIdentifier("today-tasks")
+        }
     }
 
     // MARK: safety
