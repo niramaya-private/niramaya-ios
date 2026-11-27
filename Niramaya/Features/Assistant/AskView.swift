@@ -7,7 +7,6 @@ struct AskView: View {
     @Environment(ProfileStore.self) private var profile
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State var vm = AskVM()
-    @State private var engine = NirmayaMascotEngine()
     @State private var context = AskContext()
     @State var text = ""
     @FocusState private var focused: Bool
@@ -49,12 +48,12 @@ struct AskView: View {
                 bottom
             }
             if vm.voiceMode {
-                AskVoiceMode(vm: vm, engine: engine) { vm.exitVoiceMode() }
+                AskVoiceMode(vm: vm) { vm.exitVoiceMode() }
                     .transition(.opacity)
             }
         }
         .animation(reduce ? nil : .easeOut(duration: 0.22), value: vm.voiceMode)
-        .animation(reduce ? nil : .snappy(duration: 0.25), value: vm.recording)
+        .animation(reduce ? nil : .easeOut(duration: 0.18), value: vm.recording)
         .sheet(isPresented: Binding(get: { source != nil }, set: { if !$0 { source = nil } })) {
             if let s = source {
                 AskSourceSheet(cite: s.cite, n: s.n) { tab in source = nil; app.showAsk = false; app.tab = tab }
@@ -76,7 +75,7 @@ struct AskView: View {
     }
 
     private func scrollDown(_ proxy: ScrollViewProxy) {
-        withAnimation(reduce ? nil : .easeOut(duration: 0.25)) { proxy.scrollTo("bottom") }
+        proxy.scrollTo("bottom")
     }
 
     private func sendPrefill(_ q: String?) {
@@ -89,23 +88,23 @@ struct AskView: View {
 
     private var topBar: some View {
         ZStack {
-            Text("ask.eyebrow").font(.display(22, relativeTo: .title3)).foregroundStyle(NirColor.ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text("ask.eyebrow").font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink).lineLimit(1).minimumScaleFactor(0.6)
                 .padding(.horizontal, 100).accessibilityAddTraits(.isHeader)
-            HStack(spacing: 8) {
+            HStack(spacing: 0) {
                 iconButton("clock.arrow.circlepath", "ask.history", id: "ask-history") { focused = false; showHistory = true }
                 Spacer()
                 if started { iconButton("square.and.pencil", "ask.new", id: "ask-new") { Haptic.selection(); vm.newConversation() } }
                 iconButton("xmark", "common.close", id: "ask-close") { app.showAsk = false }
             }
         }
-        .padding(.horizontal, KitLayout.gutter).frame(height: 56).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.horizontal, KitLayout.gutter - 8).frame(height: 52).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .overlay(alignment: .bottom) { KitHairline() }
     }
 
     private func iconButton(_ icon: String, _ label: LocalizedStringKey, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(NirColor.ink)
-                .frame(width: 36, height: 36).background(NirColor.surface, in: Circle()).overlay(Circle().strokeBorder(NirColor.rule, lineWidth: 1))
-                .frame(width: 44, height: 44).contentShape(Circle())
+            Image(systemName: icon).font(.system(size: 17, weight: .regular)).foregroundStyle(NirColor.ink)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.kitPress).accessibilityLabel(Text(label)).accessibilityIdentifier(id)
     }
@@ -113,15 +112,15 @@ struct AskView: View {
     // MARK: middle
 
     private var empty: some View {
-        AskEmpty(name: firstName, offline: app.offline, state: vm.orb, context: context) { q in Task { await vm.ask(q) } } voice: { Task { await vm.enterVoiceMode() } }
+        AskEmpty(name: firstName, offline: app.offline, context: context) { q in Task { await vm.ask(q) } }
     }
 
     private var conversation: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 28) {
             ForEach(Array(vm.turns.enumerated()), id: \.element.id) { i, t in
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 20) {
                     if i == 0 || !Calendar.current.isDate(t.createdAt, inSameDayAs: vm.turns[i - 1].createdAt) { AskDayHeader(date: t.createdAt) }
-                    AskTurnView(turn: t, live: i == vm.turns.count - 1, orb: vm.orb, vm: vm, offline: app.offline,
+                    AskTurnView(turn: t, live: i == vm.turns.count - 1, vm: vm, offline: app.offline,
                                 onSource: { c, n in focused = false; source = (c, n) },
                                 onRephrase: { q in text = q; focused = true },
                                 onOpenRecords: { app.showAsk = false; app.tab = 2 })
@@ -134,7 +133,7 @@ struct AskView: View {
 
     private var bottom: some View {
         VStack(spacing: 8) {
-            if vm.recording { AskVoicePill(vm: vm).transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if vm.recording { AskVoicePill(vm: vm).transition(.opacity) }
             if app.offline && started { Notice("ask.offline.body", severity: .info) }
             AskComposer(vm: vm, text: $text, offline: app.offline, focus: $focused, typing: {}, send: send, voiceMode: { Task { await vm.enterVoiceMode() } })
         }

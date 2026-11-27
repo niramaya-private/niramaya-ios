@@ -33,7 +33,7 @@ enum AskLanguage {
 final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     var turns: [AskTurn] = []
     var conversationId = UUID()
-    var orb: OrbState = .idle
+    var phase: AskPhase = .idle
     var recording = false
     var paused = false
     var busy = false
@@ -68,12 +68,12 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
 
     func newConversation() {
         stopSpeaking(); if recording { Task { await finishRecording(cancel: true) } }
-        turns = []; conversationId = UUID(); orb = .idle
+        turns = []; conversationId = UUID(); phase = .idle
     }
 
     func open(_ c: AskConversation) {
         stopSpeaking()
-        turns = c.turns; conversationId = c.id; orb = .idle
+        turns = c.turns; conversationId = c.id; phase = .idle
     }
 
     private func save() {
@@ -86,7 +86,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
     func ask(_ q: String, voice: Bool = false) async {
         let text = q.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.count >= 2, !busy else { return }
-        busy = true; orb = .thinking; Haptic.light()
+        busy = true; phase = .thinking; Haptic.light()
         defer { busy = false }
         turns.append(AskTurn(question: text, viaVoice: voice))
         let i = turns.count - 1
@@ -122,7 +122,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         case "sentence":
             if let t = obj["text"] as? String {
                 turns[i].sentences.append(AskSentence(text: t, cites: (obj["cites"] as? [Any])?.map { "\($0)" } ?? [], original: obj["original"] as? String))
-                if orb != .speaking { orb = .thinking }
+                if phase != .speaking { phase = .thinking }
             }
         case "citations":
             for (k, v) in (obj["items"] as? [String: Any]) ?? [:] {
@@ -143,10 +143,10 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
 
     private func settle(_ t: AskTurn) {
         switch t.outcome {
-        case .emergency: orb = .idle; Haptic.warning(); onEmergency?(t.question)
-        case .error: orb = .error
-        case .refusal: orb = .idle
-        default: orb = .idle; Haptic.success()
+        case .emergency: phase = .idle; Haptic.warning(); onEmergency?(t.question)
+        case .error: phase = .error
+        case .refusal: phase = .idle
+        default: phase = .idle; Haptic.success()
         }
         if voiceMode, t.outcome != .emergency { Task { await speakInVoiceMode(t) } }
     }
@@ -156,32 +156,32 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
     func startRecording() async {
         guard !recording, !busy else { return }
         stopSpeaking()
-        guard await VoiceRecorder.permission() else { turns.append(AskTurn(question: "", outcome: .error, message: L.t("voice.no_permission"))); orb = .error; voiceMode = false; return }
+        guard await VoiceRecorder.permission() else { turns.append(AskTurn(question: "", outcome: .error, message: L.t("voice.no_permission"))); phase = .error; voiceMode = false; return }
         do {
             try recorder.start()
-            recording = true; paused = false; orb = .listening; recordStart = Date(); recordSeconds = 0
+            recording = true; paused = false; phase = .listening; recordStart = Date(); recordSeconds = 0
             heardSpeech = false; silentSince = nil
             bars = Array(repeating: 0, count: bars.count)
             startMeter(); Haptic.light()
-        } catch { turns.append(AskTurn(question: "", outcome: .error, message: error.localizedDescription)); orb = .error; voiceMode = false }
+        } catch { turns.append(AskTurn(question: "", outcome: .error, message: error.localizedDescription)); phase = .error; voiceMode = false }
     }
 
     func togglePause() {
         guard recording else { return }
         paused.toggle(); recorder.paused = paused; Haptic.selection()
-        orb = paused ? .idle : .listening
+        phase = paused ? .idle : .listening
     }
 
     func finishRecording(cancel: Bool) async {
         guard recording else { return }
         let wav = recorder.stop(); recording = false; paused = false; stopMeter()
-        if cancel { orb = .idle; Haptic.warning(); return }
+        if cancel { phase = .idle; Haptic.warning(); return }
         Haptic.selection()
         await sendVoice(wav)
     }
 
     func sendVoice(_ wav: Data) async {
-        busy = true; orb = .thinking
+        busy = true; phase = .thinking
         turns.append(AskTurn(question: L.t("voice.heard_placeholder"), viaVoice: true))
         let i = turns.count - 1
         do {
@@ -200,13 +200,13 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         } catch let e as APIError where e.code == "STT_UNAVAILABLE" || e.code == "NETWORK_ERROR" {
             turns.removeLast(); busy = false
             if e.code == "STT_UNAVAILABLE", let text = await AppleSpeech.transcribe(wav), !text.isEmpty { await ask(text, voice: true) }
-            else { turns.append(AskTurn(question: "", outcome: .error, message: e.errorDescription)); orb = .error }
+            else { turns.append(AskTurn(question: "", outcome: .error, message: e.errorDescription)); phase = .error }
         } catch {
             turns[i].outcome = .error; turns[i].message = (error as? APIError)?.errorDescription ?? error.localizedDescription
-            busy = false; orb = .error
+            busy = false; phase = .error
         }
         busy = false
-        if voiceMode, !speaking, orb != .speaking, recording == false, turns.last?.outcome == .error { try? await Task.sleep(for: .seconds(2)); await resumeHandsFree() }
+        if voiceMode, !speaking, phase != .speaking, recording == false, turns.last?.outcome == .error { try? await Task.sleep(for: .seconds(2)); await resumeHandsFree() }
     }
 
     private func fill(_ t: inout AskTurn, from a: AskResult) {
@@ -235,7 +235,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         voiceMode = false
         stopSpeaking()
         if recording { Task { await finishRecording(cancel: true) } }
-        orb = .idle
+        phase = .idle
     }
 
     private func resumeHandsFree() async {
@@ -263,7 +263,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         let u = AVSpeechUtterance(string: text)
         u.voice = voice
         spokenLength = max(1, text.count)
-        speaking = true; speakingTurn = t.id; speakProgress = 0; orb = .speaking
+        speaking = true; speakingTurn = t.id; speakProgress = 0; phase = .speaking
         try? AVAudioSession.sharedInstance().setCategory(.playback); try? AVAudioSession.sharedInstance().setActive(true)
         synth.speak(u); startMeter()
     }
@@ -271,20 +271,20 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
     private func play(_ d: Data, turn: UUID) {
         try? AVAudioSession.sharedInstance().setCategory(.playback); try? AVAudioSession.sharedInstance().setActive(true)
         player = try? AVAudioPlayer(data: d); player?.delegate = self; player?.isMeteringEnabled = true
-        guard player?.play() == true else { orb = .idle; return }
-        speaking = true; speakingTurn = turn; speakProgress = 0; orb = .speaking; startMeter()
+        guard player?.play() == true else { phase = .idle; return }
+        speaking = true; speakingTurn = turn; speakProgress = 0; phase = .speaking; startMeter()
     }
 
     func stopSpeaking() {
         player?.stop(); synth.stopSpeaking(at: .immediate)
         speaking = false; speakingTurn = nil; speakProgress = 0
-        if !recording { stopMeter(); if orb == .speaking { orb = .idle } }
+        if !recording { stopMeter(); if phase == .speaking { phase = .idle } }
     }
 
     private func spokeToEnd() {
         speaking = false; speakingTurn = nil; speakProgress = 0
         if !recording { stopMeter() }
-        orb = .idle
+        phase = .idle
         if voiceMode { Task { try? await Task.sleep(for: .seconds(0.6)); await resumeHandsFree() } }
     }
 
