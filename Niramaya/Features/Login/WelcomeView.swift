@@ -156,7 +156,7 @@ private struct IntroCard: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(key("title"))
-                        .font(.display(36, relativeTo: .largeTitle)).tracking(-36 * 0.02)
+                        .authTitle(36)
                         .foregroundStyle(NirColor.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -188,4 +188,18 @@ private struct IntroCard: View {
             .scrollIndicators(.hidden)
         }
     }
+}
+
+/// The title style of the launch and sign in screens: system bold, tight tracking for Latin text only. Indic scripts keep their
+/// natural spacing, because negative tracking collides their joined letters and vowel signs.
+private struct AuthTitle: ViewModifier {
+    let size: CGFloat
+    @AppStorage("lang") private var lang = "en"
+    func body(content: Content) -> some View {
+        content.font(.display(size, relativeTo: .largeTitle)).tracking(lang == "en" ? -size * 0.02 : 0)
+    }
+}
+
+extension View {
+    func authTitle(_ size: CGFloat) -> some View { modifier(AuthTitle(size: size)) }
 }

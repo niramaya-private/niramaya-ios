@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds Niramaya/Resources/Localizable.xcstrings from i18n/<lang>.json. English is the source.
-A language file may be partial: missing keys fall back to English at runtime. Run after editing any i18n file."""
+A language file may be partial: missing keys carry the English text (state needs_review), because a language table that lacks a key shows the key itself. Run after editing any i18n file."""
 import glob
 import json
 import os
@@ -14,9 +14,14 @@ strings = {}
 for key, text in en.items():
     locs = {"en": {"stringUnit": {"state": "translated", "value": text}}}
     for lang, d in files.items():
-        if lang != "en" and key in d:
+        if lang == "en":
+            continue
+        if key in d:
             state = "needs_review" if (lang == "hi" and key in unreviewed) else "translated"
             locs[lang] = {"stringUnit": {"state": state, "value": d[key]}}
+        else:
+            # Not translated yet: carry the English text so the app never shows a raw key in that language.
+            locs[lang] = {"stringUnit": {"state": "needs_review", "value": text}}
     entry = {"extractionState": "manual", "localizations": locs}
     if key in unreviewed:
         entry["comment"] = "Hindi is machine drafted and unreviewed."

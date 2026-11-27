@@ -71,7 +71,7 @@ struct StepScaffold<Content: View, Footer: View>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     Text(title)
-                        .font(.display(32, relativeTo: .largeTitle)).tracking(-32 * 0.02)
+                        .authTitle(32)
                         .foregroundStyle(NirColor.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)

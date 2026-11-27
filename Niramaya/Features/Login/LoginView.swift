@@ -97,8 +97,7 @@ struct LoginFlow: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(codeStep ? "login.code.title" : (signUp ? "signup.title" : "login.title"))
-                .font(.display(34, relativeTo: .largeTitle))
-                .tracking(-34 * 0.02)
+                .authTitle(34)
                 .foregroundStyle(NirColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
