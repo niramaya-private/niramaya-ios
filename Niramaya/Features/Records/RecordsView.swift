@@ -43,6 +43,8 @@ final class RecordsVM {
     }
 }
 
+enum CareRoute: Hashable { case tasks, referrals, vaccinations }
+
 /// The Care tab's sections.
 enum CareSegment: Hashable {
     case records, prescriptions, appointments, results
@@ -66,6 +68,9 @@ struct RecordsView: View {
     @State private var openVisit: VisitSummary?
     @State private var openDoc: Doc?
     @State private var showDone = false
+    @State private var careRoute: CareRoute? = { switch Launch.open { case "tasks": .tasks; case "referrals": .referrals; case "vaccinations": .vaccinations; default: nil } }()
+    @Environment(TasksStore.self) private var tasks
+    @Environment(ReferralsStore.self) private var referrals
 
     var body: some View {
         @Bindable var app = app
@@ -86,10 +91,14 @@ struct RecordsView: View {
         .animation(.easeOut(duration: 0.12), value: app.care)
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $openVisit) { VisitSummaryView(visit: $0) }
+        .navigationDestination(item: $careRoute) { r in
+            switch r { case .tasks: TasksView(); case .referrals: ReferralsView(); case .vaccinations: VaccinationsView() }
+        }
         .sheet(isPresented: $showAddDoc) { AddDocumentSheet(vm: vm) }
         .sheet(item: $openDoc) { DocumentPreview(doc: $0, labs: vm.labs) }
         .task {
             await vm.load(); await rx.load()
+            if !app.offline { await tasks.load(); await referrals.load() }
             if Launch.open == "visit" { openVisit = vm.visits.first }
         }
         .refreshable { await vm.load(); await rx.load() }
@@ -98,6 +107,15 @@ struct RecordsView: View {
     // MARK: visits
 
     @ViewBuilder private var recordsSection: some View {
+        NirGroup {
+            Button { careRoute = .tasks } label: {
+                ListRow(icon: "checklist", title: Text("task.title"), subtitle: tasks.items.contains(where: \.isOpen) ? Text(verbatim: L.plural("task.open_count", tasks.items.filter(\.isOpen).count)) : nil, unread: tasks.items.contains(where: \.isOverdue))
+            }.buttonStyle(.plain).accessibilityIdentifier("open-tasks")
+            Button { careRoute = .referrals } label: {
+                ListRow(icon: "arrow.triangle.branch", title: Text("ref.title"), subtitle: referrals.waiting > 0 ? Text(verbatim: L.plural("ref.waiting_count", referrals.waiting)) : nil, unread: referrals.waiting > 0)
+            }.buttonStyle(.plain).accessibilityIdentifier("open-referrals")
+            Button { careRoute = .vaccinations } label: { ListRow(icon: "syringe", title: Text("vax.title")) }.buttonStyle(.plain).accessibilityIdentifier("open-vaccinations")
+        }
         VStack(alignment: .leading, spacing: HomeLayout.inner) {
             SectionHeader("care.title", caption: vm.plan.isEmpty ? nil : L.t("care.open_count", openPlan.count))
             if vm.plan.isEmpty && vm.loaded { NirGroup { EmptyState("care.none").padding(.vertical, 8) } }

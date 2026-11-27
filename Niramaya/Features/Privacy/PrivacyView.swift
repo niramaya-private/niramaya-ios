@@ -5,15 +5,11 @@ struct AccessEventRow: Decodable, Identifiable { let when: Date; let who: String
 struct AccessLog: Decodable { let grants: [AccessGrantRow]; let events: [AccessEventRow] }
 struct NomineeRow: Decodable { let name: String; let relation: String; let contact: String }
 struct NomineeBody: Encodable { let name: String; let relation: String; let contact: String }
-struct ErasureBody: Encodable { let reason: String? }
-struct ErasureRow: Decodable, Identifiable { let id: String; let status: String }
 
 @Observable @MainActor
 final class PrivacyVM {
     var access: AccessLog?
     var name = ""; var relation = ""; var contact = ""
-    var erasure: [ErasureRow] = []
-    var exportURL: URL?
     var message: String?
     var error: String?
     var busy = false
@@ -21,9 +17,7 @@ final class PrivacyVM {
     func load() async {
         error = nil
         do {
-            async let a: AccessLog = APIClient.shared.get("/api/patients/me/access-log")
-            async let e: [ErasureRow] = APIClient.shared.get("/api/patients/me/erasure-requests")
-            (access, erasure) = try await (a, e)
+            access = try await APIClient.shared.get("/api/patients/me/access-log", as: AccessLog.self)
             if let n: NomineeRow = try? await APIClient.shared.get("/api/patients/me/nominee") { name = n.name; relation = n.relation; contact = n.contact }
         } catch { self.error = Self.text(error) }
     }
@@ -36,30 +30,10 @@ final class PrivacyVM {
         catch { self.error = Self.text(error) }
     }
 
-    func prepareExport() async {
-        busy = true; defer { busy = false }
-        do {
-            let raw = try await APIClient.shared.bytes("/api/patients/me/export")
-            let data = (try JSONSerialization.jsonObject(with: raw) as? [String: Any])?["data"] ?? [:]
-            let out = try JSONSerialization.data(withJSONObject: data, options: [.prettyPrinted, .sortedKeys])
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("niramaya-my-data.json")
-            try out.write(to: url, options: .completeFileProtection)
-            exportURL = url
-        } catch { self.error = Self.text(error) }
-    }
-
-    func requestErasure() async {
-        busy = true; defer { busy = false }
-        do { let _: ErasureRow = try await APIClient.shared.post("/api/patients/me/erasure-requests", ErasureBody(reason: nil)); Haptic.success(); message = L.t("privacy.erase_sent"); await load() }
-        catch { self.error = Self.text(error) }
-    }
 }
 
 struct PrivacyView: View {
     @State private var vm = PrivacyVM()
-    @State private var confirmExport = false
-    @State private var confirmErase = false
-    @State private var typed = ""
     @Environment(ToastCenter.self) private var toasts
 
     private func eventText(_ e: AccessEventRow) -> String {
@@ -118,23 +92,12 @@ struct PrivacyView: View {
             }
 
             NirGroup(header: "privacy.your_data") {
-                if let url = vm.exportURL { ShareLink(item: url) { Label("privacy.share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) } }
-                else { Button { confirmExport = true } label: { ListRow(icon: "arrow.down.circle", title: Text("privacy.export")) }.buttonStyle(.plain).disabled(vm.busy).accessibilityIdentifier("privacy-export") }
-                if vm.erasure.contains(where: { $0.status == "open" }) { ListRow(icon: "trash", title: Text("privacy.erase_open")) { StateChip(.draft) } }
-                else { Button(role: .destructive) { typed = ""; confirmErase = true } label: { ListRow(icon: "trash", title: Text("privacy.erase")) { EmptyView() } }.buttonStyle(.plain).foregroundStyle(NirColor.alert).disabled(vm.busy).accessibilityIdentifier("privacy-erase") }
+                NavigationLink { DataExportView() } label: { ListRow(icon: "arrow.down.circle", title: Text("export.title")) }.buttonStyle(.plain).accessibilityIdentifier("privacy-export")
+                NavigationLink { ErasureView() } label: { ListRow(icon: "trash", title: Text("erase.title")) }.buttonStyle(.plain).foregroundStyle(NirColor.alert).accessibilityIdentifier("privacy-erase")
             }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .task { await vm.load() }
-        .alert(Text("privacy.export.confirm"), isPresented: $confirmExport) {
-            Button("privacy.export") { Task { await vm.prepareExport() } }
-            Button("common.cancel", role: .cancel) {}
-        } message: { Text("privacy.export.note") }
-        .alert(Text("privacy.erase.confirm"), isPresented: $confirmErase) {
-            TextField(L.t("privacy.erase.word"), text: $typed).textInputAutocapitalization(.characters)
-            Button("privacy.erase_confirm", role: .destructive) { if typed.uppercased() == L.t("privacy.erase.word").uppercased() { Task { await vm.requestErasure() } } else { toasts.say(L.t("privacy.erase.mismatch")) } }
-            Button("common.cancel", role: .cancel) {}
-        } message: { Text("privacy.erase.note") }
     }
 
     private func revoke(_ g: AccessGrantRow) async {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum MoreRoute: Hashable { case profile, language, health, connections, safetyInfo, privacy, about }
+enum MoreRoute: Hashable { case profile, language, health, connections, safetyInfo, privacy, about, emergencyCard, caregivers, caring }
 
 struct MoreView: View {
     @Environment(Session.self) private var session
@@ -8,10 +8,11 @@ struct MoreView: View {
     @Environment(DoseStore.self) private var doses
     @Environment(MessagesStore.self) private var messages
     @Environment(ProfileStore.self) private var profiles
+    @Environment(CaregiverStore.self) private var caregivers
     @AppStorage("lang") private var lang = "en"
     @AppStorage("remindersOn") private var reminders = false
     @State private var path: [MoreRoute] = {
-        switch Launch.open { case "privacy": [.privacy]; case "health", "healthdenied": [.health]; case "moreconnections": [.connections]; case "safetyinfo": [.safetyInfo]; case "settings": [.language]; case "editprofile": [.profile]; case "about": [.about]; default: [] }
+        switch Launch.open { case "privacy": [.privacy]; case "health", "healthdenied": [.health]; case "moreconnections": [.connections]; case "safetyinfo": [.safetyInfo]; case "settings": [.language]; case "editprofile": [.profile]; case "about": [.about]; case "emergencycard": [.emergencyCard]; case "caregivers": [.caregivers]; default: [] }
     }()
     @State private var confirmSignOut = false
 
@@ -41,6 +42,11 @@ struct MoreView: View {
             }
             NirGroup(header: "more.privacy_access") {
                 Button { app.showShare = true } label: { ListRow(icon: "qrcode", title: Text("more.qr")) }.buttonStyle(.plain).accessibilityIdentifier("open-qr")
+                link(.emergencyCard, "staroflife", "ec.title", id: "open-emergency-card")
+                link(.caregivers, "person.2", "cg.title", id: "open-caregivers")
+                if caregivers.isCaregiver {
+                    Button { path.append(.caring) } label: { ListRow(icon: "person.crop.circle.badge.checkmark", title: Text("cg.looking_after"), unread: !caregivers.invites.isEmpty) }.buttonStyle(.plain).accessibilityIdentifier("open-caring")
+                }
                 link(.privacy, "lock.shield", "more.privacy", id: "open-privacy")
             }
             NirGroup {
@@ -50,6 +56,7 @@ struct MoreView: View {
                 .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("signout")
         }
         .toolbar(.hidden, for: .navigationBar)
+        .task { if !app.offline { await caregivers.loadCaring() } }
         .navigationDestination(for: MoreRoute.self) { r in
             switch r {
             case .profile: EditProfileView()
@@ -59,6 +66,9 @@ struct MoreView: View {
             case .safetyInfo: SafetyInfoView()
             case .privacy: PrivacyView()
             case .about: AboutView()
+            case .emergencyCard: EmergencyCardView()
+            case .caregivers: CaregiversView()
+            case .caring: CaregiverHomeView()
             }
         }
         .confirmationDialog(Text("more.signout.confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {

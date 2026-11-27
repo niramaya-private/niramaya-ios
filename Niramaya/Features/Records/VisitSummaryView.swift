@@ -15,7 +15,7 @@ struct VisitSummaryView: View {
                 StateChip(.confirmed, "visit.signed_by_doctor")
                 if visit.machineTranslated && !english { StateChip(.draft, "visit.machine_chip") }
             }
-            if visit.machineTranslated, let en = visit.linesEnglish, !en.isEmpty {
+            if visit.language != "en", let en = visit.linesEnglish, !en.isEmpty {
                 Segments(options: [(false, LocalizedStringKey(Config.languages.first { $0.code == visit.language }?.name ?? visit.language)), (true, "English")], selection: $english)
             }
             NirGroup(header: "visit.found") {
@@ -27,12 +27,11 @@ struct VisitSummaryView: View {
             if let meds = visit.medicines, !meds.isEmpty {
                 NirGroup(header: "visit.medicines") {
                     ForEach(Array(meds.enumerated()), id: \.offset) { _, m in
-                        Text(verbatim: "\(m.name ?? "") \(m.doseText ?? "")").font(.ui(16, .uiMedium, relativeTo: .body)).foregroundStyle(NirColor.ink)
+                        Text(verbatim: [m.name, m.dose ?? m.doseText].compactMap { $0 }.joined(separator: " ")).font(.ui(16, .uiMedium, relativeTo: .body)).foregroundStyle(NirColor.ink)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: 8) { SourceChip(text: L.t("source.visit_note")); if let n = visit.number { SourceChip(text: L.t("source.rx", n)) } }
             Button { app.ask(L.t("visit.ask_q", Fmt.dayMonth(visit.createdAt))) } label: { Label("visit.ask", systemImage: "sparkles").frame(maxWidth: .infinity) }
                 .buttonStyle(.kit(.secondary, fullWidth: true))
         }
