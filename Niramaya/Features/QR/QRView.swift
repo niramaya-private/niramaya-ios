@@ -3,11 +3,12 @@ import CoreImage.CIFilterBuiltins
 
 @Observable @MainActor
 final class QRVM {
+    /// Least access by default: the code lets a clinician read, nothing more, for the shortest time.
+    /// Nothing is created (no QR, no audit row) until the patient taps Show my QR code.
     var allowWrite = false
-    var allowRecord = true
-    var minutes = 60
+    var allowRecord = false
+    var minutes = 15
     var code: QRCode?
-    var createdAt = Date()
     var image: UIImage?
     var grants: [Grant] = []
     var ended = false
@@ -19,10 +20,7 @@ final class QRVM {
         let scopes = ["read"] + (allowWrite ? ["write"] : []) + (allowRecord ? ["record"] : [])
         do {
             let c: QRCode = try await APIClient.shared.call("POST", "/api/patients/me/qr", body: QRBody(scopes: scopes, duration_minutes: minutes))
-            code = c; createdAt = Date(); image = Self.render(c.qrString)
-            #if DEBUG
-            try? c.qrString.write(to: URL.documentsDirectory.appending(path: "last_qr.txt"), atomically: true, encoding: .utf8)
-            #endif
+            code = c; image = Self.render(c.qrString)
             await loadGrants()
         } catch { self.error = (error as? APIError).map { L.error($0.code, fallback: $0.message) } ?? error.localizedDescription }
     }
@@ -37,8 +35,7 @@ final class QRVM {
         } catch { self.error = (error as? APIError).map { L.error($0.code, fallback: $0.message) } ?? error.localizedDescription }
     }
 
-    func loadGrants() async { grants = (try? await APIClient.shared.get("/api/patients/me/access-grants", as: [Grant].self)) ?? [] }
-    var scanned: Grant? { grants.filter { $0.active }.max { $0.expiresAt < $1.expiresAt } }
+    func loadGrants() async { grants = (try? await APIClient.shared.get("/api/patients/me/access-grants", as: [Grant].self)) ?? grants }
 
     struct QRBody: Encodable { let scopes: [String]; let duration_minutes: Int }
 
@@ -64,32 +61,21 @@ final class QRVM {
     static func points(for img: UIImage, fitting width: CGFloat) -> CGFloat { max(4, floor(width / img.size.width)) * img.size.width }
 }
 
-/// Bottom sheet: pick how long, show the code in a draining ring, revoke. Brightness goes to full while open.
+/// Bottom sheet. Opening it creates nothing: pick what the clinician may do and for how long, then tap Show my QR code.
+/// The code screen has the code on a white tile, a real countdown to the expiry the API returned, what was granted,
+/// and any clinician who scanned.
 struct ShareSheet: View {
     /// The screen of the foreground window scene (UIScreen.main is deprecated).
     static var screen: UIScreen? { UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }.first }
     @State private var vm = QRVM()
-    @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var previousBrightness: CGFloat = ShareSheet.screen?.brightness ?? 0.5
     @State private var confirmRevoke = false
     @State private var announced: Set<Int> = []
 
     var body: some View {
         NirSheet(title: "share.title") {
-            Text("share.for_how_long").font(.ui(13, .uiMedium)).foregroundStyle(NirColor.dim2)
-            Segments(options: [(15, "share.15m"), (60, "share.1h"), (480, "share.8h")], selection: Binding(get: { vm.minutes }, set: { vm.minutes = $0; Task { await vm.make() } }))
-            if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.make() } } }
-            qrArea
-            Text("share.brightness").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
-            Card(padding: 12) {
-                ToggleRow(title: "qr.read", hint: nil, isOn: .constant(true), locked: true)
-                KitHairline()
-                ToggleRow(title: "share.record_consult", hint: nil, isOn: Binding(get: { vm.allowRecord }, set: { vm.allowRecord = $0; Task { await vm.make() } }))
-                KitHairline()
-                ToggleRow(title: "share.add_to_records", hint: nil, isOn: Binding(get: { vm.allowWrite }, set: { vm.allowWrite = $0; Task { await vm.make() } }))
-            }
-            Button(role: .destructive) { confirmRevoke = true } label: { Text("share.revoke") }.buttonStyle(.kit(.destructive, fullWidth: true)).accessibilityIdentifier("revoke-access")
-            Text(vm.scanned.map { L.t("share.scanned_by", $0.granteeName ?? L.t("share.a_doctor")) } ?? L.t("share.nobody_scanned")).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
+            if let c = vm.code, let img = vm.image { codeScreen(c, img) } else { setupScreen }
+            connections
         }
         .confirmationDialog(Text("share.revoke.confirm"), isPresented: $confirmRevoke, titleVisibility: .visible) {
             Button("share.revoke", role: .destructive) { Haptic.rigid(); Task { await vm.revoke() } }
@@ -97,54 +83,138 @@ struct ShareSheet: View {
         } message: { Text("share.revoke.note") }
         .task {
             previousBrightness = Self.screen?.brightness ?? 0.5
-            Self.screen?.brightness = 1
+            #if DEBUG
+            if Launch.has("-qrmake") { await vm.make() }
+            #endif
             await vm.loadGrants()
-            await vm.make()
-            while !Task.isCancelled { try? await Task.sleep(for: .seconds(4)); await vm.loadGrants() }
+            while !Task.isCancelled { try? await Task.sleep(for: .seconds(3)); await vm.loadGrants() }
         }
+        .onChange(of: vm.code?.qrString) { _, s in Self.screen?.brightness = s == nil ? previousBrightness : 1 }
         .onDisappear { Self.screen?.brightness = previousBrightness }
     }
 
-    @ViewBuilder private var qrArea: some View {
-        if let img = vm.image, let c = vm.code {
-            TimelineView(.periodic(from: .now, by: reduce ? 1 : 0.25)) { tl in
-                let total = c.scanBefore.timeIntervalSince(vm.createdAt)
-                let left = max(0, c.scanBefore.timeIntervalSince(tl.date))
-                let expired = left <= 0
-                VStack(spacing: 12) {
-                    ZStack {
-                        Circle().stroke(NirColor.wash, lineWidth: 6)
-                        Circle().trim(from: 0, to: reduce ? 1 : (total > 0 ? left / total : 0)).stroke(expired ? NirColor.dim : NirColor.ink, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
-                        let side = QRVM.points(for: img, fitting: 208)
-                        Image(uiImage: img).interpolation(.none).resizable().frame(width: side, height: side)
-                            .blur(radius: expired ? 10 : 0)
-                            .accessibilityIdentifier("qr-image")
-                        if expired { Text("share.expired").font(.ui(17, .uiStrong)).foregroundStyle(NirColor.ink).multilineTextAlignment(.center).padding(8).background(NirColor.background.opacity(0.9), in: RoundedRectangle(cornerRadius: 8)).frame(width: 150) }
-                    }
-                    .frame(width: 304, height: 304).frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(L.t("share.qr.a11y", countdown(left))))
-                    if expired {
-                        Button { Task { await vm.make() } } label: { Text("share.make_new") }.buttonStyle(.kit(.primary, fullWidth: true))
-                    } else {
-                        Text(verbatim: countdown(left)).font(.figure(28, relativeTo: .title)).foregroundStyle(NirColor.ink).frame(maxWidth: .infinity)
-                        Text(L.t("share.expires_at", Fmt.time(c.scanBefore))).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).frame(maxWidth: .infinity)
-                    }
-                }
-                .onChange(of: Int(left)) { _, s in
-                    for mark in [600, 60, 0] where s == mark && !announced.contains(mark) { announced.insert(mark); UIAccessibility.post(notification: .announcement, argument: mark == 0 ? L.t("share.expired") : L.t("share.qr.a11y", countdown(left))) }
-                }
+    // MARK: before a code exists
+
+    private var setupScreen: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if vm.ended { Notice("share.revoked", severity: .info) }
+            if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.make() } } }
+            NirGroup(header: "qr.choose") {
+                ToggleRow(title: "qr.read", hint: nil, isOn: .constant(true), locked: true)
+                ToggleRow(title: "share.record_consult", hint: nil, isOn: $vm.allowRecord)
+                ToggleRow(title: "share.add_to_records", hint: nil, isOn: $vm.allowWrite)
             }
-        } else if vm.ended {
-            VStack(spacing: 8) {
-                Image(systemName: "lock.fill").font(.system(size: 32)).foregroundStyle(NirColor.dim2)
-                Text("share.ended").font(.display(24, relativeTo: .title2)).foregroundStyle(NirColor.ink)
-                Button { Task { await vm.make() } } label: { Text("share.make_new") }.buttonStyle(.kit(.secondary, fullWidth: true))
-            }.frame(maxWidth: .infinity).padding(16)
-        } else {
-            ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("qr.duration").font(.ui(13, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).padding(.horizontal, 4)
+                Segments(options: [(15, "share.15m"), (60, "share.1h"), (480, "share.8h")], selection: $vm.minutes)
+            }
+            Button { Haptic.light(); Task { await vm.make() } } label: {
+                if vm.busy { ProgressView().tint(NirColor.onAccent) } else { Text("qr.show") }
+            }
+            .buttonStyle(.kit(.primary, fullWidth: true)).disabled(vm.busy).accessibilityIdentifier("qr-create")
         }
     }
 
+    // MARK: the code
+
+    private func codeScreen(_ c: QRCode, _ img: UIImage) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { tl in
+            let left = max(0, c.scanBefore.timeIntervalSince(tl.date))
+            let expired = left <= 0
+            VStack(alignment: .leading, spacing: 18) {
+                tile(img, expired: expired, left: left)
+                if expired {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("share.expired").font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink)
+                        Text(verbatim: Fmt.time(c.scanBefore)).font(.figure(14, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                    }
+                    Button { vm.code = nil; vm.image = nil } label: { Text("share.make_new") }
+                        .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("qr-new")
+                } else {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: countdown(left)).font(.figure(40, relativeTo: .largeTitle)).foregroundStyle(NirColor.ink)
+                            .accessibilityLabel(Text(L.t("share.qr.a11y", spokenCountdown(left)))).accessibilityIdentifier("qr-countdown")
+                        Text(verbatim: L.t("share.expires_at", Fmt.time(c.scanBefore))).font(.ui(14, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                    }
+                }
+                NirGroup(header: "share.allowed") {
+                    scopeRow("qr.read", on: c.scopes.contains("read"))
+                    scopeRow("share.record_consult", on: c.scopes.contains("record"))
+                    scopeRow("share.add_to_records", on: c.scopes.contains("write"))
+                    AdaptiveStack(spacing: 8, alignment: .firstTextBaseline) {
+                        Text("qr.duration").font(.ui(15, .uiMedium, relativeTo: .body)).foregroundStyle(NirColor.ink)
+                        Spacer(minLength: 8)
+                        Text(verbatim: Self.durationText(c.accessMinutes)).font(.figure(14, relativeTo: .footnote)).foregroundStyle(NirColor.ink)
+                    }
+                    .frame(minHeight: 44)
+                    .accessibilityElement(children: .combine)
+                }
+                Button(role: .destructive) { confirmRevoke = true } label: { Text("share.revoke") }
+                    .buttonStyle(.kit(.destructive, fullWidth: true)).accessibilityIdentifier("revoke-access")
+            }
+            .onChange(of: Int(left)) { _, s in
+                for mark in [600, 60, 0] where s == mark && !announced.contains(mark) {
+                    announced.insert(mark)
+                    UIAccessibility.post(notification: .announcement, argument: mark == 0 ? L.t("share.expired") : L.t("share.qr.a11y", spokenCountdown(left)))
+                }
+            }
+        }
+    }
+
+    private func tile(_ img: UIImage, expired: Bool, left: TimeInterval) -> some View {
+        let side = QRVM.points(for: img, fitting: 296)
+        return ZStack {
+            Image(uiImage: img).interpolation(.none).resizable().frame(width: side, height: side)
+                .opacity(expired ? 0.08 : 1)
+                .accessibilityIdentifier("qr-image")
+            if expired { Image(systemName: "xmark").font(.system(size: 36, weight: .light)).foregroundStyle(NirColor.dim2).accessibilityHidden(true) }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: NirRadius.panel, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: NirRadius.panel, style: .continuous).strokeBorder(NirColor.rule, lineWidth: 1))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(expired ? L.t("share.expired") : L.t("share.qr.a11y", spokenCountdown(left))))
+        .accessibilityAddTraits(.isImage)
+    }
+
+    private func scopeRow(_ key: LocalizedStringKey, on: Bool) -> some View {
+        HStack(spacing: 10) {
+            Text(key).font(.ui(15, .uiMedium, relativeTo: .body)).foregroundStyle(on ? NirColor.ink : NirColor.dim2).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(NirColor.accent) }
+            else { Image(systemName: "minus").font(.system(size: 13, weight: .bold)).foregroundStyle(NirColor.dim) }
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(on ? "qr.allowed" : "qr.not_allowed"))
+    }
+
+    // MARK: who scanned
+
+    @ViewBuilder private var connections: some View {
+        let active = vm.grants.filter { $0.active }
+        if !active.isEmpty {
+            NirGroup(header: "share.connections") {
+                ForEach(active) { g in
+                    ConnectionRow(icon: "person.text.rectangle", name: g.granteeName ?? L.t("share.a_doctor"), status: .connected, facts: [
+                        ConnectionFact("share.can", g.scopes.map(Self.scopeName).joined(separator: ", ")),
+                        ConnectionFact("share.until", date: g.expiresAt),
+                    ])
+                }
+            }
+        } else if vm.code != nil {
+            Text("share.nobody_scanned").font(.ui(14, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+        }
+    }
+
+    static func scopeName(_ s: String) -> String {
+        switch s { case "read": L.t("share.scope.read"); case "write": L.t("share.scope.write"); case "record": L.t("share.scope.record"); default: s }
+    }
+    static func durationText(_ minutes: Int) -> String {
+        switch minutes { case 15: L.t("share.15m"); case 60: L.t("share.1h"); case 480: L.t("share.8h"); default: L.t("qr.minutes", minutes) }
+    }
+
     private func countdown(_ s: TimeInterval) -> String { String(format: "%d:%02d", Int(s) / 60, Int(s) % 60) }
+    private func spokenCountdown(_ s: TimeInterval) -> String { Duration.seconds(Int(s)).formatted(.units(allowed: [.minutes, .seconds], width: .wide)) }
 }
