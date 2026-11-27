@@ -35,7 +35,7 @@ struct CiteBadge: View {
     let n: Int
     var size: CGFloat = 20
     var body: some View {
-        Text(verbatim: "\(n)").font(.figure(11.5)).foregroundStyle(NirColor.onAccent)
+        Text(verbatim: "\(n)").font(.system(size: 11.5, weight: .semibold, design: .monospaced)).foregroundStyle(NirColor.onAccent)
             .frame(width: size, height: size).background(NirColor.accent, in: Circle())
             .accessibilityHidden(true)
     }

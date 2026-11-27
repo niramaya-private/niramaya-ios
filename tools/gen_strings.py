@@ -14,9 +14,15 @@ strings = {}
 for key, text in en.items():
     locs = {"en": {"stringUnit": {"state": "translated", "value": text}}}
     for lang, d in files.items():
-        if lang != "en" and key in d:
+        if lang == "en":
+            continue
+        if key in d:
             state = "needs_review" if (lang == "hi" and key in unreviewed) else "translated"
             locs[lang] = {"stringUnit": {"state": state, "value": d[key]}}
+        else:
+            # SwiftUI Text does not fall back to English when a language bundle lacks the key: it shows the raw key.
+            # So a missing translation is written as the English text, flagged as needing a translation.
+            locs[lang] = {"stringUnit": {"state": "needs_review", "value": text}}
     entry = {"extractionState": "manual", "localizations": locs}
     if key in unreviewed:
         entry["comment"] = "Hindi is machine drafted and unreviewed."

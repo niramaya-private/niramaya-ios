@@ -25,7 +25,7 @@ struct Doctor: Decodable, Identifiable { let id: String; let name: String? }
 struct Slot: Decodable, Identifiable { let startsAt: Date; let available: Bool; var id: Date { startsAt } }
 struct Appointment: Decodable, Identifiable { let id: String; let startsAt: Date; let status: String; let reason: String?; let doctor: String? }
 struct QRCode: Decodable { let qrString: String; let scanBefore: Date; let scopes: [String]; let accessMinutes: Int }
-struct Grant: Decodable, Identifiable { let id: String; let scopes: [String]; let expiresAt: Date; let granteeName: String?; let active: Bool }
+struct Grant: Decodable, Identifiable { let id: String; let scopes: [String]; let expiresAt: Date; let granteeName: String?; let active: Bool; let source: String? }
 struct Cite: Decodable { let sourceType: String; let sourceId: String; let text: String }
 struct Sentence: Decodable, Identifiable { let text: String; let cites: [String]; var id: String { text } }
 struct AskResult: Decodable {

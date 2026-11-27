@@ -29,7 +29,7 @@ final class QRVM {
         do {
             try? await APIClient.shared.fire("DELETE", "/api/patients/me/qr", body: Optional<Empty>.none)
             await loadGrants()
-            for g in grants where g.active { try await APIClient.shared.fire("DELETE", "/api/patients/me/access-grants/\(g.id)", body: Optional<Empty>.none) }
+            for g in grants where g.active && g.source == "qr" { try await APIClient.shared.fire("DELETE", "/api/patients/me/access-grants/\(g.id)", body: Optional<Empty>.none) }
             code = nil; image = nil; ended = true
             await loadGrants()
         } catch { self.error = (error as? APIError).map { L.error($0.code, fallback: $0.message) } ?? error.localizedDescription }
@@ -85,6 +85,7 @@ struct ShareSheet: View {
             previousBrightness = Self.screen?.brightness ?? 0.5
             #if DEBUG
             if Launch.has("-qrmake") { await vm.make() }
+            if Launch.has("-qrrevoke") { await vm.make(); try? await Task.sleep(for: .seconds(2)); await vm.revoke() }
             #endif
             await vm.loadGrants()
             while !Task.isCancelled { try? await Task.sleep(for: .seconds(3)); await vm.loadGrants() }
@@ -100,9 +101,9 @@ struct ShareSheet: View {
             if vm.ended { Notice("share.revoked", severity: .info) }
             if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.make() } } }
             NirGroup(header: "qr.choose") {
-                ToggleRow(title: "qr.read", hint: nil, isOn: .constant(true), locked: true)
-                ToggleRow(title: "share.record_consult", hint: nil, isOn: $vm.allowRecord)
-                ToggleRow(title: "share.add_to_records", hint: nil, isOn: $vm.allowWrite)
+                ToggleRow(title: "qr.read", hint: nil, isOn: .constant(true), locked: true).padding(.vertical, 4)
+                ToggleRow(title: "share.record_consult", hint: nil, isOn: $vm.allowRecord).padding(.vertical, 4)
+                ToggleRow(title: "share.add_to_records", hint: nil, isOn: $vm.allowWrite).padding(.vertical, 4)
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text("qr.duration").font(.ui(13, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).padding(.horizontal, 4)
@@ -146,7 +147,7 @@ struct ShareSheet: View {
                         Spacer(minLength: 8)
                         Text(verbatim: Self.durationText(c.accessMinutes)).font(.figure(14, relativeTo: .footnote)).foregroundStyle(NirColor.ink)
                     }
-                    .frame(minHeight: 44)
+                    .padding(.vertical, 4).frame(minHeight: 44)
                     .accessibilityElement(children: .combine)
                 }
                 Button(role: .destructive) { confirmRevoke = true } label: { Text("share.revoke") }
@@ -185,7 +186,7 @@ struct ShareSheet: View {
             if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(NirColor.accent) }
             else { Image(systemName: "minus").font(.system(size: 13, weight: .bold)).foregroundStyle(NirColor.dim) }
         }
-        .frame(minHeight: 44)
+        .padding(.vertical, 4).frame(minHeight: 44)
         .accessibilityElement(children: .combine)
         .accessibilityValue(Text(on ? "qr.allowed" : "qr.not_allowed"))
     }

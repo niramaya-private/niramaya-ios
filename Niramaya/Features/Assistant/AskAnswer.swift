@@ -142,7 +142,7 @@ struct AskRefusalCard: View {
             Spacer(minLength: 0)
             if action != nil { Chevron() }
         }
-        .frame(minHeight: 44)
+        .padding(.vertical, 6).frame(minHeight: 44)
         if let action { Button { Haptic.selection(); action() } label: { row.contentShape(Rectangle()) }.buttonStyle(.plain) } else { row }
     }
 }
