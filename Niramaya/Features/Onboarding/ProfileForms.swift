@@ -70,9 +70,9 @@ struct AboutForm: View {
                                 .foregroundStyle(on ? NirColor.background : NirColor.ink)
                                 .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity, minHeight: 48)
-                                .background(on ? NirColor.ink : NirColor.surface, in: Capsule())
-                                .overlay(Capsule().strokeBorder(on ? NirColor.ink : NirColor.line, lineWidth: 1))
-                                .contentShape(Capsule())
+                                .background(on ? NirColor.ink : NirColor.surface, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(on ? NirColor.ink : NirColor.line, lineWidth: 1))
+                                .contentShape(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(on ? .isSelected : [])
@@ -161,12 +161,12 @@ struct AvatarChooser: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            ColorField(current.fill, padding: 20) {
-                Image(current.asset).resizable().scaledToFit()
-                    .frame(maxWidth: .infinity).frame(height: 230)
-                    .id(current.asset)
-                    .transition(.opacity)
-            }
+            Image(current.asset).resizable().scaledToFit()
+                .frame(maxWidth: .infinity).frame(height: 230)
+                .id(current.asset)
+                .transition(.opacity)
+                .padding(20)
+                .background(NirColor.wash, in: RoundedRectangle(cornerRadius: NirRadius.panel, style: .continuous))
             .animation(.easeOut(duration: 0.16), value: current)
             .accessibilityIdentifier("avatar-big")
             .accessibilityLabel(Text("onboarding.illustration.a11y"))

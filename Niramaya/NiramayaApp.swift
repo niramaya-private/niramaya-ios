@@ -68,7 +68,7 @@ struct RootView: View {
         ZStack {
             Group {
                 switch stage {
-                case "launching": SplashView(still: true)
+                case "launching": if splashHeld { NirColor.pine.ignoresSafeArea() } else { SplashView(still: true) }
                 case "welcome":
                     WelcomeView(onFinished: { m in mode = m; welcomed = true }, startPage: cameBack ? WelcomeView.count - 1 : 0)
                         .overlay(alignment: .top) { ToastHost().padding(.top, 58) }

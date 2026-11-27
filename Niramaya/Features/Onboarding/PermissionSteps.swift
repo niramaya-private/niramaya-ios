@@ -12,7 +12,7 @@ struct HealthStep: View {
     @State private var offer: (heightCm: Double?, weightKg: Double?)?
 
     var body: some View {
-        StepScaffold(index: 4, title: "onboarding.health.title", subtitle: "onboarding.health.sub", onBack: back) {
+        StepScaffold(index: 4, title: "onboarding.health.title", onBack: back) {
             if let offer { prefill(offer) } else {
                 RowGroup { ForEach(HType.allCases) { t in Row(icon: t.icon, title: Text(LocalizedStringKey(t.nameKey))) } }
                 Text("onboarding.health.note").font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
@@ -81,14 +81,11 @@ struct NotificationsStep: View {
     @State private var error: String?
 
     var body: some View {
-        StepScaffold(index: 5, title: "onboarding.notify.title", subtitle: "onboarding.notify.sub", onBack: back) {
-            ColorField(NirColor.blue, padding: 20) {
-                VStack(alignment: .leading, spacing: 16) {
-                    line("pills", "onboarding.notify.a")
-                    line("envelope", "onboarding.notify.b")
-                }
+        StepScaffold(index: 5, title: "onboarding.notify.title", onBack: back) {
+            RowGroup {
+                Row(icon: "pills", title: Text("onboarding.notify.a"))
+                Row(icon: "envelope", title: Text("onboarding.notify.b"))
             }
-            Text("onboarding.notify.note").font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
             if let error { Notice(verbatim: error, severity: .info) }
         } footer: {
             BusyButton(key: "onboarding.notify.allow", busy: busy, id: "notify-allow") { Task { await decide(allow: true) } }
@@ -98,15 +95,6 @@ struct NotificationsStep: View {
         .task {
             try? await Task.sleep(for: .milliseconds(1200))
             if Launch.auto("notify-allow") { await decide(allow: true) } else if Launch.auto("notify-notnow") { await decide(allow: false) }
-        }
-    }
-
-    private func line(_ icon: String, _ key: LocalizedStringKey) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon).font(.system(size: 16, weight: .semibold))
-                .frame(width: 40, height: 40).background(Color(hex: 0xFFFDFB).opacity(0.62), in: Circle()).accessibilityHidden(true)
-            Text(key).font(.ui(16, .uiMedium, relativeTo: .callout)).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
         }
     }
 

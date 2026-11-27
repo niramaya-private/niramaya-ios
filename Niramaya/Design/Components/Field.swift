@@ -33,9 +33,9 @@ struct Field: View {
                 if let unit { Text(verbatim: unit).font(.figure(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
             }
             .padding(.horizontal, 20)
-            .frame(minHeight: 54)
-            .background(NirColor.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(focused ? NirColor.ink : NirColor.line, lineWidth: focused ? 2 : 1))
+            .frame(minHeight: 52)
+            .background(NirColor.surface, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(focused ? NirColor.ink : NirColor.line, lineWidth: focused ? 2 : 1))
             if let error {
                 Label { Text(error) } icon: { Image(systemName: "exclamationmark.circle.fill") }
                     .font(.ui(13.5, relativeTo: .footnote))

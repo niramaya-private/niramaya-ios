@@ -13,6 +13,7 @@ struct OnboardingFlow: View {
     @State private var draft: ProfileDraft
     @State private var seed: String?
     @State private var forward = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(profile: PatientProfile?) {
         let start: Step = switch profile?.onboarding.nextStep { case "body": .body; case "avatar": .avatar; case "health": .health; case "notifications": .notifications; case "finish": .done; default: .about }
@@ -37,13 +38,13 @@ struct OnboardingFlow: View {
             }
         }
         .id(step)
-        .transition(.asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity), removal: .opacity))
+        .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity), removal: .opacity))
         .background(NirColor.background.ignoresSafeArea())
     }
 
     private func go(_ s: Step, back: Bool = false) {
         forward = !back
-        withAnimation(.smooth(duration: 0.28)) { step = s }
+        withAnimation(reduceMotion ? .easeOut(duration: NirMotion.Duration.quick) : .smooth(duration: 0.28)) { step = s }
     }
 }
 
@@ -51,10 +52,7 @@ struct OnboardingFlow: View {
 struct StepScaffold<Content: View, Footer: View>: View {
     let index: Int
     let title: LocalizedStringKey
-    var subtitle: LocalizedStringKey?
     var onBack: (() -> Void)?
-    /// The mascot beside the title: calm by default, concerned when the step shows a problem, happy on the last page.
-    var mood: AuthMascot.Mood = .calm
     @ViewBuilder var content: Content
     @ViewBuilder var footer: Footer
 
@@ -66,30 +64,20 @@ struct StepScaffold<Content: View, Footer: View>: View {
                         .buttonStyle(.kitQuiet).accessibilityIdentifier("back")
                 } else { Color.clear.frame(width: 1, height: 44) }
                 Spacer()
-                StepDots(current: index, total: OnboardingFlow.total)
             }
             .padding(.horizontal, 24).padding(.top, 4)
+            StepBar(current: index, total: OnboardingFlow.total).padding(.horizontal, 24).padding(.top, 4)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    HStack(alignment: .top, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(title)
-                                .font(.display(34, relativeTo: .largeTitle)).tracking(-34 * 0.02)
-                                .foregroundStyle(NirColor.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityAddTraits(.isHeader)
-                            if let subtitle {
-                                Text(subtitle).font(.ui(16, relativeTo: .body)).foregroundStyle(NirColor.dim2)
-                                    .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                        AuthMascot(mood: mood, size: 30)
-                    }
+                VStack(alignment: .leading, spacing: 24) {
+                    Text(title)
+                        .font(.display(32, relativeTo: .largeTitle)).tracking(-32 * 0.02)
+                        .foregroundStyle(NirColor.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
                     content
                 }
-                .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 24)
+                .padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -103,23 +91,22 @@ struct StepScaffold<Content: View, Footer: View>: View {
     }
 }
 
-/// Seven dots: the ones behind you are ink, this one is long, the ones ahead are outlines.
-struct StepDots: View {
+/// Progress as one thin bar: the part behind you and this step is ink, the rest a hairline. It grows by scaling, once per step.
+struct StepBar: View {
     let current: Int   // 0 based
     let total: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<total, id: \.self) { i in
-                Capsule()
-                    .fill(i <= current ? NirColor.ink : Color.clear)
-                    .overlay(Capsule().strokeBorder(i <= current ? NirColor.ink : NirColor.line, lineWidth: 1))
-                    .frame(width: i == current ? 22 : 8, height: 8)
+        RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(NirColor.line).frame(height: 3)
+            .overlay(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(NirColor.ink)
+                    .frame(height: 3)
+                    .scaleEffect(x: CGFloat(current + 1) / CGFloat(max(total, 1)), anchor: .leading)
             }
-        }
-        .animation(.smooth(duration: 0.25), value: current)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(L.t("firstrun.step", current + 1, total)))
+            .animation(reduceMotion ? nil : .easeOut(duration: NirMotion.Duration.standard), value: current)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(L.t("firstrun.step", current + 1, total)))
     }
 }
 
@@ -151,7 +138,7 @@ private struct AboutStep: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        StepScaffold(index: 1, title: "onboarding.about.title", subtitle: "onboarding.about.sub", mood: draft.banner == nil ? .calm : .concerned) {
+        StepScaffold(index: 1, title: "onboarding.about.title") {
             AboutForm(draft: draft)
             if let b = draft.banner { Notice(verbatim: b, severity: .info) }
         } footer: {
@@ -170,7 +157,7 @@ private struct BodyStep: View {
     @Environment(ProfileStore.self) private var store
 
     var body: some View {
-        StepScaffold(index: 2, title: "onboarding.body.title", subtitle: "onboarding.body.sub", onBack: back, mood: draft.banner == nil ? .calm : .concerned) {
+        StepScaffold(index: 2, title: "onboarding.body.title", onBack: back) {
             BodyForm(draft: draft, bmi: store.profile?.bmi)
             if let b = draft.banner { Notice(verbatim: b, severity: .info) }
         } footer: {
@@ -199,7 +186,7 @@ private struct AvatarStep: View {
     private var group: String { store.profile?.avatarGroup ?? "xa" }
 
     var body: some View {
-        StepScaffold(index: 3, title: "onboarding.avatar.title", subtitle: "onboarding.avatar.sub", onBack: back, mood: error == nil ? .calm : .concerned) {
+        StepScaffold(index: 3, title: "onboarding.avatar.title", onBack: back) {
             AvatarChooser(group: group, seed: $seed)
             if let error { Notice(verbatim: error, severity: .info) }
         } footer: {
@@ -223,20 +210,14 @@ private struct DoneStep: View {
     @State private var busy = false
     @State private var error: String?
 
-    private var first: String { (store.profile?.name ?? "").split(separator: " ").first.map(String.init) ?? "" }
-
     var body: some View {
-        StepScaffold(index: 6, title: "onboarding.done.title", onBack: back, mood: error == nil ? .happy : .concerned) {
+        StepScaffold(index: 6, title: "onboarding.done.title", onBack: back) {
             VStack(spacing: 20) {
                 if let key = AvatarKey(seed) {
-                    ColorField(key.fill, padding: 20) {
-                        Image(key.asset).resizable().scaledToFit().frame(maxWidth: .infinity).frame(height: 220)
-                    }
+                    Image(key.asset).resizable().scaledToFit().frame(maxWidth: .infinity).frame(height: 220).padding(20)
+                        .background(NirColor.wash, in: RoundedRectangle(cornerRadius: NirRadius.panel, style: .continuous))
                     .accessibilityHidden(true)
                 }
-                Text(first.isEmpty ? L.t("onboarding.done.line_plain") : L.t("onboarding.done.line", first))
-                    .font(.ui(17, relativeTo: .body)).foregroundStyle(NirColor.dim2).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                 if let error { Notice(verbatim: error, severity: .info) }
             }
         } footer: {
