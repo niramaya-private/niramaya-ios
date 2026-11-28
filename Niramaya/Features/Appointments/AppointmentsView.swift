@@ -131,13 +131,13 @@ struct AppointmentsView: View {
             }
         }
         .confirmationDialog(Text("appt.cancel.confirm"), isPresented: Binding(get: { confirmCancel != nil }, set: { if !$0 { confirmCancel = nil } }), titleVisibility: .visible) {
-            Button("appt.cancel", role: .destructive) {
+            Button("appt.cancel.yes", role: .destructive) {
                 if let a = confirmCancel {
                     vm.hidden.insert(a.id)
                     toasts.deferred(L.t("appt.toast_cancelled"), undo: { vm.hidden.remove(a.id) }) { Task { @MainActor in await vm.cancel(a); await badges.refresh() } }
                 }
             }
-            Button("common.cancel", role: .cancel) {}
+            Button("appt.keep", role: .cancel) {}
         }
         .sheet(item: $moving) { a in RescheduleSheet(appointment: a, vm: vm) }
         .sheet(item: $checkinFor) { a in CheckinSheet(appointment: a, existing: vm.checkin(for: a)) { await vm.load() } }

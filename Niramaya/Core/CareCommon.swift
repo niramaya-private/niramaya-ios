@@ -33,3 +33,6 @@ func plainText(_ s: String?) -> String? { DoctorMessage.plain(s) }
 
 /// A request body that is only text fields. Keys are the API's snake case names.
 typealias Body = [String: String]
+
+/// Upper-cases the first letter so joined labels read like the rest of the sentence-case UI.
+func sentenceCase(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }

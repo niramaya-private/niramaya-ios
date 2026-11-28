@@ -62,7 +62,7 @@ struct PrivacyView: View {
                                 Spacer(minLength: 8)
                                 if g.emergency { SeverityChip(severity: .stop) }
                             }
-                            Text(verbatim: g.scopes.map { L.t("scope.\($0)") }.joined(separator: ", ")).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
+                            Text(verbatim: sentenceCase(g.scopes.map { L.t("scope.\($0)") }.joined(separator: ", "))).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
                             Text(g.active ? L.t("privacy.until", g.until.formatted(date: .abbreviated, time: .shortened)) : L.t("privacy.ended")).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
                             if g.active {
                                 Button(role: .destructive) { Haptic.rigid(); Task { await revoke(g) } } label: { Text("share.revoke").frame(minHeight: 44, alignment: .leading) }

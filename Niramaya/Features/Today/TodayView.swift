@@ -187,6 +187,7 @@ struct TodayView: View {
                         Label("home.take_now", systemImage: "checkmark").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("take-\(d.name)")
+                    .disabled(due.timeIntervalSinceNow > 2 * 3600)
                     if missed {
                         Button { Task { await doses.markSkipped(d) } } label: { Text("today.skip").frame(maxWidth: .infinity) }.buttonStyle(.kit(.secondary, fullWidth: true))
                     } else {

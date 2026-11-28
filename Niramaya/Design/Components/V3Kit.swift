@@ -231,7 +231,7 @@ struct ConnectionRow: View {
 
     @ViewBuilder private func factValue(_ f: ConnectionFact) -> some View {
         if let d = f.date {
-            Text(verbatim: "\(d.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(L.locale))), \(d.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated).locale(L.locale)))")
+            Text(verbatim: d.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(L.locale)))
                 .font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.ink).multilineTextAlignment(.trailing)
         } else if let v = f.value, !v.isEmpty {
             Text(verbatim: v).font(.ui(13.5, .uiMedium, relativeTo: .footnote)).foregroundStyle(NirColor.ink).multilineTextAlignment(.trailing)

@@ -8,7 +8,7 @@ private func flowText(_ f: DataFlow) -> String {
 }
 
 private func scopeText(_ scopes: [String]) -> String? {
-    scopes.isEmpty ? nil : scopes.map { L.t("scope.\($0)") }.joined(separator: ", ")
+    scopes.isEmpty ? nil : sentenceCase(scopes.map { L.t("scope.\($0)") }.joined(separator: ", "))
 }
 
 /// Which clinic desk devices are connected to me and what Apple Health has sent. Every value is the API's or HealthKit's.
