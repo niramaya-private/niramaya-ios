@@ -184,15 +184,17 @@ struct AppointmentsView: View {
     /// One upcoming visit: when, who, why, whether the doctor confirmed, and what can still be done about it.
     private func upcomingCard(_ a: Appointment) -> some View {
         NirGroup {
-            AdaptiveStack(spacing: 16, alignment: .top) {
-                NirFigure(value: Fmt.time(a.startsAt), caption: nil, scale: .large)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink)
-                    if let d = a.doctor { Text(verbatim: d).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
-                    if let r = a.reason, r != "-" { Text(verbatim: plainText(r) ?? "").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
-                    if let old = a.rescheduledFrom { Text(verbatim: L.t("appt.moved_from", Fmt.weekdayDayMonth(old) + ", " + Fmt.time(old))).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 16) {
+                    NirFigure(value: Fmt.time(a.startsAt), caption: nil, scale: .large).fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink)
+                        if let d = a.doctor { Text(verbatim: d).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
+                        if let r = a.reason, r != "-" { Text(verbatim: plainText(r) ?? "").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
+                        if let old = a.rescheduledFrom { Text(verbatim: L.t("appt.moved_from", Fmt.weekdayDayMonth(old) + ", " + Fmt.time(old))).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Spacer(minLength: 0)
                 confirmationTag(a)
             }
             .padding(.vertical, 14)

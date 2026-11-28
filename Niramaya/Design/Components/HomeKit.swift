@@ -337,9 +337,16 @@ extension ListRow where Leading == IconDisc {
 // MARK: - Chip tabs
 
 /// A row of tabs that scrolls sideways when the words are long (Hindi). The selected tab is ink.
+private struct ChipTabsWidth: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 struct ChipTabs<T: Hashable>: View {
     let options: [(T, LocalizedStringKey)]
     @Binding var selection: T
+    @State private var contentWidth: CGFloat = 0
+    @State private var viewWidth: CGFloat = 0
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -360,8 +367,13 @@ struct ChipTabs<T: Hashable>: View {
                     }
                 }
                 .padding(.horizontal, KitLayout.gutter)
+                .background(GeometryReader { g in Color.clear.preference(key: ChipTabsWidth.self, value: g.size.width) })
             }
             .padding(.horizontal, -KitLayout.gutter)
+            .background(GeometryReader { g in Color.clear.onAppear { viewWidth = g.size.width }.onChange(of: g.size.width) { _, w in viewWidth = w } })
+            .onPreferenceChange(ChipTabsWidth.self) { contentWidth = $0 }
+            // When the chips are wider than the screen the last one fades out, which says "there is more, swipe".
+            .mask(LinearGradient(stops: contentWidth > viewWidth + 1 ? [.init(color: .black, location: 0), .init(color: .black, location: 0.9), .init(color: .clear, location: 1)] : [.init(color: .black, location: 0), .init(color: .black, location: 1)], startPoint: .leading, endPoint: .trailing))
             .onChange(of: selection) { _, new in
                 if let i = options.firstIndex(where: { $0.0 == new }) { withAnimation(.smooth(duration: 0.2)) { proxy.scrollTo(i, anchor: .center) } }
             }

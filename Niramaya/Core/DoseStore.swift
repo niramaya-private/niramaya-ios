@@ -59,7 +59,10 @@ final class DoseStore {
     func markTaken(_ d: Dose, toasts: ToastCenter) {
         Haptic.success()
         optimistic[d.id] = "taken"
-        toasts.deferred(L.t("dose.toast_taken", d.name), undo: { [weak self] in self?.optimistic[d.id] = nil }) { [weak self] in
+        // Written to disk at once: if the app is closed inside the 5 second Undo window, the next launch still sends it.
+        let pending = PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: "taken")
+        enqueue(pending)
+        toasts.deferred(L.t("dose.toast_taken", d.name), undo: { [weak self] in self?.optimistic[d.id] = nil; self?.dequeue(pending) }) { [weak self] in
             Task { @MainActor in await self?.send(d, "taken") }
         }
     }
@@ -69,14 +72,14 @@ final class DoseStore {
     private func send(_ d: Dose, _ status: String) async {
         do {
             try await APIClient.shared.fire("POST", "/api/patients/me/doses", body: ["medication_id": d.medicationId, "scheduled_at": JSON.iso(d.scheduledAt), "status": status])
+            dequeue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: status))
             optimistic[d.id] = nil
             today = (try? await APIClient.shared.get("/api/patients/me/doses", as: [Dose].self)) ?? today
             cache(today)
             if let i = week.indices.last { week[i] = DayDoses(day: week[i].day, doses: today) }
         } catch let e as APIError where e.code == "NETWORK_ERROR" {
-            queue.append(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: status))
-            savePending()
-        } catch { optimistic[d.id] = nil; self.error = (error as? APIError).map { L.error($0.code, fallback: $0.message) } ?? error.localizedDescription }
+            enqueue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: status))
+        } catch { dequeue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: status)); optimistic[d.id] = nil; self.error = (error as? APIError).map { L.error($0.code, fallback: $0.message) } ?? error.localizedDescription }
     }
 
     func snooze(_ d: Dose, toasts: ToastCenter) {
@@ -96,6 +99,13 @@ final class DoseStore {
     var queue: [PendingDose] = (try? JSONDecoder().decode([PendingDose].self, from: UserDefaults.standard.data(forKey: "doseQueue") ?? Data())) ?? []
     var cachedAt: Date? = UserDefaults.standard.object(forKey: "dosesCachedAt") as? Date
     var waiting: Int { queue.count }
+
+    private func enqueue(_ p: PendingDose) {
+        if !queue.contains(where: { $0.medicationId == p.medicationId && $0.scheduledAt == p.scheduledAt }) { queue.append(p); savePending() }
+    }
+    private func dequeue(_ p: PendingDose) {
+        queue.removeAll { $0.medicationId == p.medicationId && $0.scheduledAt == p.scheduledAt }; savePending()
+    }
 
     private func savePending() { UserDefaults.standard.set(try? JSONEncoder().encode(queue), forKey: "doseQueue") }
 
