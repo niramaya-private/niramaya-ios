@@ -1,11 +1,43 @@
 # niramaya-ios
 
-Patient app: health dashboard, Apple Health sync, medications, QR, voice agent.
+Patient app for the Niramaya capstone. SwiftUI, iOS 17+, no third party packages. Decision support only, synthetic data only.
 
-Part of the Niramaya capstone. Decision support only, synthetic data only. Workspace rules and skills live in niramaya-docs.
+## Run on the simulator
+```
+cd ../niramaya-api && docker compose up -d      # the backend, see its README
+xcodegen generate
+xcodebuild -scheme Niramaya -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build CODE_SIGN_IDENTITY="-" build
+xcrun simctl boot "iPhone 18 Pro"; xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/Niramaya.app
+xcrun simctl launch booted app.niramaya.patient
+```
+Sign in with `sita.<id>@example.com` (create the demo story with `docker compose exec -T api python -m scripts.seed_demo`). The demo server returns the login code and the app fills it in.
 
-## Stack
-SwiftUI, HealthKit, xcodegen, iOS 17+.
+## Server address
+It is the `API_BASE_URL` build setting in `project.yml` (default `http://localhost:8000`). For a real phone, set it to your Mac's address or the AWS URL and rebuild.
 
-## Run
-Not scaffolded yet.
+## Strings
+`i18n/<lang>.json` is the source. `python3 tools/gen_strings.py` writes `Niramaya/Resources/Localizable.xcstrings`. English is complete, other languages fall back to English for keys they lack.
+
+## Design system and screens (phase 21 redesign)
+The look is the product theme of the web app and the landing page: paper background, deep pine ink, mint, with saffron and rose as accents, flat 2D, serif titles. All colours are in `Niramaya/Design/Tokens/NirColor.swift` (the values of `niramaya-web/src/app/tokens.css`), the type in `NirFonts.swift` and `NirType.swift`, and shared components in `Design/Components`, `Design/Kit` and `Design/Mascot` (the Nirmaya mascot: mint body, pine eyes, saffron ring, flat). Fonts (Fraunces for titles, Geist for text and figures, Noto Serif and Noto Sans Devanagari as the Hindi and Marathi cascade, all OFL, licences included) are bundled in `Niramaya/Resources/Fonts` and registered through `UIAppFonts` in `project.yml`. The app is light only (`UIUserInterfaceStyle` Light).
+
+Structure: five tabs, Today, Medicines, Records, Messages, More. Ask is not a tab and is in no bar: it is the pine "Ask Nirmaya" card on Today and opens full screen (the title and one Close button). The profile has one entry, the first row of More. Tab roots have no navigation bar. Amber and red only ever mean clinical risk (so the Messages tab has no red badge). Draft is a dashed chip, Confirmed a solid chip, Unknown a dash. The decision support and synthetic data text is on the About page only.
+
+Ask streams from `/api/patients/me/ask` (events: step, sentence, citations, done, refusal, emergency, smalltalk) and shows the steps as rows (a spinner, then a check). Voice goes to `/api/voice/turn` (Sarvam speech), with Apple Speech on the phone as the fallback. Apple Health is read only, with observer queries and background delivery, and a sync every time the app opens.
+
+## Debug launch arguments (DEBUG builds only)
+Also: `-skipwelcome 1` (go straight to sign in), `-welcomepage 0..3` (start the welcome cards on that card), `-splashat <ms>` (freeze the splash at that moment), `-autosignout <s>` and `-autoexpire <s>` (sign out, or end the session as if it could not be renewed, after that many seconds), `-wrongcode 1` (the code page with the wrong code message). Phase 16 added: `-signout 1`, `-state offline`, `-fakeflags 1` (sample safety questions, send will be refused by the API), `-listening 1` (shows the listening screen), `-seg results|documents|prescriptions`, and `-open` now takes `today, medicine, visit, qr, appointments, privacy, health, healthdenied, safety, safetyinfo, emergency, logincode`.
+
+`-autologin <identifier>`, `-tab 0..4` (Today, Medicines, Records, Messages, More; `-open` picks the tab by itself), `-open ask` (the assistant), `-opensource 1` (with `-ask`, opens the first source), `-forceonb 1` (shows onboarding for a finished profile), `-open settings|rx|rxpdf`, `-take <medicine>`, `-ask "<question>"`, `-autovoice "<phrase>"` (fake speech), `-autoqr [record]` (also writes the code to Documents/last_qr.txt), `-book`, `-autosync -fakehealth 1`, `-seedhealth` (writes sample data into Apple Health), `-lang <code>`, `-noreminders 1`. They call the same code the buttons call, so a script can drive and check the app.
+
+## Messages (phase 18)
+Updates the doctor sends from the web app arrive in Messages (the Messages tab, or the banner on Today). `GET /api/patients/me/messages` every 60 seconds while the app is active, on open and on pull to refresh; opening one marks it read (`POST .../read`, optimistic, rolled back quietly on failure). The text is plain text only, never markup or a link. More has the unread count and the tab bar badge. Debug arguments: `-open messages` (the list), `-open messagedetail [-msgindex N]` (one message), `-fakemessages N` (N made up messages, 0, 3, 5 or 100, including a very long one, Hindi and Malayalam; nothing is sent to the API), `-signinid <identifier> -signincode <code>` (sign in with a code planted in the database, never asks the server to send one).
+
+## Health data
+Needs a real iPhone for real data. The app only reads six types (steps, heart rate, sleep, blood pressure, glucose, weight) and never writes. Apple Health authorization is a system sheet that must be tapped. The simulator can be filled with the debug `-seedhealth` or the Health app.
+
+## Sign up and onboarding (phase 19)
+Create account and I already have an account are on Welcome. Sign up is the same one time code as sign in; a new address gets a patient account and the API's `next_step` says which step comes next (about, body, avatar, health, notifications, done), so a killed app resumes in place. Illustrations are bundled SVGs from DiceBear Lorelei (CC0), made by `tools/gen_avatars.py`. Debug launch arguments: `-signup 1`, `-onbstep 1..6`, `-onbdraft "name,age,sex,height,weight"`, `-onbauto about,body,avatar,health-connect,health-notnow,notify-allow,notify-notnow,done` (presses those buttons itself), `-apidown 1` (profile fetch fails), `-open editprofile`, `-tab 4`.
+
+## Ask Nirmaya (phase 21, spec 0036 section B)
+Full screen: History, the serif title, Close. Empty state: the mascot, a greeting with your first name, "Talk hands free" and suggestion cards drawn from your own record (only groups you have data for). A conversation has pine bubbles on the right, white Nirmaya cards on the left (steps, Draft chip, Translated chip with Show English, numbered citation badges, Sources chips that open a sheet with the exact text), calm refusal cards, a rose emergency card with a large Call 112 button, and a floating composer (language, text, mic, send or hands free). The mic opens a dark pill with the live waveform, pause, cross and tick; hold also works. Hands free mode is the mascot and the waveform only, it listens, answers aloud and listens again. History is kept on the phone only (Application Support, file protection, wiped on sign out). Debug launch arguments: `-askdemo conv|long|steps|stepsdone|refusal|advice|emergency|translated|error|speaking|listening|voicemode|voicemodespeak|history|sources|empty` loads a canned conversation without calling the API, `-asktype "text"` fills the composer, `-asksheet source|history|historyreal` opens a sheet.

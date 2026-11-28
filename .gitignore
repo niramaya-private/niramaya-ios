@@ -1,4 +1,10 @@
 .DS_Store
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcodeproj
 .env
-.env.*
-!.env.example
+build-device/
+build-*/
+design-audit/
