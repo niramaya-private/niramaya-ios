@@ -176,6 +176,8 @@ struct MainTabs: View {
     @Environment(DoseStore.self) private var doses
     @Environment(MessagesStore.self) private var messages
     @Environment(BadgeStore.self) private var badges
+    @Environment(ThreadsStore.self) private var threads
+    @Environment(RealtimeClient.self) private var realtime
 
     var body: some View {
         @Bindable var app = app
@@ -186,7 +188,7 @@ struct MainTabs: View {
             Tab("tab.care", systemImage: "cross.case", value: 2) { NavigationStack { RecordsView() } }
                 .badge(b.tasksOverdue + b.tasksOpen)
             Tab("tab.messages", systemImage: "envelope", value: 3) { NavigationStack { MessagesView() } }
-                .badge(b.threadsUnread + messages.unread)  // no red badge: red means clinical risk only, unread shows as the banner on Today and a count here
+                .badge(max(b.messagesUnread, threads.unreadTotal))  // conversations only; system items are the bell on Today. No red badge: red means clinical risk only
             Tab("tab.more", systemImage: "ellipsis", value: 4) { MoreView() }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
@@ -197,6 +199,9 @@ struct MainTabs: View {
         .fullScreenCover(item: Binding(get: { app.showAsk ? nil : app.emergency }, set: { app.emergency = $0 })) { info in EmergencyView(info: info) }
         .task {
             await badges.refresh()
+            #if DEBUG
+            DebugFakes.schedule(realtime)
+            #endif
             await app.loadFlags()
             await doses.flushQueue()
             await HealthSyncCenter.shared.syncOnOpen(app)

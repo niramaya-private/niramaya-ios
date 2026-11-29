@@ -1112,5 +1112,14 @@
   "home.latest": "ताज़ा रीडिंग",
   "home.bp": "रक्तचाप",
   "home.bp.unit": "mmHg",
-  "dose.sheet.open_hint": "खुराक का विवरण खोलता है"
+  "dose.sheet.open_hint": "खुराक का विवरण खोलता है",
+  "messages.load_failed": "संदेश लोड नहीं हो सके।",
+  "thread.seen": "देखा गया",
+  "notif.title": "सूचनाएँ",
+  "notif.mark_all": "सभी पढ़ी हुई करें",
+  "notif.empty": "कुछ नया नहीं। रिमाइंडर, नतीजे और क्लिनिक के जवाब यहाँ दिखेंगे।",
+  "notif.failed": "सूचनाएँ लोड नहीं हो सकीं।",
+  "notif.today": "आज",
+  "notif.yesterday": "कल",
+  "notif.unread_count": "%lld अपठित"
 }

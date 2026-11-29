@@ -1112,5 +1112,14 @@
   "home.latest": "Latest reading",
   "home.bp": "Blood pressure",
   "home.bp.unit": "mmHg",
-  "dose.sheet.open_hint": "Opens the dose details"
+  "dose.sheet.open_hint": "Opens the dose details",
+  "messages.load_failed": "Messages could not load.",
+  "thread.seen": "Seen",
+  "notif.title": "Notifications",
+  "notif.mark_all": "Mark all read",
+  "notif.empty": "Nothing new. Reminders, results and answers from your clinic will show up here.",
+  "notif.failed": "Notifications could not load.",
+  "notif.today": "Today",
+  "notif.yesterday": "Yesterday",
+  "notif.unread_count": "%lld unread"
 }

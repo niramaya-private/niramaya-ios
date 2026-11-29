@@ -71,7 +71,7 @@ struct TodayView: View {
     @Environment(Session.self) private var session
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
-    @Environment(MessagesStore.self) private var messages
+    @Environment(ThreadsStore.self) private var threads
     @Environment(ProfileStore.self) private var profiles
     @Environment(ToastCenter.self) private var toasts
     @Environment(TasksStore.self) private var tasks
@@ -82,6 +82,9 @@ struct TodayView: View {
     @State private var hc = HealthSyncCenter.shared
     @State private var route: TodayRoute?
     @State private var doseSheet: Dose?
+    @State private var showNotifs = false
+    @Environment(NotificationsStore.self) private var notifications
+    @Environment(BadgeStore.self) private var badges
     @ScaledMetric(relativeTo: .title) private var ringSize: CGFloat = 92
 
     private var firstName: String { (profiles.profile?.name ?? session.user?.name ?? "").split(separator: " ").first.map(String.init) ?? "" }
@@ -105,7 +108,7 @@ struct TodayView: View {
             weekBlock
             connectionsBlock
             if let a = vm.appointments.first { appointmentBlock(a) }
-            if let m = messages.items.first { messageBlock(m) }
+            if let t = threads.threads.first(where: { $0.lastMessage != nil }) { conversationBlock(t) }
             if let g = vm.goal { goalBlock(g) }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -113,11 +116,14 @@ struct TodayView: View {
             switch r { case .health: HealthStatusView(); case .connections: ConnectionsView(); case .tasks: TasksView() }
         }
         .nirSheet(item: $doseSheet) { d in DoseSheet(dose: d) }
+        .nirSheet(isPresented: $showNotifs, detents: [.medium, .large]) { NotificationsSheet() }
         .task {
             await refresh()
             await HealthSyncCenter.shared.syncOnOpen(app)
             await hc.loadStatus()
             await conns.load(offline: app.offline)
+            if !app.offline { await notifications.load() }
+            if Launch.open == "notifications" { showNotifs = true }
             if Launch.open == "reading" { route = .health }
             if Launch.open == "connections" { route = .connections }
             if Launch.open == "dosesheet", let d = doses.next ?? doses.today.first { doseSheet = d }
@@ -132,12 +138,24 @@ struct TodayView: View {
     private var header: some View {
         let h = Calendar.current.component(.hour, from: Date())
         let part = h < 12 ? "morning" : (h < 17 ? "afternoon" : "evening")
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: dateLine.uppercased()).font(.ui(12, .uiStrong, relativeTo: .caption)).tracking(0.8).foregroundStyle(NirColor.dim)
-            Text(verbatim: firstName.isEmpty ? L.t("today.greet.\(part).noname") : L.t("today.greet.\(part)", firstName))
-                .font(.display(34, relativeTo: .largeTitle)).tracking(-0.5).foregroundStyle(NirColor.ink)
-                .lineLimit(2).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+        let unread = max(notifications.unread, badges.value.notificationsUnread)
+        return HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: dateLine.uppercased()).font(.ui(12, .uiStrong, relativeTo: .caption)).tracking(0.8).foregroundStyle(NirColor.dim)
+                Text(verbatim: firstName.isEmpty ? L.t("today.greet.\(part).noname") : L.t("today.greet.\(part)", firstName))
+                    .font(.display(34, relativeTo: .largeTitle)).tracking(-0.5).foregroundStyle(NirColor.ink)
+                    .lineLimit(2).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Spacer(minLength: 0)
+            Button { Haptic.selection(); showNotifs = true } label: {
+                Image(systemName: "bell").font(.system(size: 18, weight: .semibold)).foregroundStyle(NirColor.ink)
+                    .frame(width: 44, height: 44).nirLayered(radius: 22)
+                    .overlay(alignment: .topTrailing) { if unread > 0 { Circle().fill(NirColor.accent).frame(width: 11, height: 11).overlay(Circle().strokeBorder(NirColor.background, lineWidth: 2)).offset(x: -3, y: 3).accessibilityHidden(true) } }
+            }
+            .buttonStyle(.kitPress)
+            .accessibilityLabel(Text("notif.title")).accessibilityValue(unread > 0 ? Text(L.t("notif.unread_count", unread)) : Text(verbatim: ""))
+            .accessibilityIdentifier("bell")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -146,7 +164,7 @@ struct TodayView: View {
         await doses.load(offline: app.offline)
         await vm.load(offline: app.offline)
         await app.loadFlags()
-        await messages.load(offline: app.offline)
+        await threads.load()
         if !app.offline { await tasks.load() }
     }
 
@@ -313,7 +331,7 @@ struct TodayView: View {
         ActionRow(items: [
             .init(icon: "sparkles", title: "home.qa.ask", identifier: "ask-card") { app.showAsk = true },
             .init(icon: "qrcode", title: "home.qa.qr", identifier: "qa-qr") { app.showShare = true },
-            .init(icon: "envelope", title: "home.qa.messages", badge: messages.unread, identifier: "qa-messages") { app.showMessages() },
+            .init(icon: "envelope", title: "home.qa.messages", badge: threads.unreadTotal, identifier: "qa-messages") { app.showMessages() },
             .init(icon: "waveform.path.ecg", title: "home.qa.reading", identifier: "qa-reading") { route = .health },
         ])
     }
@@ -431,12 +449,12 @@ struct TodayView: View {
         }
     }
 
-    private func messageBlock(_ m: DoctorMessage) -> some View {
+    private func conversationBlock(_ t: ConversationSummary) -> some View {
         HomeSection(header: SectionHeader("home.message", action: "home.see_all", perform: { app.showMessages() })) {
             Button { app.showMessages() } label: {
                 NirGroup {
-                    ListRow(title: Text(verbatim: DoctorMessage.plain(m.title) ?? ""), subtitle: Text(verbatim: m.previewText), unread: m.isUnread,
-                            leading: { IconDisc(symbol: m.kindIcon) }, trailing: { Chevron() })
+                    ListRow(title: Text(verbatim: t.counterpart.name ?? "\u{2013}"), subtitle: Text(verbatim: t.lastMessage.flatMap { plainText($0.body) } ?? ""), unread: t.unread > 0,
+                            leading: { IconDisc(symbol: "bubble.left") }, trailing: { Chevron() })
                 }
             }.buttonStyle(.plain).accessibilityIdentifier("messages-banner")
         }

@@ -1,0 +1,110 @@
+import SwiftUI
+
+/// System items in the one bottom sheet: dose reminders, results released, appointment changes, refill decisions, tasks. Grouped by day,
+/// newest first. Tap opens the thing it is about (the API's `target`) and marks it read. Conversations are not here: they are the Messages tab.
+struct NotificationsSheet: View {
+    @Environment(NotificationsStore.self) private var store
+    @Environment(AppState.self) private var app
+    @Environment(\.dismiss) private var dismiss
+
+    private var groups: [(day: Date, items: [AppNotification])] {
+        let cal = Calendar.current
+        let d = Dictionary(grouping: store.items) { cal.startOfDay(for: $0.createdAt) }
+        return d.keys.sorted(by: >).map { ($0, d[$0]!.sorted { $0.createdAt > $1.createdAt }) }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("notif.title").font(.display(26, relativeTo: .title2)).tracking(-0.3).foregroundStyle(NirColor.ink).accessibilityAddTraits(.isHeader)
+                Spacer()
+                if store.unread > 0 {
+                    Button { Haptic.selection(); store.markAllRead() } label: { Text("notif.mark_all").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).frame(minHeight: 44) }
+                        .buttonStyle(.plain)
+                }
+            }
+            if !store.loaded {
+                VStack(spacing: 10) { ForEach(0..<3, id: \.self) { _ in NirSkeletonCard(height: 64) } }
+            } else if store.failed && store.items.isEmpty {
+                Notice(verbatim: L.t("notif.failed"), severity: .info) { Task { await store.load() } }
+            } else if store.items.isEmpty {
+                EmptyState("notif.empty", symbol: "bell").padding(.vertical, 24).frame(maxWidth: .infinity)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        ForEach(groups, id: \.day) { g in
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(verbatim: dayTitle(g.day)).font(.ui(12, .uiStrong, relativeTo: .caption)).tracking(0.6).textCase(.uppercase).foregroundStyle(NirColor.dim)
+                                VStack(spacing: 0) {
+                                    ForEach(Array(g.items.enumerated()), id: \.element.id) { n, item in
+                                        if n > 0 { KitHairline() }
+                                        row(item)
+                                    }
+                                }
+                                .padding(.horizontal, 14).nirLayered()
+                            }
+                        }
+                    }
+                    .padding(.bottom, 20)
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+        .padding(.horizontal, KitLayout.gutter).padding(.top, 28)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task { if !store.loaded { await store.load() } }
+    }
+
+    private func dayTitle(_ d: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(d) { return L.t("notif.today") }
+        if cal.isDateInYesterday(d) { return L.t("notif.yesterday") }
+        return d.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(L.locale))
+    }
+
+    private func icon(_ n: AppNotification) -> String {
+        switch n.kind {
+        case let k where k.hasPrefix("appointment"): "calendar"
+        case "refill_decided": "pills"
+        case "task_assigned": "checklist"
+        case "summary_released": "doc.text"
+        case "doctor_update": "stethoscope"
+        case "referral_update": "arrow.triangle.branch"
+        default: "bell"
+        }
+    }
+
+    private func row(_ n: AppNotification) -> some View {
+        Button { open(n) } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: icon(n)).font(.system(size: 15, weight: .semibold)).foregroundStyle(NirColor.accent)
+                    .frame(width: 36, height: 36).background(NirColor.mintSoft, in: Circle()).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: n.text).font(.ui(15, n.unread ? .uiStrong : .ui, relativeTo: .subheadline)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                    Text(verbatim: Fmt.time(n.createdAt)).font(.nir(.mono, size: 12, relativeTo: .caption)).foregroundStyle(NirColor.dim2)
+                }
+                Spacer(minLength: 4)
+                if n.unread { Circle().fill(NirColor.accent).frame(width: 9, height: 9).padding(.top, 6).accessibilityHidden(true) }
+            }
+            .padding(.vertical, 12).frame(minHeight: 56).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: (n.unread ? L.t("messages.a11y.unread") + ". " : "") + n.text))
+    }
+
+    /// Mark read, close the sheet, then go to the screen the item is about.
+    private func open(_ n: AppNotification) {
+        Haptic.selection()
+        store.markRead(n.id)
+        guard let screen = n.target?.screen.lowercased() else { return }
+        dismiss()
+        switch screen {
+        case let s where s.hasPrefix("appointment"): app.care = .appointments; app.tab = 2
+        case let s where s.hasPrefix("task"), let s where s.hasPrefix("referral"): app.care = .records; app.tab = 2
+        case let s where s.hasPrefix("refill"), let s where s.hasPrefix("medic"): app.tab = 1
+        case let s where s.hasPrefix("message"), let s where s.hasPrefix("thread"), let s where s.hasPrefix("conversation"): app.tab = 3
+        case let s where s.hasPrefix("visit"), let s where s.hasPrefix("summary"), let s where s.hasPrefix("record"), let s where s.hasPrefix("result"): app.care = .records; app.tab = 2
+        default: break
+        }
+    }
+}
