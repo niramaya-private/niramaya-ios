@@ -1166,5 +1166,9 @@
   "trend.latest": "ताज़ा, %@",
   "trend.one_day": "अभी तक सिर्फ़ एक दिन",
   "trend.a11y": "%@, %@ का रुझान चार्ट",
-  "state.new": "नया"
+  "state.new": "नया",
+  "meds2.missed": "पहले छूटी",
+  "meds2.skip_all": "सभी छोड़ी हुई करें",
+  "meds2.show_more": "%lld और दिखाएँ",
+  "meds2.show_less": "कम दिखाएँ"
 }

@@ -17,11 +17,17 @@ struct MedicinesView: View {
 
     private var active: [Medication] { doses.meds.filter { $0.status == "active" } }
     private func open(_ d: Dose) -> Bool { let s = doses.status(d); return s == "pending" || s == "missed" }
-    /// Due now: late, or due within the next hour.
-    private var dueNow: [Dose] { Array(doses.today.filter { open($0) && (doses.status($0) == "missed" || doses.due($0) <= Date().addingTimeInterval(3600)) }.sorted { doses.due($0) < doses.due($1) }.prefix(3)) }
-    /// Everything still to do that is not one of the (at most three) big cards.
-    private var later: [Dose] { doses.today.filter { d in open(d) && !dueNow.contains { $0.id == d.id } }.sorted { $0.scheduledAt < $1.scheduledAt } }
+    /// Missed earlier today: the server says missed. Not a big card; a folded group with one tap to skip them all.
+    private var missed: [Dose] { doses.today.filter { doses.status($0) == "missed" }.sorted { $0.scheduledAt < $1.scheduledAt } }
+    /// Due now: still pending and due within the next hour, at most three big cards (the soonest).
+    private var dueNow: [Dose] { Array(doses.today.filter { doses.status($0) == "pending" && doses.due($0) <= Date().addingTimeInterval(3600) }.sorted { doses.due($0) < doses.due($1) }.prefix(3)) }
+    /// Everything still to do that is not a big card and not missed.
+    private var later: [Dose] { doses.today.filter { d in doses.status(d) == "pending" && !dueNow.contains { $0.id == d.id } }.sorted { $0.scheduledAt < $1.scheduledAt } }
     private var done: [Dose] { doses.today.filter { let s = doses.status($0); return s == "taken" || s == "skipped" }.sorted { $0.scheduledAt < $1.scheduledAt } }
+    private func nextTime(_ m: Medication) -> String? {
+        if let d = doses.today.filter({ $0.medicationId == m.id && doses.status($0) != "taken" && doses.status($0) != "skipped" }).min(by: { $0.scheduledAt < $1.scheduledAt }) { return Fmt.time(d.scheduledAt) }
+        return m.times.first
+    }
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
@@ -34,6 +40,7 @@ struct MedicinesView: View {
             else if doses.today.isEmpty { emptyDay }
             else {
                 dueSection
+                if !missed.isEmpty { missedSection }
                 if !later.isEmpty { laterSection }
                 if !done.isEmpty { doneSection }
             }
@@ -51,6 +58,8 @@ struct MedicinesView: View {
             if Launch.open == "medicine" { openMed = active.first }
         }
         .refreshable { await doses.load(offline: app.offline) }
+        .onChange(of: app.careLink) { _, l in if l == "refill" { showRefills = true; app.careLink = nil } }
+        .onAppear { if app.careLink == "refill" { showRefills = true; app.careLink = nil } }
     }
 
     private var emptyDay: some View {
@@ -63,7 +72,7 @@ struct MedicinesView: View {
         HomeSection(header: SectionHeader("meds2.due_now", caption: dueNow.isEmpty ? nil : "\(dueNow.count)")) {
             if dueNow.isEmpty {
                 NirCard {
-                    Label { Text(later.isEmpty ? "today.all_done" : "meds2.nothing_due").font(.ui(16, .uiMedium, relativeTo: .callout)) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(NirColor.accent) }
+                    Label { Text(later.isEmpty && missed.isEmpty ? "today.all_done" : "meds2.nothing_due").font(.ui(16, .uiMedium, relativeTo: .callout)) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(NirColor.accent) }
                         .foregroundStyle(NirColor.ink)
                 }
             } else {
@@ -74,18 +83,17 @@ struct MedicinesView: View {
     }
 
     private func dueCard(_ d: Dose) -> some View {
-        let missed = doses.status(d) == "missed"
         let tapped = confirming == d.id
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: d.name).font(.display(24, relativeTo: .title2)).tracking(-0.3).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: d.name).font(.display(24, relativeTo: .title2)).tracking(-0.3).foregroundStyle(NirColor.ink).lineLimit(2).multilineTextAlignment(.leading)
                     Text(verbatim: d.doseText).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
                 Text(verbatim: Fmt.time(doses.due(d))).font(.nir(.mono, size: 15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
             }
-            if missed { Text("today.missed_figure").font(.ui(13, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.ink).padding(.horizontal, 10).frame(minHeight: 26).overlay(Capsule().strokeBorder(NirColor.dim, style: StrokeStyle(lineWidth: 1.2, dash: [3, 3]))) }
+            if false { Text("today.missed_figure").font(.ui(13, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.ink).padding(.horizontal, 10).frame(minHeight: 26).overlay(Capsule().strokeBorder(NirColor.dim, style: StrokeStyle(lineWidth: 1.2, dash: [3, 3]))) }
             AdaptiveStack(spacing: 10) {
                 Button { take(d) } label: {
                     HStack(spacing: 8) {
@@ -110,12 +118,58 @@ struct MedicinesView: View {
         Task { try? await Task.sleep(for: .milliseconds(320)); doses.markTaken(d, toasts: toasts); confirming = nil }
     }
 
+    // MARK: missed earlier
+
+    @State private var showMissed = false
+
+    private var missedSection: some View {
+        VStack(alignment: .leading, spacing: HomeLayout.inner) {
+            Button { Haptic.selection(); withAnimation(reduce ? nil : .smooth(duration: 0.25)) { showMissed.toggle() } } label: {
+                HStack {
+                    Text(verbatim: "\(L.t("meds2.missed")) \u{00B7} \(missed.count)").font(.display(22, relativeTo: .title3)).foregroundStyle(NirColor.ink)
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(NirColor.dim).rotationEffect(.degrees(showMissed ? 180 : 0))
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityAddTraits(.isHeader).accessibilityValue(Text(showMissed ? "common.expanded" : "common.collapsed")).accessibilityIdentifier("missed-toggle")
+            if showMissed {
+                VStack(spacing: 0) {
+                    ForEach(Array(missed.enumerated()), id: \.element.id) { n, d in
+                        if n > 0 { KitHairline() }
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: d.name).font(.ui(15, .uiMedium, relativeTo: .subheadline)).foregroundStyle(NirColor.ink).lineLimit(2).multilineTextAlignment(.leading)
+                                Text(verbatim: "\(d.doseText) \u{00B7} \(Fmt.time(d.scheduledAt))").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).lineLimit(1)
+                            }
+                            Spacer(minLength: 8)
+                            Button { withAnimation(reduce ? nil : .smooth(duration: 0.2)) { doses.markTaken(d, toasts: toasts) } } label: { Text("meds2.taken_btn").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).padding(.horizontal, 12).frame(minHeight: 44) }
+                                .buttonStyle(.plain).accessibilityLabel(Text(verbatim: L.t("dose.mark_taken_named", d.name)))
+                        }
+                        .padding(.vertical, 6).frame(minHeight: 56)
+                    }
+                    KitHairline()
+                    Button { skipAll() } label: { Text("meds2.skip_all").font(.ui(15, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.ink).frame(maxWidth: .infinity, minHeight: 48) }
+                        .buttonStyle(.plain).accessibilityIdentifier("skip-all")
+                }
+                .padding(.horizontal, 16).nirLayered().transition(.opacity)
+            }
+        }
+    }
+
+    private func skipAll() {
+        let list = missed
+        Haptic.light()
+        Task { for d in list { await doses.markSkipped(d) } }
+    }
+
     // MARK: later, taken
 
+    @State private var showAllLater = false
+
     private var laterSection: some View {
-        HomeSection(header: SectionHeader("meds2.later")) {
+        HomeSection(header: SectionHeader("meds2.later", caption: "\(later.count)")) {
             VStack(spacing: 0) {
-                ForEach(Array(later.enumerated()), id: \.element.id) { n, d in
+                ForEach(Array((showAllLater ? later : Array(later.prefix(4))).enumerated()), id: \.element.id) { n, d in
                     if n > 0 { KitHairline() }
                     Button { if let m = doses.meds.first(where: { $0.id == d.medicationId }) { openMed = m } } label: {
                         HStack(spacing: 12) {
@@ -127,6 +181,12 @@ struct MedicinesView: View {
                             Text(verbatim: Fmt.time(d.scheduledAt)).font(.nir(.mono, size: 14, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
                         }
                         .padding(.vertical, 10).frame(minHeight: 56).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }
+                if later.count > 4 {
+                    KitHairline()
+                    Button { Haptic.selection(); withAnimation(reduce ? nil : .smooth(duration: 0.25)) { showAllLater.toggle() } } label: {
+                        Text(verbatim: showAllLater ? L.t("meds2.show_less") : L.t("meds2.show_more", later.count - 4)).font(.ui(15, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).frame(maxWidth: .infinity, minHeight: 48)
                     }.buttonStyle(.plain)
                 }
             }
@@ -173,11 +233,10 @@ struct MedicinesView: View {
                         if n > 0 { KitHairline() }
                         Button { Haptic.selection(); openMed = m } label: {
                             HStack(spacing: 12) {
-                                IconDisc(symbol: "pills")
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(verbatim: "\(m.name) \(m.doseText)").font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
-                                    if !m.times.isEmpty { Text(verbatim: m.times.joined(separator: "  ")).font(.nir(.mono, size: 13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).lineLimit(1) }
-                                    if m.source == "doctor" { StateChip(.confirmed, "meds.prescribed") } else { StateChip(.draft, "meds.you_added") }
+                                IconDisc(symbol: m.source == "doctor" ? "pills" : "pencil")
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(verbatim: m.name).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).lineLimit(2).multilineTextAlignment(.leading)
+                                    Text(verbatim: [m.doseText, nextTime(m)].compactMap { $0 }.joined(separator: " \u{00B7} ")).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).lineLimit(1)
                                 }
                                 Spacer(minLength: 4)
                                 Chevron()

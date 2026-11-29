@@ -146,6 +146,7 @@ struct AppointmentsView: View {
             if Launch.has("-book"), let s = vm.slots.slots.first { await vm.book(s) }
         }
         .refreshable { await vm.load(); await badges.refresh() }
+        .onRealtime { e in switch e { case .appointment, .notification, .resync: await vm.load(); await badges.refresh(); default: break } }
     }
 
     @ViewBuilder private var sections: some View {

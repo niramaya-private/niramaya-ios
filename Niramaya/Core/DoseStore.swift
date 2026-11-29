@@ -44,7 +44,13 @@ final class DoseStore {
         week = out
     }
 
-    func status(_ d: Dose) -> String { optimistic[d.id] ?? d.status }
+    func status(_ d: Dose) -> String {
+        #if DEBUG
+        // `-fakemissed 1`: a pending dose whose time has passed counts as missed, so the Missed earlier group can be shown at any hour.
+        if Launch.has("-fakemissed"), optimistic[d.id] == nil, d.status == "pending", due(d) < Date() { return "missed" }
+        #endif
+        return optimistic[d.id] ?? d.status
+    }
 
     var next: Dose? {
         let open = today.filter { status($0) == "pending" || status($0) == "missed" }

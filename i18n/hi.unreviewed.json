@@ -921,5 +921,9 @@
   "trend.latest",
   "trend.one_day",
   "trend.a11y",
-  "state.new"
+  "state.new",
+  "meds2.missed",
+  "meds2.skip_all",
+  "meds2.show_more",
+  "meds2.show_less"
 ]

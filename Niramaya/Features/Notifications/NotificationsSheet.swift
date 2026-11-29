@@ -98,12 +98,12 @@ struct NotificationsSheet: View {
         store.markRead(n.id)
         guard let screen = n.target?.screen.lowercased() else { return }
         dismiss()
+        // The screens the API emits (app/notifications): update, appointment, refill, task, referral. Anything newer is ignored: the sheet already said it.
         switch screen {
-        case let s where s.hasPrefix("appointment"): app.care = .appointments; app.tab = 2
-        case let s where s.hasPrefix("task"), let s where s.hasPrefix("referral"): app.care = .records; app.tab = 2
-        case let s where s.hasPrefix("refill"), let s where s.hasPrefix("medic"): app.tab = 1
-        case let s where s.hasPrefix("message"), let s where s.hasPrefix("thread"), let s where s.hasPrefix("conversation"): app.tab = 3
-        case let s where s.hasPrefix("visit"), let s where s.hasPrefix("summary"), let s where s.hasPrefix("record"), let s where s.hasPrefix("result"): app.care = .records; app.tab = 2
+        case "appointment": app.care = .appointments; app.tab = 2      // Care opens the appointments screen
+        case "task", "referral": app.tab = 2; app.careLink = screen   // Care, then the tasks or referrals screen
+        case "refill": app.tab = 1; app.careLink = screen            // Medicines, then Refill requests
+        case "update": break                                         // a doctor update: its words are the notification, there is no screen
         default: break
         }
     }

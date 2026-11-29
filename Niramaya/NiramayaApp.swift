@@ -16,6 +16,17 @@ struct NiramayaApp: App {
     @State private var realtime = RealtimeClient()
     @State private var notifications = NotificationsStore()
     @AppStorage("lang") private var lang = "en"
+
+    init() {
+        // Tab badges are pine (mint in dark), like every other count in the app. Red is for clinical risk only.
+        let fill = UIColor { t in UIColor(NirColor.accent).resolvedColor(with: t) }
+        let text = UIColor { t in UIColor(NirColor.onAccent).resolvedColor(with: t) }
+        UITabBarItem.appearance().badgeColor = fill
+        UITabBarItem.appearance().setBadgeTextAttributes([.foregroundColor: text], for: .normal)
+        let item = UITabBarItemAppearance(); item.normal.badgeBackgroundColor = fill; item.normal.badgeTextAttributes = [.foregroundColor: text]
+        let bar = UITabBarAppearance(); bar.configureWithDefaultBackground(); bar.stackedLayoutAppearance = item; bar.inlineLayoutAppearance = item; bar.compactInlineLayoutAppearance = item
+        UITabBar.appearance().standardAppearance = bar; UITabBar.appearance().scrollEdgeAppearance = bar
+    }
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {

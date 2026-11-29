@@ -1166,5 +1166,9 @@
   "trend.latest": "Latest, %@",
   "trend.one_day": "Only one day so far",
   "trend.a11y": "%@, %@ trend chart",
-  "state.new": "New"
+  "state.new": "New",
+  "meds2.missed": "Missed earlier",
+  "meds2.skip_all": "Mark all as skipped",
+  "meds2.show_more": "Show %lld more",
+  "meds2.show_less": "Show less"
 }

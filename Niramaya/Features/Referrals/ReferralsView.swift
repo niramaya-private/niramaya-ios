@@ -22,6 +22,7 @@ struct ReferralsView: View {
         .navigationDestination(item: $open) { ReferralDetailView(referral: $0) }
         .task { await store.load() }
         .refreshable { await store.load() }
+        .onRealtime { e in switch e { case .notification, .resync: await store.load(); default: break } }
     }
 
     private func card(_ r: Referral) -> some View {
