@@ -27,11 +27,7 @@ struct KitPanel<Content: View>: View {
         content
             .padding(padding)
             .kitTileFrame()
-            .background(NirColor.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(NirColor.rule, lineWidth: 1)
-            )
+            .nirLayered(radius: radius)
     }
 }
 
@@ -65,7 +61,7 @@ struct ColorField<Content: View>: View {
             .environment(\.colorScheme, .light)
             .background {
                 let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-                shape.fill(fill)
+                shape.fill(fill).environment(\.colorScheme, .light)
             }
     }
 }

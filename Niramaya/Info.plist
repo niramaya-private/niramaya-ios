@@ -43,7 +43,5 @@
 		<key>UIColorName</key>
 		<string>LaunchPine</string>
 	</dict>
-	<key>UIUserInterfaceStyle</key>
-	<string>Light</string>
 </dict>
 </plist>

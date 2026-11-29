@@ -1083,5 +1083,19 @@
   "qr.not_allowed": "अनुमति नहीं है",
   "share.scope.read": "रिकॉर्ड देखना",
   "share.scope.write": "रिकॉर्ड में जोड़ना",
-  "share.scope.record": "परामर्श रिकॉर्ड करना"
+  "share.scope.record": "परामर्श रिकॉर्ड करना",
+  "today.greet.morning": "सुप्रभात, %@",
+  "today.greet.afternoon": "नमस्कार, %@",
+  "today.greet.evening": "शुभ संध्या, %@",
+  "today.greet.morning.noname": "सुप्रभात",
+  "today.greet.afternoon.noname": "नमस्कार",
+  "today.greet.evening.noname": "शुभ संध्या",
+  "today.taken_label": "आज ली गईं",
+  "home.hr.short": "हृदय गति",
+  "home.hr.bpm": "बीपीएम",
+  "home.sleep.h": "घंटे",
+  "home.latest": "ताज़ा रीडिंग",
+  "home.bp": "रक्तचाप",
+  "home.bp.unit": "mmHg",
+  "dose.sheet.open_hint": "खुराक का विवरण खोलता है"
 }

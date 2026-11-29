@@ -22,8 +22,7 @@ struct NirCard<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(tint ?? NirColor.surface, in: RoundedRectangle(cornerRadius: NirRadius.panel, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: NirRadius.panel, style: .continuous).strokeBorder(tint == nil ? NirColor.rule : Color.clear, lineWidth: 1))
+            .modifier(NirCardGround(tint: tint))
     }
 }
 

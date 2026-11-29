@@ -1083,5 +1083,19 @@
   "qr.not_allowed": "Not allowed",
   "share.scope.read": "See record",
   "share.scope.write": "Add to record",
-  "share.scope.record": "Record consult"
+  "share.scope.record": "Record consult",
+  "today.greet.morning": "Good morning, %@",
+  "today.greet.afternoon": "Good afternoon, %@",
+  "today.greet.evening": "Good evening, %@",
+  "today.greet.morning.noname": "Good morning",
+  "today.greet.afternoon.noname": "Good afternoon",
+  "today.greet.evening.noname": "Good evening",
+  "today.taken_label": "Taken today",
+  "home.hr.short": "Heart rate",
+  "home.hr.bpm": "bpm",
+  "home.sleep.h": "h",
+  "home.latest": "Latest reading",
+  "home.bp": "Blood pressure",
+  "home.bp.unit": "mmHg",
+  "dose.sheet.open_hint": "Opens the dose details"
 }
