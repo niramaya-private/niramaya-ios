@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum MoreRoute: Hashable { case profile, language, health, connections, safetyInfo, privacy, about, emergencyCard, caregivers, caring }
+enum MoreRoute: Hashable { case profile, language, health, safetyInfo, privacy, about, emergencyCard, caregivers, caring }
 
 struct MoreView: View {
     @Environment(Session.self) private var session
@@ -12,7 +12,7 @@ struct MoreView: View {
     @AppStorage("lang") private var lang = "en"
     @AppStorage("remindersOn") private var reminders = false
     @State private var path: [MoreRoute] = {
-        switch Launch.open { case "privacy": [.privacy]; case "health", "healthdenied": [.health]; case "moreconnections": [.connections]; case "safetyinfo": [.safetyInfo]; case "settings": [.language]; case "editprofile": [.profile]; case "about": [.about]; case "emergencycard": [.emergencyCard]; case "caregivers": [.caregivers]; default: [] }
+        switch Launch.open { case "privacy": [.privacy]; case "health", "healthdenied": [.health]; case "safetyinfo": [.safetyInfo]; case "settings": [.language]; case "editprofile": [.profile]; case "about": [.about]; case "emergencycard": [.emergencyCard]; case "caregivers": [.caregivers]; default: [] }
     }()
     @State private var confirmSignOut = false
 
@@ -25,31 +25,27 @@ struct MoreView: View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
             KitPageTitle("more.title")
             profile
-            NirGroup(header: "more.account") {
-                link(.profile, "person", "more.edit_profile", id: "open-edit-profile")
-                Button { path.append(.language) } label: { ListRow(icon: "globe", title: Text("settings.language")) { Text(verbatim: langName).font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2); Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-settings")
-            }
-            NirGroup(header: "more.health_data") {
-                link(.connections, "link", "connection.title", id: "open-connections")
+            NirGroup(header: "more.group_health") {
                 link(.health, "heart.text.square", "more.health", id: "open-health")
                 link(.safetyInfo, "cross.case", "more.safety_info", id: "open-safety-info")
+                link(.emergencyCard, "staroflife", "ec.title", id: "open-emergency-card")
+            }
+            NirGroup(header: "more.group_sharing") {
+                Button { app.showShare = true } label: { ListRow(icon: "qrcode", title: Text("more.qr")) }.buttonStyle(.plain).accessibilityIdentifier("open-qr")
+                link(.privacy, "lock.shield", "more.privacy", id: "open-privacy")
+                link(.caregivers, "person.2", "cg.title", id: "open-caregivers")
+                if caregivers.isCaregiver {
+                    Button { path.append(.caring) } label: { ListRow(icon: "person.crop.circle.badge.checkmark", title: Text("cg.looking_after"), unread: !caregivers.invites.isEmpty) }.buttonStyle(.plain).accessibilityIdentifier("open-caring")
+                }
+            }
+            NirGroup(header: "more.account") {
+                Button { path.append(.language) } label: { ListRow(icon: "globe", title: Text("settings.language")) { Text(verbatim: langName).font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2); Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-settings")
                 ListRow(icon: "bell", title: Text("more.reminders")) {
                     Toggle("", isOn: Binding(get: { reminders }, set: { on in
                         reminders = on; Haptic.selection()
                         if on { Task { _ = await Reminders.ask(); await Reminders.schedule(doses.today) } }
                     })).labelsHidden().tint(NirColor.accent).accessibilityLabel(Text("more.reminders"))
                 }
-            }
-            NirGroup(header: "more.privacy_access") {
-                Button { app.showShare = true } label: { ListRow(icon: "qrcode", title: Text("more.qr")) }.buttonStyle(.plain).accessibilityIdentifier("open-qr")
-                link(.emergencyCard, "staroflife", "ec.title", id: "open-emergency-card")
-                link(.caregivers, "person.2", "cg.title", id: "open-caregivers")
-                if caregivers.isCaregiver {
-                    Button { path.append(.caring) } label: { ListRow(icon: "person.crop.circle.badge.checkmark", title: Text("cg.looking_after"), unread: !caregivers.invites.isEmpty) }.buttonStyle(.plain).accessibilityIdentifier("open-caring")
-                }
-                link(.privacy, "lock.shield", "more.privacy", id: "open-privacy")
-            }
-            NirGroup {
                 link(.about, "info.circle", "more.about", id: "open-about")
             }
             Button { confirmSignOut = true } label: { Label("settings.signout", systemImage: "rectangle.portrait.and.arrow.right").frame(maxWidth: .infinity) }
@@ -62,7 +58,6 @@ struct MoreView: View {
             case .profile: EditProfileView()
             case .language: LanguageView()
             case .health: HealthStatusView()
-            case .connections: ConnectionsView()
             case .safetyInfo: SafetyInfoView()
             case .privacy: PrivacyView()
             case .about: AboutView()

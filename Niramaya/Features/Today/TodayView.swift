@@ -63,7 +63,7 @@ final class TodayVM {
     }
 }
 
-private enum TodayRoute: Hashable { case health, connections, tasks }
+private enum TodayRoute: Hashable { case health, tasks }
 
 /// Today answers one question: what do I do now. The next dose (or the next fixed thing), today's doses by time of day,
 /// the week's health, what is connected, the latest message. Everything else lives in its own tab.
@@ -78,8 +78,6 @@ struct TodayView: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.dynamicTypeSize) private var size
     @State private var vm = TodayVM()
-    @State private var conns = ConnectionsStore()
-    @State private var hc = HealthSyncCenter.shared
     @State private var route: TodayRoute?
     @State private var doseSheet: Dose?
     @State private var showNotifs = false
@@ -103,36 +101,31 @@ struct TodayView: View {
                 if doses.waiting > 0 { Notice(verbatim: L.t("offline.waiting", doses.waiting)) }
             }
 
-            TrendsCard(reload: refreshTick)
+            medicinesBlock
             quickActions
             tasksBlock
-            medicinesBlock
-            weekBlock
-            connectionsBlock
-            if let a = vm.appointments.first { appointmentBlock(a) }
-            if let t = threads.threads.first(where: { $0.lastMessage != nil }) { conversationBlock(t) }
+            if let a = vm.appointments.first, doses.next != nil { appointmentBlock(a) }
+            if let t = threads.threads.first(where: { $0.lastMessage != nil && $0.unread > 0 }) { conversationBlock(t) }
+            TrendsCard(reload: refreshTick)
             if let g = vm.goal { goalBlock(g) }
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $route) { r in
-            switch r { case .health: HealthStatusView(); case .connections: ConnectionsView(); case .tasks: TasksView() }
+            switch r { case .health: HealthStatusView(); case .tasks: TasksView() }
         }
         .nirSheet(item: $doseSheet) { d in DoseSheet(dose: d) }
         .nirSheet(isPresented: $showNotifs, detents: [.medium, .large]) { NotificationsSheet() }
         .task {
             await refresh()
             await HealthSyncCenter.shared.syncOnOpen(app)
-            await hc.loadStatus()
-            await conns.load(offline: app.offline)
             if !app.offline { await notifications.load() }
             if Launch.open == "notifications" { showNotifs = true }
             if Launch.open == "reading" { route = .health }
-            if Launch.open == "connections" { route = .connections }
             if Launch.open == "dosesheet", let d = doses.next ?? doses.today.first { doseSheet = d }
             if let n = Launch.value("-take"), let d = doses.today.first(where: { $0.name == n && doses.status($0) != "taken" }) { doses.markTaken(d, toasts: toasts) }
         }
         .onRealtime { e in switch e { case .appointment, .notification, .resync: await vm.load(offline: app.offline); await notifications.load(); await tasks.load(); default: break } }
-        .refreshable { await refresh(); await HealthSyncCenter.shared.syncOnOpen(app, force: true); await conns.load(offline: app.offline) }
+        .refreshable { await refresh(); await HealthSyncCenter.shared.syncOnOpen(app, force: true) }
     }
 
     // MARK: header
@@ -216,15 +209,13 @@ struct TodayView: View {
     /// The hero: deep pine, the next thing to do on the left as a countdown ring, and three honest figures under it.
     @ViewBuilder private var hero: some View {
         if !doses.loaded {
-            NirSkeletonCard(height: 300)
+            NirSkeletonCard(height: 220)
         } else {
             NirHero {
                 VStack(alignment: .leading, spacing: 18) {
                     if let d = doses.next { doseTop(d) }
                     else if let a = vm.appointments.first { appointmentTop(a) }
                     else { quietTop }
-                    Rectangle().fill(NirColor.stageDim.opacity(0.22)).frame(height: 1)
-                    heroStats
                 }
             }
         }
@@ -309,27 +300,6 @@ struct TodayView: View {
         }
     }
 
-    /// Taken today, steps, heart rate: three figures from the record. A missing value is a dash.
-    private var heroStats: some View {
-        let total = doses.today.count
-        return AdaptiveStack(spacing: 12, alignment: .top) {
-            heroFigure(value: total == 0 ? nil : "\(doses.takenCount)/\(total)", caption: "today.taken_label")
-            heroFigure(value: vm.stepsLatest.map { $0.steps.formatted(.number.locale(L.locale)) }, caption: "home.steps")
-            heroFigure(value: vm.heartRate.map { $0.formatted(.number.locale(L.locale)) }, caption: "home.hr.short")
-        }
-    }
-
-    private func heroFigure(value: String?, caption: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(verbatim: value ?? "\u{2013}").font(.nir(.mono, size: 22, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.5)
-                .foregroundStyle(value == nil ? NirColor.stageDim : NirColor.stageInk)
-            Text(caption).font(.ui(12, relativeTo: .caption)).foregroundStyle(NirColor.stageDim).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(value == nil ? Text("state.unknown") : Text(verbatim: ""))
-    }
-
     private func relative(_ due: Date) -> String {
         let m = Int((due.timeIntervalSinceNow / 60).rounded(.up))
         if m <= 0 { return L.t("today.now") }
@@ -345,7 +315,6 @@ struct TodayView: View {
         ActionRow(items: [
             .init(icon: "sparkles", title: "home.qa.ask", identifier: "ask-card") { app.showAsk = true },
             .init(icon: "qrcode", title: "home.qa.qr", identifier: "qa-qr") { app.showShare = true },
-            .init(icon: "envelope", title: "home.qa.messages", badge: threads.unreadTotal, identifier: "qa-messages") { app.showMessages() },
             .init(icon: "waveform.path.ecg", title: "home.qa.reading", identifier: "qa-reading") { route = .health },
         ])
     }
@@ -358,14 +327,8 @@ struct TodayView: View {
         switch doses.status(d) { case "taken": .taken; case "missed": .overdue; case "skipped": .skipped; default: .pending }
     }
 
-    /// Adherence per day for the last week: taken over scheduled, from the API's own dose rows. A day without doses is a gap.
-    private var adherenceWeek: [Double?] {
-        doses.week.map { day in
-            guard !day.doses.isEmpty else { return nil }
-            let taken = day.doses.filter { doses.status($0) == "taken" }.count
-            return Double(taken) / Double(day.doses.count) * 100
-        }
-    }
+    /// Doses still to do after the hero's one, in time order. Taken ones fold into the count above them.
+    private var openRows: [Dose] { doses.today.filter { doses.isOpen($0) }.sorted { doses.due($0) < doses.due($1) } }
 
     @ViewBuilder private var medicinesBlock: some View {
         HomeSection(header: SectionHeader("today.meds", action: "home.see_all", perform: { app.tab = 1 })) {
@@ -374,79 +337,41 @@ struct TodayView: View {
             } else if doses.today.isEmpty {
                 NirGroup { EmptyState("today.empty").padding(.vertical, 8) }
             } else {
+                let rows = openRows
                 NirCard {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 16) {
                             NirRing(progress: Double(doses.takenCount) / Double(max(1, doses.today.count)), size: 64, lineWidth: 8) {
                                 if !size.isAccessibilitySize {
                                     Text(verbatim: "\(doses.takenCount)/\(doses.today.count)").font(.nir(.mono, size: 14, relativeTo: .footnote)).foregroundStyle(NirColor.ink).minimumScaleFactor(0.6).lineLimit(1)
+                                        .contentTransition(.numericText())
                                 }
                             }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(L.t("today.meds.count", doses.takenCount, doses.today.count)).font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink)
-                                // One line for all of them, instead of one chip on every row.
+                                    .contentTransition(.numericText())
                                 if overdueCount > 0 { Text(L.t("today.not_taken", overdueCount)).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
                             }
                             Spacer(minLength: 0)
-                            if !size.isAccessibilitySize, adherenceWeek.compactMap({ $0 }).count >= 2 { NirBars(values: adherenceWeek, height: 40).frame(width: 84) }
                         }
                         .accessibilityElement(children: .combine)
-                        ForEach(DayPart.allCases) { part in
-                            let rows = doses.today.filter { DayPart.of($0.scheduledAt) == part }
-                            if !rows.isEmpty {
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(part.key).font(.ui(12, .uiStrong, relativeTo: .caption)).tracking(0.6).textCase(.uppercase).foregroundStyle(NirColor.dim).padding(.top, 6)
-                                    ForEach(rows) { d in
-                                        TimelineRow(mark: mark(d), title: "\(d.name) \(d.doseText)", time: Fmt.time(d.scheduledAt),
-                                                    onToggle: { withAnimation(reduce ? nil : .smooth(duration: 0.2)) { doses.markTaken(d, toasts: toasts) } },
-                                                    onOpen: { Haptic.selection(); doseSheet = d })
-                                    }
-                                }
+                        if !rows.isEmpty { KitHairline() }
+                        VStack(spacing: 0) {
+                            ForEach(rows.prefix(4)) { d in
+                                TimelineRow(mark: mark(d), title: "\(d.name) \(d.doseText)", time: Fmt.time(doses.due(d)),
+                                            onToggle: { doses.markTaken(d, toasts: toasts) },
+                                            onOpen: { Haptic.selection(); doseSheet = d })
+                                    .transition(reduce ? .opacity : .asymmetric(insertion: .opacity, removal: .opacity.combined(with: .move(edge: .trailing))))
                             }
+                        }
+                        if rows.count > 4 {
+                            Button { Haptic.selection(); app.tab = 1 } label: { Text(verbatim: L.t("today.more_doses", rows.count - 4)).font(.ui(15, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).frame(maxWidth: .infinity, minHeight: 44) }
+                                .buttonStyle(.kitPress)
                         }
                     }
                 }
+                .animation(reduce ? .easeOut(duration: 0.15) : .spring(duration: 0.35, bounce: 0.1), value: rows.map(\.id))
             }
-        }
-    }
-
-    // MARK: health this week
-
-    private var healthStatus: ConnectionStatus { conns.healthStatus(local: app.lastHealthSync, hasSamples: !hc.lastSample.isEmpty) }
-
-    private var weekBlock: some View {
-        let none = vm.vitalsLoaded && vm.stepsLatest == nil && vm.heartRate == nil && vm.sleepHours == nil && vm.bpLatest == nil
-        let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-        return HomeSection(header: SectionHeader("home.week")) {
-            if !vm.vitalsLoaded && !app.offline {
-                LazyVGrid(columns: cols, spacing: 12) { ForEach(0..<4, id: \.self) { _ in NirSkeletonCard(height: 150) } }
-            } else if none {
-                Button { route = .health } label: { NirGroup { ListRow(icon: "heart.text.square", title: Text("home.connect")) } }.buttonStyle(.plain).accessibilityIdentifier("connect-health")
-            } else {
-                LazyVGrid(columns: size.isAccessibilitySize ? [GridItem(.flexible())] : cols, spacing: 12) {
-                    NirMetricTile(icon: "figure.walk", title: "home.steps", value: vm.stepsLatest.map { $0.steps.formatted(.number.locale(L.locale)) },
-                                  detail: vm.stepsLatest.map { Calendar.current.isDateInToday($0.day) ? L.t("home.steps.unit") : Fmt.dayMonth($0.day) }, action: { route = .health }) {
-                        NirBars(values: vm.stepsByDay)
-                    }
-                    NirMetricTile(icon: "heart.fill", title: "home.hr", value: vm.heartRate.map { $0.formatted(.number.locale(L.locale)) }, unit: "home.hr.bpm", detail: L.t("home.latest"), action: { route = .health }) {
-                        NirSpark(points: vm.heartDaily)
-                    }
-                    NirMetricTile(icon: "moon.fill", title: "home.sleep", value: vm.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1)).locale(L.locale)) }, unit: "home.sleep.h", detail: L.t("home.latest"), action: { route = .health }) {
-                        NirBars(values: vm.sleepDaily)
-                    }
-                    NirMetricTile(icon: "waveform.path.ecg", title: "home.bp", value: vm.bpLatest.map { b in b.dia.map { "\(b.sys)/\($0)" } ?? "\(b.sys)" }, unit: "home.bp.unit", detail: L.t("home.latest"), action: { route = .health }) {
-                        NirSpark(points: vm.systolicDaily)
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: connections
-
-    @ViewBuilder private var connectionsBlock: some View {
-        if conns.loaded {
-            NirGroup { ConnectionsSummaryRow(store: conns, healthStatus: healthStatus) { route = .connections } }
         }
     }
 

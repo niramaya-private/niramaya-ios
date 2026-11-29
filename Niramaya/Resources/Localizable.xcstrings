@@ -17705,49 +17705,49 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy and access log"
+            "value": "Who can see my data"
           }
         },
         "bn": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Privacy and access log"
+            "value": "Who can see my data"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "गोपनीयता और एक्सेस लॉग"
+            "value": "मेरा डेटा कौन देख सकता है"
           }
         },
         "kn": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Privacy and access log"
+            "value": "Who can see my data"
           }
         },
         "ml": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Privacy and access log"
+            "value": "Who can see my data"
           }
         },
         "mr": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Privacy and access log"
+            "value": "Who can see my data"
           }
         },
         "ta": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Privacy and access log"
+            "value": "Who can see my data"
           }
         },
         "te": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Privacy and access log"
+            "value": "Who can see my data"
           }
         }
       },
@@ -37073,1086 +37073,6 @@
       },
       "comment": "Hindi is machine drafted and unreviewed."
     },
-    "connection.last_sync": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last sync"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last sync"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "अंतिम सिंक"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last sync"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last sync"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last sync"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last sync"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last sync"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.synced": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synced"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Synced"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "सिंक हुआ"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Synced"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Synced"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Synced"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Synced"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Synced"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.device": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Device"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Device"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "उपकरण"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Device"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Device"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Device"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Device"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Device"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.doctor": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Doctor"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Doctor"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "डॉक्टर"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Doctor"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Doctor"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Doctor"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Doctor"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Doctor"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.checked_in": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checked in"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Checked in"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "चेक इन"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Checked in"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Checked in"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Checked in"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Checked in"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Checked in"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.scopes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Access"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "पहुंच"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.expires": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Access ends"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access ends"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "पहुंच समाप्त"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access ends"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access ends"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access ends"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access ends"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Access ends"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connections"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connections"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "कनेक्शन"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connections"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connections"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connections"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connections"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connections"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.desk_empty": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clinic desk device"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Clinic desk device"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "क्लिनिक डेस्क डिवाइस"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Clinic desk device"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Clinic desk device"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Clinic desk device"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Clinic desk device"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Clinic desk device"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.health": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Health sources"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Health sources"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "स्वास्थ्य स्रोत"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Health sources"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Health sources"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Health sources"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Health sources"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Health sources"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.since": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connected since"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connected since"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "कनेक्ट होने का समय"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connected since"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connected since"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connected since"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connected since"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Connected since"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.last_activity": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last activity"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last activity"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "आखिरी गतिविधि"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last activity"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last activity"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last activity"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last activity"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last activity"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.ended": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ended"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ended"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "समाप्त"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ended"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ended"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ended"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ended"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ended"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.flowing": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Data sent"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Data sent"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "भेजा गया डेटा"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Data sent"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Data sent"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Data sent"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Data sent"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Data sent"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.last_sample": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last reading"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last reading"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "आखिरी रीडिंग"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last reading"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last reading"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last reading"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last reading"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Last reading"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.samples": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Readings"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Readings"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "रीडिंग"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Readings"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Readings"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Readings"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Readings"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Readings"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.disconnect": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disconnect"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "डिस्कनेक्ट करें"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.disconnect.confirm": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disconnect this device? It loses access to your record now."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect this device? It loses access to your record now."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "इस डिवाइस को डिस्कनेक्ट करें? इसे अभी आपके रिकॉर्ड की पहुंच नहीं मिलेगी।"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect this device? It loses access to your record now."
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect this device? It loses access to your record now."
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect this device? It loses access to your record now."
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect this device? It loses access to your record now."
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Disconnect this device? It loses access to your record now."
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.flow.qr_scan": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check-ins"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Check-ins"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "चेक-इन"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Check-ins"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Check-ins"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Check-ins"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Check-ins"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Check-ins"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.flow.document_capture": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Documents captured"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Documents captured"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "खींचे गए दस्तावेज़"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Documents captured"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Documents captured"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Documents captured"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Documents captured"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Documents captured"
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
     "today.not_taken": {
       "extractionState": "manual",
       "localizations": {
@@ -39108,60 +38028,6 @@
                 }
               }
             }
-          }
-        }
-      },
-      "comment": "Hindi is machine drafted and unreviewed."
-    },
-    "connection.desk_group": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desk devices"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Desk devices"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "डेस्क डिवाइस"
-          }
-        },
-        "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Desk devices"
-          }
-        },
-        "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Desk devices"
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Desk devices"
-          }
-        },
-        "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Desk devices"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Desk devices"
           }
         }
       },
@@ -62274,6 +61140,165 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "Could not save %@. Try again."
+          }
+        }
+      }
+    },
+    "today.more_doses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d more to take"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%d more to take"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d और लेनी हैं"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%d more to take"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%d more to take"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%d more to take"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%d more to take"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%d more to take"
+          }
+        }
+      }
+    },
+    "more.group_health": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health and records"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Health and records"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "स्वास्थ्य और रिकॉर्ड"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Health and records"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Health and records"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Health and records"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Health and records"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Health and records"
+          }
+        }
+      }
+    },
+    "more.group_sharing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing and access"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sharing and access"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "साझा करना और एक्सेस"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sharing and access"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sharing and access"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sharing and access"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sharing and access"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sharing and access"
           }
         }
       }
