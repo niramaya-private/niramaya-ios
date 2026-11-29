@@ -83,6 +83,7 @@ struct TodayView: View {
     @State private var route: TodayRoute?
     @State private var doseSheet: Dose?
     @State private var showNotifs = false
+    @State private var refreshTick = 0
     @Environment(NotificationsStore.self) private var notifications
     @Environment(BadgeStore.self) private var badges
     @ScaledMetric(relativeTo: .title) private var ringSize: CGFloat = 92
@@ -102,6 +103,7 @@ struct TodayView: View {
                 if doses.waiting > 0 { Notice(verbatim: L.t("offline.waiting", doses.waiting)) }
             }
 
+            TrendsCard(reload: refreshTick)
             quickActions
             tasksBlock
             medicinesBlock
@@ -139,7 +141,18 @@ struct TodayView: View {
         let h = Calendar.current.component(.hour, from: Date())
         let part = h < 12 ? "morning" : (h < 17 ? "afternoon" : "evening")
         let unread = max(notifications.unread, badges.value.notificationsUnread)
-        return HStack(alignment: .top, spacing: 12) {
+        let msgs = max(badges.value.messagesUnread, threads.unreadTotal)
+        return VStack(alignment: .leading, spacing: 18) {
+            // The top bar: me on the left, messages and notifications on the right, each with a dot when something is new.
+            HStack(spacing: 10) {
+                Button { Haptic.selection(); app.tab = 4 } label: {
+                    AvatarView(seed: profiles.profile?.avatarSeed, name: profiles.profile?.name ?? session.user?.name ?? "", size: 44).frame(width: 44, height: 44)
+                }
+                .buttonStyle(.kitPress).accessibilityLabel(Text("tab.more")).accessibilityIdentifier("top-profile")
+                Spacer(minLength: 0)
+                topButton("envelope", label: "tab.messages", dot: msgs > 0, id: "top-messages") { app.showMessages() }
+                topButton("bell", label: "notif.title", dot: unread > 0, id: "bell") { showNotifs = true }
+            }
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: dateLine.uppercased()).font(.ui(12, .uiStrong, relativeTo: .caption)).tracking(0.8).foregroundStyle(NirColor.dim)
                 Text(verbatim: firstName.isEmpty ? L.t("today.greet.\(part).noname") : L.t("today.greet.\(part)", firstName))
@@ -147,20 +160,21 @@ struct TodayView: View {
                     .lineLimit(2).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
             }
-            Spacer(minLength: 0)
-            Button { Haptic.selection(); showNotifs = true } label: {
-                Image(systemName: "bell").font(.system(size: 18, weight: .semibold)).foregroundStyle(NirColor.ink)
-                    .frame(width: 44, height: 44).nirLayered(radius: 22)
-                    .overlay(alignment: .topTrailing) { if unread > 0 { Circle().fill(NirColor.accent).frame(width: 11, height: 11).overlay(Circle().strokeBorder(NirColor.background, lineWidth: 2)).offset(x: -3, y: 3).accessibilityHidden(true) } }
-            }
-            .buttonStyle(.kitPress)
-            .accessibilityLabel(Text("notif.title")).accessibilityValue(unread > 0 ? Text(L.t("notif.unread_count", unread)) : Text(verbatim: ""))
-            .accessibilityIdentifier("bell")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func topButton(_ symbol: String, label: LocalizedStringKey, dot: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button { Haptic.selection(); action() } label: {
+            Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(NirColor.ink)
+                .frame(width: 44, height: 44).nirLayered(radius: 22)
+                .overlay(alignment: .topTrailing) { if dot { Circle().fill(NirColor.accent).frame(width: 11, height: 11).overlay(Circle().strokeBorder(NirColor.background, lineWidth: 2)).offset(x: -3, y: 3).accessibilityHidden(true) } }
+        }
+        .buttonStyle(.kitPress).accessibilityLabel(Text(label)).accessibilityValue(dot ? Text("state.new") : Text(verbatim: "")).accessibilityIdentifier(id)
+    }
+
     private func refresh() async {
+        refreshTick += 1
         await doses.load(offline: app.offline)
         await vm.load(offline: app.offline)
         await app.loadFlags()

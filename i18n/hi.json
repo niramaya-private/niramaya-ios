@@ -1157,5 +1157,14 @@
   "health.synced_ago": "सिंक हुआ %@",
   "health.in_apple": "Apple Health में",
   "health.sent": "डॉक्टर को भेजा",
-  "health.last14": "पिछले 14 दिन"
+  "health.last14": "पिछले 14 दिन",
+  "trend.title": "रुझान",
+  "trend.unit.steps": "कदम",
+  "trend.loading": "लोड हो रहा है",
+  "trend.failed": "यह लोड नहीं हो सका",
+  "trend.none": "इस अवधि में कोई रीडिंग नहीं",
+  "trend.latest": "ताज़ा, %@",
+  "trend.one_day": "अभी तक सिर्फ़ एक दिन",
+  "trend.a11y": "%@, %@ का रुझान चार्ट",
+  "state.new": "नया"
 }

@@ -912,5 +912,14 @@
   "health.synced_ago",
   "health.in_apple",
   "health.sent",
-  "health.last14"
+  "health.last14",
+  "trend.title",
+  "trend.unit.steps",
+  "trend.loading",
+  "trend.failed",
+  "trend.none",
+  "trend.latest",
+  "trend.one_day",
+  "trend.a11y",
+  "state.new"
 ]

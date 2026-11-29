@@ -1157,5 +1157,14 @@
   "health.synced_ago": "Synced %@",
   "health.in_apple": "In Apple Health",
   "health.sent": "Sent to your doctor",
-  "health.last14": "Last 14 days"
+  "health.last14": "Last 14 days",
+  "trend.title": "Trends",
+  "trend.unit.steps": "steps",
+  "trend.loading": "Loading",
+  "trend.failed": "Could not load this",
+  "trend.none": "No readings in this range",
+  "trend.latest": "Latest, %@",
+  "trend.one_day": "Only one day so far",
+  "trend.a11y": "%@, %@ trend chart",
+  "state.new": "New"
 }
