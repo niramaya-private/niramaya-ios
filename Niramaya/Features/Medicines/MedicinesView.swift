@@ -183,7 +183,7 @@ struct MedicinesView: View {
                 if later.count > 4 {
                     KitHairline()
                     Button { Haptic.selection(); withAnimation(reduce ? nil : .smooth(duration: 0.25)) { showAllLater.toggle() } } label: {
-                        Text(verbatim: showAllLater ? L.t("meds2.show_less") : L.t("meds2.show_more", later.count - 4)).font(.ui(15, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).frame(maxWidth: .infinity, minHeight: 48)
+                        Text(verbatim: showAllLater ? L.t("meds2.show_less") : L.t("meds2.show_more", later.count - 4)).font(.ui(15, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 }
             }

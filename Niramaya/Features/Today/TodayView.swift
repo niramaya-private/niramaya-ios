@@ -101,7 +101,7 @@ struct TodayView: View {
                 if let e = doses.error { Notice(verbatim: e, severity: .info) { Task { await refresh() } } }
                 if !app.flags.isEmpty { safetyBanner }
                 hero
-                if doses.waiting > 0 { Notice(verbatim: L.t("offline.waiting", doses.waiting)) }
+                if doses.waiting > 0 { Notice(verbatim: L.plural("offline.waiting", doses.waiting)) }
             }
 
             medicinesBlock.nirEntrance(1)

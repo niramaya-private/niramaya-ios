@@ -94,7 +94,7 @@ struct VaccinationsView: View {
     }
 
     private func row(_ v: Vaccination) -> some View {
-        Button { if !v.isConfirmed { Haptic.selection(); editing = v } } label: {
+        Button { if !v.isConfirmed, !NirSwipe.active { Haptic.selection(); editing = v } } label: {
             RichRow(icon: "syringe", title: Text(verbatim: v.vaccine + (v.doseNumber.map { " \u{00B7} " + L.t("vax.dose_n", $0) } ?? "")),
                     subtitle: Text(verbatim: [Fmt.isoDay(v.administeredOn), v.provider, v.batch.flatMap { $0.isEmpty ? nil : L.t("vax.batch_n", $0) }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")), chevron: false) {
                 VStack(alignment: .trailing, spacing: 4) {

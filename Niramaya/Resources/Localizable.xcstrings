@@ -18135,51 +18135,147 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld बदलाव सहेजे हैं और ऑनलाइन होने पर भेजे जाएँगे।"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld बदलाव सहेजा है और ऑनलाइन होने पर भेजा जाएगा।"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld बदलाव सहेजे हैं और ऑनलाइन होने पर भेजे जाएँगे।"
+                }
+              }
+            }
           }
         },
         "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         }
       },
