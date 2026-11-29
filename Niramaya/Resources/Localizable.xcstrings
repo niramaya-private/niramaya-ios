@@ -57527,167 +57527,599 @@
       },
       "comment": "Hindi is machine drafted and unreviewed."
     },
-    "scope.referral": {
+    "notif.kind.doctor_update": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "referral"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "रेफ़रल"
+            "value": "%1$@ sent you an update: %2$@"
           }
         },
         "bn": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "রেফারেল"
+            "value": "%1$@ sent you an update: %2$@"
           }
         },
-        "ta": {
+        "hi": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "பரிந்துரை"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "రిఫరల్"
+            "value": "%1$@ ने आपको अपडेट भेजा: %2$@"
           }
         },
         "kn": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "ರೆಫರಲ್"
+            "value": "%1$@ sent you an update: %2$@"
           }
         },
         "ml": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "റഫറൽ"
+            "value": "%1$@ sent you an update: %2$@"
           }
         },
         "mr": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "संदर्भ"
+            "value": "%1$@ sent you an update: %2$@"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ sent you an update: %2$@"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ sent you an update: %2$@"
           }
         }
       },
-      "comment": "Non-English values are machine drafted and unreviewed."
+      "comment": "Hindi is machine drafted and unreviewed."
     },
-    "appt.cancel.yes": {
+    "notif.kind.refill_decided": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cancel appointment"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "अपॉइंटमेंट रद्द करें"
+            "value": "%1$@ answered your refill request for %2$@"
           }
         },
         "bn": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "অ্যাপয়েন্টমেন্ট বাতিল করুন"
+            "value": "%1$@ answered your refill request for %2$@"
           }
         },
-        "ta": {
+        "hi": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "சந்திப்பை ரத்து செய்"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "అపాయింట్‌మెంట్ రద్దు చేయి"
+            "value": "%1$@ ने %2$@ के रीफ़िल अनुरोध का जवाब दिया"
           }
         },
         "kn": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ರದ್ದುಮಾಡಿ"
+            "value": "%1$@ answered your refill request for %2$@"
           }
         },
         "ml": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "അപ്പോയിന്റ്മെന്റ് റദ്ദാക്കുക"
+            "value": "%1$@ answered your refill request for %2$@"
           }
         },
         "mr": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "अपॉइंटमेंट रद्द करा"
+            "value": "%1$@ answered your refill request for %2$@"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ answered your refill request for %2$@"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ answered your refill request for %2$@"
           }
         }
       },
-      "comment": "Non-English values are machine drafted and unreviewed."
+      "comment": "Hindi is machine drafted and unreviewed."
     },
-    "appt.keep": {
+    "notif.kind.appointment_booked": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep appointment"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "अपॉइंटमेंट रखें"
+            "value": "%1$@ booked an appointment for %2$@"
           }
         },
         "bn": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "অ্যাপয়েন্টমেন্ট রাখুন"
+            "value": "%1$@ booked an appointment for %2$@"
           }
         },
-        "ta": {
+        "hi": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "சந்திப்பை வைத்திரு"
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "అపాయింట్‌మెంట్ ఉంచు"
+            "value": "%1$@ ने %2$@ के लिए अपॉइंटमेंट बुक किया"
           }
         },
         "kn": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಉಳಿಸಿ"
+            "value": "%1$@ booked an appointment for %2$@"
           }
         },
         "ml": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "അപ്പോയിന്റ്മെന്റ് നിലനിർത്തുക"
+            "value": "%1$@ booked an appointment for %2$@"
           }
         },
         "mr": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "अपॉइंटमेंट ठेवा"
+            "value": "%1$@ booked an appointment for %2$@"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ booked an appointment for %2$@"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ booked an appointment for %2$@"
           }
         }
       },
-      "comment": "Non-English values are machine drafted and unreviewed."
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "notif.kind.appointment_confirmed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ confirmed your appointment on %2$@"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ confirmed your appointment on %2$@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ ने %2$@ की आपकी अपॉइंटमेंट की पुष्टि की"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ confirmed your appointment on %2$@"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ confirmed your appointment on %2$@"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ confirmed your appointment on %2$@"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ confirmed your appointment on %2$@"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ confirmed your appointment on %2$@"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "notif.kind.appointment_declined": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ could not take your appointment on %2$@"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ could not take your appointment on %2$@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ %2$@ की आपकी अपॉइंटमेंट नहीं ले सके"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ could not take your appointment on %2$@"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ could not take your appointment on %2$@"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ could not take your appointment on %2$@"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ could not take your appointment on %2$@"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ could not take your appointment on %2$@"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "notif.kind.appointment_rescheduled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ asked to move the appointment to %2$@"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ asked to move the appointment to %2$@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ ने अपॉइंटमेंट %2$@ पर ले जाने को कहा"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ asked to move the appointment to %2$@"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ asked to move the appointment to %2$@"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ asked to move the appointment to %2$@"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ asked to move the appointment to %2$@"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ asked to move the appointment to %2$@"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "notif.kind.appointment_cancelled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ cancelled the appointment on %2$@"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ cancelled the appointment on %2$@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ ने %2$@ की अपॉइंटमेंट रद्द की"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ cancelled the appointment on %2$@"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ cancelled the appointment on %2$@"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ cancelled the appointment on %2$@"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ cancelled the appointment on %2$@"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ cancelled the appointment on %2$@"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "notif.kind.task_assigned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ gave you a task: %2$@"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ gave you a task: %2$@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ ने आपको एक काम दिया: %2$@"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ gave you a task: %2$@"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ gave you a task: %2$@"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ gave you a task: %2$@"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ gave you a task: %2$@"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ gave you a task: %2$@"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "notif.kind.referral_update": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One of your referrals changed"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "One of your referrals changed"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपका एक रेफ़रल बदला है"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "One of your referrals changed"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "One of your referrals changed"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "One of your referrals changed"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "One of your referrals changed"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "One of your referrals changed"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "notif.kind.summary_released": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your visit summary is ready"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Your visit summary is ready"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपका विज़िट सारांश तैयार है"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Your visit summary is ready"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Your visit summary is ready"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Your visit summary is ready"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Your visit summary is ready"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Your visit summary is ready"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "notif.kind.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have a new update"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "You have a new update"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपके लिए एक नया अपडेट है"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "You have a new update"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "You have a new update"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "You have a new update"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "You have a new update"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "You have a new update"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     }
   },
   "version": "1.0"
