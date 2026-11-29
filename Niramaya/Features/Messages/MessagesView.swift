@@ -36,7 +36,7 @@ struct MessagesView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("messages.title", meta: threads.unreadTotal > 0 ? L.t("messages.unread_count", threads.unreadTotal) : nil)
+            PageHeader("messages.title", subtitle: "messages.sub", icon: "bubble.left.and.bubble.right", chips: threads.unreadTotal > 0 ? [PageChip(text: L.t("messages.unread_count", threads.unreadTotal), icon: "circle.fill", tone: .accent)] : [])
             if threads.failed && threads.threads.isEmpty {
                 Notice(verbatim: L.t("messages.load_failed"), severity: .info) { Task { await threads.load() } }
             } else if !threads.loaded {

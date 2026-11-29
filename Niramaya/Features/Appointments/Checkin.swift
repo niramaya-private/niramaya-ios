@@ -72,7 +72,7 @@ struct CheckinSheet: View {
                             }
                         }.padding(.vertical, 12)
                     }
-                    if symptoms.count < 12 { Button { symptoms.append(CheckinSymptom(name: "", severity: nil)) } label: { Label("checkin.add_symptom", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }.buttonStyle(.plain).foregroundStyle(NirColor.accent).accessibilityIdentifier("checkin-add-symptom") }
+                    if symptoms.count < 12 { Button { symptoms.append(CheckinSymptom(name: "", severity: nil)) } label: { Label("checkin.add_symptom", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.plain).foregroundStyle(NirColor.accent).accessibilityIdentifier("checkin-add-symptom") }
                 }
                 Field(label: "checkin.duration", text: $duration, id: "checkin-duration")
                 MultilineField(label: "checkin.changed", text: $changed, limit: 600, minHeight: 72)
@@ -83,7 +83,7 @@ struct CheckinSheet: View {
                             Button { questions.remove(at: i) } label: { Image(systemName: "xmark").frame(width: 44, height: 52) }.buttonStyle(.plain).foregroundStyle(NirColor.dim2).accessibilityLabel(Text("common.remove"))
                         }.padding(.vertical, 8)
                     }
-                    if questions.count < 8 { Button { questions.append("") } label: { Label("checkin.add_question", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }.buttonStyle(.plain).foregroundStyle(NirColor.accent) }
+                    if questions.count < 8 { Button { questions.append("") } label: { Label("checkin.add_question", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.plain).foregroundStyle(NirColor.accent) }
                 }
                 if !meds.isEmpty {
                     NirGroup(header: "checkin.medicines") {

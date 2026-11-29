@@ -98,7 +98,7 @@ public extension View {
     /// drawing it any bigger. Row icon buttons, reorder arrows and inline links
     /// are 14 to 22pt, which a mouse lands easily and a thumb does not.
     func nirTapTarget() -> some View {
-        contentShape(Rectangle())
-            .frame(minWidth: NirSpace.tapTarget, minHeight: NirSpace.tapTarget)
+        frame(minWidth: NirSpace.tapTarget, minHeight: NirSpace.tapTarget)
+            .contentShape(Rectangle())
     }
 }

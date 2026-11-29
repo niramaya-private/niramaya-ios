@@ -35,12 +35,9 @@ struct CareHomeView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            HStack(alignment: .firstTextBaseline) {
-                KitPageTitle("care.page_title")
-                Spacer(minLength: 8)
-                Button { Haptic.selection(); route = .records } label: { Label("care2.records", systemImage: "folder").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).frame(minHeight: 44) }
-                    .buttonStyle(.plain).accessibilityIdentifier("care-records")
-            }
+            PageHeader("care.page_title", subtitle: "care.sub", icon: "cross.case")
+            Button { Haptic.selection(); route = .records } label: { RichRow(icon: "folder", title: Text("care2.records"), subtitle: Text("records.sub")).padding(.horizontal, 14).frame(maxWidth: .infinity).nirLayered() }
+                .buttonStyle(.kitPress).accessibilityIdentifier("care-records")
             if app.offline { Notice("records.offline", severity: .info) }
             comingUp
             toDo
@@ -81,7 +78,7 @@ struct CareHomeView: View {
         switch Launch.open {
         case "tasks": route = .tasks
         case "referrals": route = .referrals
-        case "vaccinations", "visit", "rx", "rxpdf": route = .records
+        case "vaccinations", "visit", "rx", "rxpdf", "careplan": route = .records
         case "refills": route = .refills
         default: break
         }

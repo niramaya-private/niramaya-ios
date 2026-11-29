@@ -90,7 +90,10 @@ struct TodayView: View {
     private var dateLine: String { Date().formatted(.dateTime.weekday(.wide).day().month(.wide).locale(L.locale)) }
 
     var body: some View {
-        ScreenScroll(spacing: HomeLayout.sectionGap) {
+        #if DEBUG
+        let _ = Launch.has("-printchanges") ? Self._printChanges() : ()
+        #endif
+        return ScreenScroll(spacing: HomeLayout.sectionGap) {
             header.nirEntrance(0)
 
             VStack(alignment: .leading, spacing: KitLayout.stackGap) {
@@ -367,7 +370,7 @@ struct TodayView: View {
                             }
                         }
                         if rows.count > 4 {
-                            Button { Haptic.selection(); app.tab = 1 } label: { Text(verbatim: L.t("today.more_doses", rows.count - 4)).font(.ui(15, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).frame(maxWidth: .infinity, minHeight: 44) }
+                            Button { Haptic.selection(); app.tab = 1 } label: { Text(verbatim: L.t("today.more_doses", rows.count - 4)).font(.ui(15, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle()) }
                                 .buttonStyle(.kitPress)
                         }
                     }

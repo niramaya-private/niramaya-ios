@@ -59,7 +59,7 @@ struct CaregiversView: View {
                 if l.status == "active" { Text(verbatim: l.lastAccessAt.map { L.t("cg.last_seen", Fmt.ago($0)) } ?? L.t("cg.never_seen")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
             }.padding(.leading, 52)
             if l.canRevoke {
-                Button(role: .destructive) { confirm = l } label: { Text("cg.revoke").frame(minHeight: 44, alignment: .leading) }.buttonStyle(.kitPress).foregroundStyle(NirColor.alert).padding(.leading, 52)
+                Button(role: .destructive) { confirm = l } label: { Text("cg.revoke").frame(minHeight: 44, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.kitPress).foregroundStyle(NirColor.alert).padding(.leading, 52)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 4)

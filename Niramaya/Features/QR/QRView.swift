@@ -100,14 +100,21 @@ struct ShareSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             if vm.ended { Notice("share.revoked", severity: .info) }
             if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.make() } } }
-            NirGroup(header: "qr.choose") {
-                ToggleRow(title: "qr.read", hint: nil, isOn: .constant(true), locked: true).padding(.vertical, 4)
-                ToggleRow(title: "share.record_consult", hint: nil, isOn: $vm.allowRecord).padding(.vertical, 4)
-                ToggleRow(title: "share.add_to_records", hint: nil, isOn: $vm.allowWrite).padding(.vertical, 4)
+            HStack(spacing: 14) {
+                IconTile(symbol: "qrcode", size: 52)
+                Text("share.setup.sub").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader("qr.choose")
+                PageSection(index: 0) {
+                    scopeToggle("eye", "qr.read", isOn: .constant(true), locked: true)
+                    scopeToggle("mic", "share.record_consult", isOn: $vm.allowRecord)
+                    scopeToggle("square.and.pencil", "share.add_to_records", isOn: $vm.allowWrite)
+                }
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("qr.duration").font(.ui(13, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).padding(.horizontal, 4)
-                Segments(options: [(15, "share.15m"), (60, "share.1h"), (480, "share.8h")], selection: $vm.minutes)
+                SectionHeader("qr.duration")
+                ChipTabs(options: [(15, "share.15m"), (60, "share.1h"), (480, "share.8h")], selection: $vm.minutes)
             }
             Button { Haptic.light(); Task { await vm.make() } } label: {
                 if vm.busy { ProgressView().tint(NirColor.onAccent) } else { Text("qr.show") }
@@ -181,6 +188,16 @@ struct ShareSheet: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(expired ? L.t("share.expired") : L.t("share.qr.a11y", spokenCountdown(left))))
         .accessibilityAddTraits(.isImage)
+    }
+
+    private func scopeToggle(_ icon: String, _ key: LocalizedStringKey, isOn: Binding<Bool>, locked: Bool = false) -> some View {
+        HStack(spacing: 12) {
+            IconTile(symbol: icon, size: 40)
+            Text(key).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Toggle("", isOn: isOn).labelsHidden().tint(NirColor.accent).disabled(locked).accessibilityLabel(Text(key))
+                .onChange(of: isOn.wrappedValue) { _, _ in Haptic.selection() }
+        }.padding(.vertical, 8).frame(minHeight: 60)
     }
 
     private func scopeChip(_ key: LocalizedStringKey, on: Bool) -> some View {

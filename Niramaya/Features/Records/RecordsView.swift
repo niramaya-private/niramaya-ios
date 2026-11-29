@@ -8,6 +8,9 @@ final class RecordsVM {
     var error: String?
     var loaded = false
     var uploading = false
+    enum UploadStage { case idle, uploading, reading, done, failed }
+    var stage: UploadStage = .idle
+    var progress = 0.0
 
     func load() async {
         error = nil
@@ -23,13 +26,25 @@ final class RecordsVM {
 
     static func text(_ e: Error) -> String { (e as? APIError).map { L.error($0.code, fallback: $0.message) } ?? e.localizedDescription }
 
+    /// Choose, Uploading (a bar that fills while the file goes up), Reading your report (the API reads it; we ask until it is done), Done.
+    /// What was read is a Draft until a clinician confirms it.
     func upload(data: Data, filename: String, mime: String) async {
-        uploading = true; defer { uploading = false }
+        uploading = true; stage = .uploading; progress = 0.05
+        let creep = Task { @MainActor in while !Task.isCancelled && progress < 0.9 { try? await Task.sleep(for: .milliseconds(120)); progress += (0.9 - progress) * 0.08 } }
+        defer { uploading = false; creep.cancel() }
         do {
-            let _: Doc = try await APIClient.shared.multipart("/api/patients/me/documents", file: ("file", filename, mime, data))
+            let doc: Doc = try await APIClient.shared.multipart("/api/patients/me/documents", file: ("file", filename, mime, data))
+            progress = 1; stage = .reading
+            var status = doc.status
+            var tries = 0
+            while (status == "uploaded" || status == "processing") && tries < 20 {
+                try? await Task.sleep(for: .seconds(1.5)); tries += 1
+                status = (try? await APIClient.shared.get("/api/patients/me/documents", as: [Doc].self))?.first { $0.id == doc.id }?.status ?? status
+            }
             Haptic.success()
+            stage = status == "failed" ? .failed : .done
             await load()
-        } catch { self.error = Self.text(error) }
+        } catch { self.error = Self.text(error); stage = .failed; Haptic.warning() }
     }
 
     func upload(_ url: URL) async {
@@ -43,7 +58,7 @@ final class RecordsVM {
     }
 }
 
-enum CareRoute: Hashable { case tasks, referrals, vaccinations }
+enum CareRoute: Hashable { case tasks, referrals, vaccinations, carePlan }
 
 /// The Care tab's sections.
 enum CareSegment: Hashable {
@@ -70,7 +85,7 @@ struct RecordsView: View {
     @State private var openVisit: VisitSummary?
     @State private var openDoc: Doc?
     @State private var showDone = false
-    @State private var careRoute: CareRoute? = { switch Launch.open { case "tasks": .tasks; case "referrals": .referrals; case "vaccinations": .vaccinations; default: nil } }()
+    @State private var careRoute: CareRoute? = { switch Launch.open { case "tasks": .tasks; case "referrals": .referrals; case "vaccinations": .vaccinations; case "careplan": .carePlan; default: nil } }()
     @Environment(TasksStore.self) private var tasks
     @Environment(ReferralsStore.self) private var referrals
 
@@ -94,7 +109,7 @@ struct RecordsView: View {
         .toolbar(pushed ? .visible : .hidden, for: .navigationBar)
         .navigationDestination(item: $openVisit) { VisitSummaryView(visit: $0) }
         .navigationDestination(item: $careRoute) { r in
-            switch r { case .tasks: TasksView(); case .referrals: ReferralsView(); case .vaccinations: VaccinationsView() }
+            switch r { case .tasks: TasksView(); case .referrals: ReferralsView(); case .vaccinations: VaccinationsView(); case .carePlan: CarePlanView() }
         }
         .sheet(isPresented: $showAddDoc) { AddDocumentSheet(vm: vm) }
         .sheet(item: $openDoc) { DocumentPreview(doc: $0, labs: vm.labs) }
@@ -122,28 +137,10 @@ struct RecordsView: View {
             Button { careRoute = .referrals } label: {
                 RichRow(icon: "arrow.triangle.branch", title: Text("ref.title"), subtitle: referrals.waiting > 0 ? Text(verbatim: L.plural("ref.waiting_count", referrals.waiting)) : nil)
             }.buttonStyle(.kitPress).accessibilityIdentifier("open-referrals")
+            Button { careRoute = .carePlan } label: {
+                RichRow(icon: "list.bullet.clipboard", title: Text("care.title"), subtitle: vm.plan.isEmpty ? nil : Text(verbatim: L.t("care.open_count", openPlan.count)))
+            }.buttonStyle(.kitPress).accessibilityIdentifier("open-careplan")
             Button { careRoute = .vaccinations } label: { RichRow(icon: "syringe", title: Text("vax.title")) }.buttonStyle(.kitPress).accessibilityIdentifier("open-vaccinations")
-        }
-        VStack(alignment: .leading, spacing: HomeLayout.inner) {
-            SectionHeader("care.title", caption: vm.plan.isEmpty ? nil : L.t("care.open_count", openPlan.count))
-            if vm.plan.isEmpty && vm.loaded { FriendlyEmpty(symbol: "list.bullet.clipboard", title: "care.none", reason: "care.none.reason") }
-            else if !vm.plan.isEmpty {
-                // Open items first with one hollow circle each; the finished ones sit behind one line, so a long plan never shows a column of identical ticks.
-                if !openPlan.isEmpty { PageSection(index: 3) { ForEach(openPlan) { i in carePlanRow(i) } } }
-                if !donePlan.isEmpty {
-                    PageSection(index: 4) {
-                        Button { Haptic.selection(); withAnimation(.smooth(duration: 0.2)) { showDone.toggle() } } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(NirColor.accent).frame(width: 40, height: 40).accessibilityHidden(true)
-                                Text(verbatim: L.t("care.done_count", donePlan.count)).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink)
-                                Spacer(minLength: 4)
-                                Image(systemName: "chevron.down").rotationEffect(.degrees(showDone ? 180 : 0)).font(.system(size: 12, weight: .semibold)).foregroundStyle(NirColor.dim).accessibilityHidden(true)
-                            }.frame(minHeight: 56).contentShape(Rectangle())
-                        }.buttonStyle(.kitPress).accessibilityAddTraits(.isButton).accessibilityValue(Text(showDone ? "common.expanded" : "common.collapsed"))
-                        if showDone { ForEach(donePlan) { i in carePlanRow(i) } }
-                    }
-                }
-            }
         }
         VStack(alignment: .leading, spacing: HomeLayout.inner) {
             SectionHeader("records.visits")

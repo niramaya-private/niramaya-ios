@@ -59,7 +59,7 @@ struct RefillsView: View {
                 Text(verbatim: L.t(renewal.statusKey ?? "care.renewal.\(s)") + (renewal.number.map { " \u{00B7} \($0)" } ?? "")).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
             }
             if r.isOpen {
-                Button { confirm = r } label: { Text("refill.cancel").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                Button { confirm = r } label: { Text("refill.cancel").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }
                     .buttonStyle(.plain).foregroundStyle(NirColor.alert).disabled(vm.busy)
             }
         }

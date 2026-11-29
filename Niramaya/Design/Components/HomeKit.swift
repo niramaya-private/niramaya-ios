@@ -46,7 +46,7 @@ struct SectionHeader: View {
             Spacer(minLength: 8)
             if let caption { Text(verbatim: caption).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).lineLimit(1) }
             if let action, let perform {
-                Button { Haptic.selection(); perform() } label: { Text(action).font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.pine2).frame(minHeight: 44) }
+                Button { Haptic.selection(); perform() } label: { Text(action).font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.pine2).frame(minHeight: 44).padding(.leading, 12).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
             }
         }
@@ -254,7 +254,7 @@ struct TimelineRow: View {
                     }
                     Spacer(minLength: 4)
                     if !dynamicSize.isAccessibilitySize { trailing }
-                }.contentShape(Rectangle())
+                }.frame(minHeight: 44).contentShape(Rectangle())
             }.buttonStyle(.kitPress).allowsHitTesting(onOpen != nil)
         }
         .padding(.vertical, 6).frame(minHeight: 56)

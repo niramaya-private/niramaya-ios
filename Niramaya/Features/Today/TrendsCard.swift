@@ -102,7 +102,10 @@ struct TrendsCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        #if DEBUG
+        let _ = Launch.has("-printchanges") ? Self._printChanges() : ()
+        #endif
+        return VStack(alignment: .leading, spacing: 14) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center) { titleText; Spacer(minLength: 8); rangeChips }
                 VStack(alignment: .leading, spacing: 4) { titleText; rangeChips }

@@ -189,7 +189,11 @@ struct NirEntrance: ViewModifier {
             .offset(y: shown || reduce ? 0 : 10)
             .onAppear {
                 guard !shown else { return }
-                withAnimation(.timingCurve(0.23, 1, 0.32, 1, duration: 0.28).delay(Double(min(index, 6)) * 0.04)) { shown = true }
+                var scale = 1.0
+                #if DEBUG
+                scale = Launch.value("-motionscale").flatMap(Double.init) ?? 1   // slows the entrance so a screenshot can catch it half way
+                #endif
+                withAnimation(.timingCurve(0.23, 1, 0.32, 1, duration: 0.28 * scale).delay(Double(min(index, 6)) * 0.04 * scale)) { shown = true }
             }
     }
 }

@@ -14,7 +14,8 @@ struct AddDocumentSheet: View {
 
     var body: some View {
         NirSheet(title: "docs.add") {
-            if let image {
+            if vm.stage != .idle { progressView }
+            else if let image {
                 Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 360).clipShape(RoundedRectangle(cornerRadius: NirRadius.sm))
                     .overlay(RoundedRectangle(cornerRadius: NirRadius.sm).strokeBorder(NirColor.rule)).accessibilityLabel(Text("docs.preview"))
                 Button { Task { await use(image) } } label: { Text("docs.use_photo") }.buttonStyle(.kit(.primary, fullWidth: true))
@@ -46,13 +47,49 @@ struct AddDocumentSheet: View {
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .jpeg, .png, .plainText]) { r in
-            if case .success(let u) = r { Task { await vm.upload(u); dismiss() } }
+            if case .success(let u) = r { Task { await vm.upload(u) } }
         }
+    }
+
+    private var steps: [StepperStep] {
+        let c = L.t("docs.step.choose"), u = L.t("docs.step.uploading"), r = L.t("docs.step.reading"), d = L.t("docs.step.done")
+        switch vm.stage {
+        case .uploading: return [.init(label: c, state: .done), .init(label: u, state: .current), .init(label: r, state: .todo), .init(label: d, state: .todo)]
+        case .reading: return [.init(label: c, state: .done), .init(label: u, state: .done), .init(label: r, state: .current), .init(label: d, state: .todo)]
+        case .done: return [.init(label: c, state: .done), .init(label: u, state: .done), .init(label: r, state: .done), .init(label: d, state: .done)]
+        default: return [.init(label: c, state: .done), .init(label: u, state: .done), .init(label: r, state: .stopped), .init(label: d, state: .stopped)]
+        }
+    }
+
+    /// The upload as steps with a bar, then a tick. What the API read stays a Draft until a clinician confirms it.
+    private var progressView: some View {
+        VStack(spacing: 18) {
+            if vm.stage == .done {
+                ZStack {
+                    Circle().fill(NirColor.accent).frame(width: 84, height: 84)
+                    CheckStroke().stroke(NirColor.onAccent, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round)).frame(width: 36, height: 27)
+                }.transition(.scale(scale: 0.4).combined(with: .opacity))
+                Text("docs.done.title").font(.display(24, relativeTo: .title2)).foregroundStyle(NirColor.ink)
+                StateChip(.draft, "docs.read_draft")
+                Text("docs.done.note").font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).multilineTextAlignment(.center)
+                Button { vm.stage = .idle; dismiss() } label: { Text("common.done").frame(maxWidth: .infinity) }.buttonStyle(.kit(.primary, fullWidth: true))
+            } else if vm.stage == .failed {
+                Notice("docs.failed", severity: .info)
+                StatusStepper(steps: steps)
+                Button { vm.stage = .idle } label: { Text("common.retry").frame(maxWidth: .infinity) }.buttonStyle(.kit(.primary, fullWidth: true))
+            } else {
+                StatusStepper(steps: steps)
+                ProgressView(value: vm.stage == .reading ? nil : vm.progress).tint(NirColor.accent)
+                Text(vm.stage == .reading ? "docs.step.reading" : "docs.step.uploading").font(.ui(15, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink)
+            }
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 12)
+        .animation(.spring(duration: 0.4, bounce: 0.2), value: vm.stage)
+        .accessibilityElement(children: .contain)
     }
 
     private func use(_ img: UIImage) async {
         guard let d = img.jpegData(compressionQuality: 0.8) else { return }
-        dismiss()
         await vm.upload(data: d, filename: "photo-\(Int(Date().timeIntervalSince1970)).jpg", mime: "image/jpeg")
     }
 }
