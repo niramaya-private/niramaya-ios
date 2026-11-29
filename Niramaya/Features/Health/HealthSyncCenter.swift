@@ -12,7 +12,7 @@ struct VitalItem: Encodable {
     enum CodingKeys: String, CodingKey { case type, value, value2, measuredAt = "measured_at", source, externalId = "external_id" }
 }
 
-struct SyncReport { var inserted = 0; var duplicates = 0; var skipped = 0; var found = 0 }
+struct SyncReport { var inserted = 0; var updated = 0; var duplicates = 0; var skipped = 0; var found = 0; var failed = 0 }
 
 /// The six things Niramaya reads from Apple Health. It never writes.
 enum HType: String, CaseIterable, Identifiable {
@@ -40,6 +40,8 @@ final class HealthSyncCenter {
     var available: Bool { HKHealthStore.isHealthDataAvailable() }
     var syncing = false
     var lastReport: SyncReport?
+    var phoneStepsToday: Double?   // what Apple Health itself says for today (all sources, counted once), to compare with what was sent
+    private var rerun = false
     var lastSample: [HType: Date] = [:]
     var statusLoaded = false
     var asked = true        // false means the iOS permission sheet has never been shown
@@ -88,6 +90,20 @@ final class HealthSyncCenter {
             if let s = await newest(t.sampleType) { out[t] = s.endDate }
         }
         lastSample = out; statusLoaded = true
+        phoneStepsToday = await stepsToday()
+    }
+
+    /// Today so far, from local midnight, counted once across iPhone, Watch and apps. nil when Health returned nothing.
+    func stepsToday() async -> Double? {
+        #if DEBUG
+        if fake { return 2140 }
+        #endif
+        guard available else { return nil }
+        return await withCheckedContinuation { c in
+            let pred = HKQuery.predicateForSamples(withStart: Calendar.current.startOfDay(for: Date()), end: Date(), options: .strictStartDate)
+            let q = HKStatisticsQuery(quantityType: HKQuantityType(.stepCount), quantitySamplePredicate: pred, options: .cumulativeSum) { _, r, _ in c.resume(returning: r?.sumQuantity()?.doubleValue(for: .count())) }
+            store.execute(q)
+        }
     }
 
     /// The newest height and weight in Apple Health, only to offer as a prefill at sign up. Nothing is uploaded from here.
@@ -168,7 +184,9 @@ final class HealthSyncCenter {
             guard plausible(type, v), at <= Date() else { return }
             out.append(VitalItem(type: type, value: (v * 10).rounded() / 10, value2: v2, measuredAt: JSON.iso(at), externalId: id))
         }
-        for (start, v) in await hourlySteps(since: since) { add("steps", v, start.addingTimeInterval(3599), "steps-\(Int(start.timeIntervalSince1970))") }
+        // The hour in progress is sent too, stamped now, under the same id as the finished hour will have. The server
+        // updates that row, so today's total is current and a late Watch sync corrects an hour already sent.
+        for (start, v) in await hourlySteps(since: since) { add("steps", v, min(start.addingTimeInterval(3599), Date()), "steps-\(Int(start.timeIntervalSince1970))") }
         let bpm = HKUnit.count().unitDivided(by: .minute())
         let simple: [(HKQuantityTypeIdentifier, String, HKUnit)] = [(.heartRate, "heart_rate", bpm), (.bloodGlucose, "blood_glucose", HKUnit(from: "mg/dL")), (.bodyMass, "weight", .gramUnit(with: .kilo))]
         for (id, name, unit) in simple {
@@ -197,32 +215,55 @@ final class HealthSyncCenter {
 
     // MARK: upload
 
+    /// Sends the last week from Apple Health. A request that arrives while one is running is not lost: it runs right after.
     @discardableResult
     func sync(_ app: AppState) async throws -> SyncReport {
-        if syncing { return lastReport ?? SyncReport() }
-        syncing = true; lastAttempt = Date(); defer { syncing = false }
+        if syncing { rerun = true; return lastReport ?? SyncReport() }
+        syncing = true; defer { syncing = false }
+        var report = SyncReport()
+        repeat {
+            rerun = false; lastAttempt = Date()
+            report = try await syncOnce(app)
+        } while rerun
+        return report
+    }
+
+    private func syncOnce(_ app: AppState) async throws -> SyncReport {
         #if DEBUG
         let items = fake ? fakeItems() : await collect()
         #else
         let items = await collect()
         #endif
         var report = SyncReport(found: items.count)
+        var lastError: Error?
+        func add(_ r: BatchResult) { report.inserted += r.inserted; report.updated += r.updated ?? 0; report.duplicates += r.duplicates - (r.updated ?? 0) }
         for start in stride(from: 0, to: items.count, by: 150) {
             let chunk = Array(items[start..<min(start + 150, items.count)])
-            do {
-                let r: BatchResult = try await APIClient.shared.post("/api/patients/me/vitals/batch", ["items": chunk])
-                report.inserted += r.inserted; report.duplicates += r.duplicates
-            } catch let e as APIError where e.status == 422 {
+            do { add(try await post(chunk)) }
+            catch let e as APIError where e.status == 422 {
                 // one reading was refused, so the whole chunk was. Send them one by one and skip only the bad ones.
                 for item in chunk {
-                    do { let r: BatchResult = try await APIClient.shared.post("/api/patients/me/vitals/batch", ["items": [item]]); report.inserted += r.inserted; report.duplicates += r.duplicates }
+                    do { add(try await post([item])) }
                     catch let e as APIError where e.status == 422 { report.skipped += 1 }
+                    catch { report.failed += 1; lastError = error }
                 }
-            }
+            } catch { report.failed += chunk.count; lastError = error }
         }
-        app.noteSynced()
         lastReport = report
+        // "Synced" is only claimed when every reading got through. A failure is shown, not hidden.
+        if report.failed == 0 { app.noteSynced() } else if let lastError { throw lastError }
         return report
+    }
+
+    /// Three tries with a growing pause for a network or server hiccup. A 4xx answer is final and returned at once.
+    private func post(_ chunk: [VitalItem]) async throws -> BatchResult {
+        var delay: UInt64 = 1_000_000_000
+        for attempt in 1...3 {
+            do { return try await APIClient.shared.post("/api/patients/me/vitals/batch", ["items": chunk]) }
+            catch let e as APIError where (400..<500).contains(e.status) && e.status != 408 && e.status != 429 { throw e }
+            catch { if attempt == 3 { throw error }; try? await Task.sleep(nanoseconds: delay); delay *= 3 }
+        }
+        throw APIError(code: "HEALTH_SYNC_FAILED", message: "Sync failed.", status: 0)
     }
 
     #if DEBUG

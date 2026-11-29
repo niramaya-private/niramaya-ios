@@ -79,6 +79,9 @@ actor APIClient {
     private var refreshTask: Task<Bool, Never>?
     private var onSignedOut: (@Sendable () -> Void)?
 
+    /// Renew the access token now (the live socket was closed because it expired). Same single flight as any request.
+    func renewSession() async -> Bool { await refresh() }
+
     func setSignedOutHandler(_ f: @escaping @Sendable () -> Void) { onSignedOut = f }
 
     private func build(_ method: String, _ path: String, body: Data?, contentType: String?, auth: Bool) -> URLRequest {

@@ -65,8 +65,15 @@ struct HealthStatusView: View {
                 }
                 .buttonStyle(.plain).foregroundStyle(NirColor.accent).padding(.leading, 40).padding(.bottom, 6)
                 .disabled(hc.syncing).accessibilityIdentifier("sync-health")
-                if let r = hc.lastReport, r.skipped > 0 {
-                    Text(L.t("health.skipped", r.skipped)).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).padding(.leading, 40).padding(.bottom, 10)
+                if let r = hc.lastReport {
+                    Text(L.t(r.failed > 0 ? "health.sync_failed" : "health.sync_result", r.failed > 0 ? r.failed : r.inserted, r.updated, r.duplicates)).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).padding(.leading, 40).padding(.bottom, r.skipped > 0 ? 2 : 10)
+                    if r.skipped > 0 {
+                        Text(L.t("health.skipped", r.skipped)).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).padding(.leading, 40).padding(.bottom, 10)
+                    }
+                }
+                if let phone = hc.phoneStepsToday, hc.lastSample[.steps] != nil {
+                    Text(L.t("health.steps_compare", Int(phone.rounded()).formatted(.number.locale(L.locale)), serverStepsToday.formatted(.number.locale(L.locale))))
+                        .font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).padding(.leading, 40).padding(.bottom, 10)
                 }
             }
         }
@@ -106,6 +113,13 @@ struct HealthStatusView: View {
 
     @ViewBuilder private var values: some View {
         if !vitalsLoaded { SkeletonList(rows: 3) } else {
+            if hc.statusLoaded && hc.asked && hc.lastSample[.steps] == nil {
+                VStack(alignment: .leading, spacing: 12) {
+                    Notice("health.steps_unreadable", severity: .info)
+                    Button { if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) } } label: { Text("health.open_settings").frame(maxWidth: .infinity) }
+                        .buttonStyle(.kit(.primary, fullWidth: true))
+                }
+            }
             NirGroup(header: "health.recent") {
                 ForEach(HType.allCases) { t in
                     let r = reading(t)
@@ -128,6 +142,12 @@ struct HealthStatusView: View {
                 }
             }
         }
+    }
+
+    /// Today's steps as the API holds them (local day), to show next to what Apple Health says on this phone.
+    private var serverStepsToday: Int {
+        let cal = Calendar.current
+        return Int(vitals.filter { $0.type == HType.steps.rawValue && cal.isDateInToday($0.measuredAt) }.reduce(0) { $0 + $1.value }.rounded())
     }
 
     private func sourceName(_ s: String?) -> String {

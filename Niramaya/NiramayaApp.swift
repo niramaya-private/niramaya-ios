@@ -13,6 +13,8 @@ struct NiramayaApp: App {
     @State private var tasks = TasksStore()
     @State private var caregivers = CaregiverStore()
     @State private var referrals = ReferralsStore()
+    @State private var realtime = RealtimeClient()
+    @State private var notifications = NotificationsStore()
     @AppStorage("lang") private var lang = "en"
     @Environment(\.scenePhase) private var phase
 
@@ -20,7 +22,7 @@ struct NiramayaApp: App {
         WindowGroup {
             RootView()
                 .environment(session).environment(app).environment(toasts).environment(doses).environment(messages).environment(profile)
-                .environment(badges).environment(threads).environment(tasks).environment(caregivers).environment(referrals)
+                .environment(badges).environment(threads).environment(tasks).environment(caregivers).environment(referrals).environment(realtime).environment(notifications)
                 .environment(\.locale, Locale(identifier: lang))
                 // INK, never a hue: the tint is the ink, so no system control turns blue.
                 .tint(NirColor.ink)
@@ -28,8 +30,8 @@ struct NiramayaApp: App {
                 .modifier(CalmMotion())
                 .onChange(of: phase) { _, p in
                     if p == .background { toasts.flush() }
-                    if p == .active, session.user != nil { messages.startPolling { app.offline }; badges.startPolling { app.offline } }
-                    if p != .active { messages.stopPolling(); badges.stopPolling() }
+                    if p == .active, session.user != nil { messages.startPolling { app.offline }; badges.startPolling { app.offline }; realtime.start() }
+                    if p != .active { messages.stopPolling(); badges.stopPolling(); realtime.stop() }
                     if p == .active, session.user != nil { Task { await HealthSyncCenter.shared.syncOnOpen(app) } }
                 }
                 .onChange(of: app.offline) { old, new in
@@ -38,8 +40,24 @@ struct NiramayaApp: App {
                 .task(id: session.user?.id) {
                     if session.user != nil {
                         HealthSyncCenter.shared.startObserving(app)
-                        if phase == .active { messages.startPolling { app.offline }; badges.startPolling { app.offline } }
-                    } else { messages.reset(); badges.reset(); threads.reset(); tasks.reset(); caregivers.reset(); referrals.reset() }
+                        #if DEBUG
+                        if Launch.has("-writehealth") { try? await HealthSyncCenter.shared.writeSamples() }
+                        #endif
+                        realtime.badgeStore = badges; realtime.notifications = notifications
+                        if phase == .active { messages.startPolling { app.offline }; badges.startPolling { app.offline }; realtime.start() }
+                    } else { realtime.reset(); messages.reset(); badges.reset(); threads.reset(); tasks.reset(); caregivers.reset(); referrals.reset(); notifications.reset() }
+                }
+                // The socket pushes the moment a row is committed: refresh what the Messages tab shows. Counts are applied by the client itself.
+                .task(id: session.user?.id) {
+                    guard session.user != nil else { return }
+                    for await e in realtime.events() {
+                        switch e {
+                        case .messageNew, .messageRead: await threads.load()
+                        case .notification: await messages.load(offline: app.offline)
+                        case .resync: await threads.load(); await messages.load(offline: app.offline); await badges.refresh()
+                        default: break
+                        }
+                    }
                 }
         }
     }
