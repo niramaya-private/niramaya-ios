@@ -39,7 +39,7 @@ private struct StatusPill: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 10, weight: .heavy))
+            Image(systemName: icon).font(.system(size: 10, weight: .heavy)).accessibilityHidden(true)
             text.font(.ui(13, .uiStrong, relativeTo: .footnote)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(ink)
@@ -100,7 +100,7 @@ struct SourceChip: View {
         Button { Haptic.selection(); action?() } label: {
             HStack(spacing: 8) {
                 if let number {
-                    Text(verbatim: "\(number)").font(.figure(12.5, relativeTo: .footnote)).foregroundStyle(NirColor.onAccent)
+                    Text(verbatim: "\(number)").font(.figure(12.5, relativeTo: .footnote)).foregroundStyle(NirColor.onPine)
                         .frame(width: 24, height: 24)  .background(NirColor.pine, in: Circle())
                 } else { Image(systemName: "doc.text").font(.system(size: 12, weight: .semibold)) }
                 Text(verbatim: text).font(.ui(13.5, .uiMedium, relativeTo: .footnote)).multilineTextAlignment(.leading)

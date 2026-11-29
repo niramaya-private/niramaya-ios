@@ -121,6 +121,13 @@ struct SwipeAct {
     let run: () -> Void
 }
 
+/// True while any row is being swiped and for a moment after. A row that is itself one big Button checks this so lifting the finger
+/// at the end of a swipe does not also open the row.
+@MainActor enum NirSwipe {
+    static var until = Date.distantPast
+    static var active: Bool { Date() < until }
+}
+
 /// Swipe a row right (leading) or left (trailing) to run its action. A row in a ScrollView, not a List, so this is a horizontal drag that
 /// only starts when the finger moves more sideways than up; a light tick marks the threshold; Reduce Motion keeps the action and drops the slide.
 /// Every swipe is also an accessibility action, so nothing is reachable only by swiping.
@@ -143,7 +150,7 @@ struct NirSwipeRow: ViewModifier {
                     guard abs(g.translation.width) > abs(g.translation.height) * 1.6 else { return }
                     let w = g.translation.width
                     guard (w > 0 && leading != nil) || (w < 0 && trailing != nil) else { return }
-                    recent = true
+                    recent = true; NirSwipe.until = .distantFuture
                     dx = max(-140, min(140, w * 0.8))
                     let now = abs(dx) >= threshold * 0.8
                     if now != armed { armed = now; if now { Haptic.light() } }
@@ -153,6 +160,7 @@ struct NirSwipeRow: ViewModifier {
                     let act = dx > 0 ? leading : trailing
                     withAnimation(reduce ? nil : .spring(duration: 0.3, bounce: 0.2)) { dx = 0 }
                     armed = false
+                    NirSwipe.until = Date().addingTimeInterval(0.35)
                     Task { try? await Task.sleep(for: .milliseconds(350)); recent = false }
                     if fire { act?.run() }
                 })

@@ -94,7 +94,7 @@ struct VaccinationsView: View {
     }
 
     private func row(_ v: Vaccination) -> some View {
-        Button { if !v.isConfirmed { Haptic.selection(); editing = v } } label: {
+        Button { if !v.isConfirmed, !NirSwipe.active { Haptic.selection(); editing = v } } label: {
             RichRow(icon: "syringe", title: Text(verbatim: v.vaccine + (v.doseNumber.map { " \u{00B7} " + L.t("vax.dose_n", $0) } ?? "")),
                     subtitle: Text(verbatim: [Fmt.isoDay(v.administeredOn), v.provider, v.batch.flatMap { $0.isEmpty ? nil : L.t("vax.batch_n", $0) }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")), chevron: false) {
                 VStack(alignment: .trailing, spacing: 4) {
@@ -115,7 +115,7 @@ struct VaccinationSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var vaccine = ""
     @State private var dose = ""
-    @State private var date = Date()
+    @State private var date = Day.latestGiven
     @State private var provider = ""
     @State private var batch = ""
     @State private var error: String?
@@ -130,7 +130,7 @@ struct VaccinationSheet: View {
                 Field(label: "vax.dose", text: $dose, mono: true, keyboard: .numberPad, id: "vax-dose")
                 VStack(alignment: .leading, spacing: 8) {
                     Text("vax.date").font(.ui(13.5, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.ink)
-                    DatePicker("", selection: $date, in: ...Date(), displayedComponents: .date).labelsHidden().environment(\.locale, L.locale).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                    DatePicker("", selection: $date, in: ...Day.latestGiven, displayedComponents: .date).labelsHidden().environment(\.locale, L.locale).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                 }
                 Field(label: "vax.provider", text: $provider)
                 Field(label: "vax.batch", text: $batch, mono: true)

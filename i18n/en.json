@@ -341,7 +341,10 @@
   "more.your_info": "Your information",
   "offline.back": "Back online. Synced.",
   "offline.notice": "You are offline. Showing what was saved at %@. Nothing was lost.",
-  "offline.waiting": "%lld changes are saved and will be sent when you are back online.",
+  "offline.waiting": {
+    "one": "%lld change is saved and will be sent when you are back online.",
+    "other": "%lld changes are saved and will be sent when you are back online."
+  },
   "privacy.erase.confirm": "Ask to erase your data?",
   "privacy.erase.mismatch": "The word did not match. Nothing was sent.",
   "privacy.erase.note": "Type the word to confirm. Some records must be kept by law.",
@@ -1279,5 +1282,9 @@
   "messages.sub": "Talk with your doctors. Replies show here.",
   "more.sub": "Your health records, sharing and settings.",
   "care.sub": "Visits, things to do and your care team.",
-  "dose.toast_skipped": "%@ skipped."
+  "dose.toast_skipped": "%@ skipped.",
+  "appt.cancel.yes": "Cancel this visit",
+  "appt.keep": "Keep the visit",
+  "dose.skip_named": "Skip %@",
+  "privacy.revoke_named": "Revoke access now, %@"
 }

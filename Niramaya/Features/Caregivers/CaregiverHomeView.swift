@@ -99,11 +99,11 @@ struct CaregiverPatientView: View {
 
     @ViewBuilder private var dosesSection: some View {
         HStack {
-            Button { day = Calendar.current.date(byAdding: .day, value: -1, to: day) ?? day } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }.accessibilityLabel(Text("cg.prev_day"))
+            Button { day = Calendar.current.date(byAdding: .day, value: -1, to: day) ?? day } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle()) }.accessibilityLabel(Text("cg.prev_day"))
             Spacer()
             Text(verbatim: day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(L.locale))).font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink)
             Spacer()
-            Button { day = Calendar.current.date(byAdding: .day, value: 1, to: day) ?? day } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }.accessibilityLabel(Text("cg.next_day"))
+            Button { day = Calendar.current.date(byAdding: .day, value: 1, to: day) ?? day } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle()) }.accessibilityLabel(Text("cg.next_day"))
         }.buttonStyle(.plain).foregroundStyle(NirColor.ink)
         if loaded && doses.isEmpty && error == nil { NirGroup { EmptyState("cg.doses.empty").padding(.vertical, 8) } }
         else if !doses.isEmpty {

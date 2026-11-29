@@ -250,7 +250,7 @@ struct StatusStepper: View {
                 Image(systemName: "minus").font(.system(size: 10, weight: .heavy)).foregroundStyle(NirColor.dim)
             }
         }
-        .animation(.spring(duration: 0.35, bounce: 0.3), value: s.state == .done)
+        .animation(.nirSpring(duration: 0.35, bounce: 0.3), value: s.state == .done)
     }
 }
 

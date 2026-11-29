@@ -34,7 +34,7 @@ struct SafetyNoticeView: View {
                     TagChip(text: Text(verbatim: langName), icon: "globe")
                     Spacer()
                     if lang != "en" { Button { Haptic.selection(); showEnglish.toggle() } label: { Text(verbatim: "English") }.buttonStyle(.kitQuiet).accessibilityAddTraits(showEnglish ? .isSelected : []) }
-                    Button { dismiss() } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }.accessibilityLabel(Text("common.close")).foregroundStyle(NirColor.ink)
+                    Button { dismiss() } label: { Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle()) }.accessibilityLabel(Text("common.close")).foregroundStyle(NirColor.ink)
                 }
                 SeverityChip(severity: .check)
                 VStack(alignment: .leading, spacing: 4) {
@@ -120,7 +120,7 @@ struct EmergencyView: View {
                         Text("emergency.wait.3").font(.ui(15)).foregroundStyle(NirColor.ink)
                     }
                     Text("emergency.tele_manas").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
-                    Button { dismiss() } label: { Text("emergency.back") }.buttonStyle(.kitQuiet).frame(maxWidth: .infinity)
+                    Button { dismiss() } label: { Text("emergency.back").frame(minHeight: 44).contentShape(Rectangle()) }.buttonStyle(.kitQuiet).frame(maxWidth: .infinity)
                 }.padding(KitLayout.gutter)
             }
         }

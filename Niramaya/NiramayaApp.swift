@@ -216,7 +216,8 @@ struct MainTabs: View {
             DebugFakes.schedule(realtime)
             #endif
             await app.loadFlags()
-            await doses.flushQueue()
+            // Anything queued while offline goes out first, then Today is read again so a sent dose is not shown as pending.
+            if !doses.queue.isEmpty { await doses.flushQueue(); await doses.load(offline: false) }
             await HealthSyncCenter.shared.syncOnOpen(app)
             if Launch.open == "emergency" { app.raiseEmergency("I have chest pain", selfHarm: false) }
             if Launch.open == "qr" { app.showShare = true }

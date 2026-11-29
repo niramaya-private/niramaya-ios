@@ -183,7 +183,7 @@ struct RecordsView: View {
             }
             Spacer(minLength: 4)
             if i.kind != "test" && i.status == "pending" {
-                Button { Haptic.success(); Task { await vm.markDone(i) } } label: { Image(systemName: "circle").font(.system(size: 22, weight: .regular)).foregroundStyle(NirColor.line).frame(width: 44, height: 44) }
+                Button { Haptic.success(); Task { await vm.markDone(i) } } label: { Image(systemName: "circle").font(.system(size: 22, weight: .regular)).foregroundStyle(NirColor.line).frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .buttonStyle(.plain).accessibilityLabel(Text("care.mark_done")).accessibilityHint(Text(verbatim: text))
             } else if done { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(NirColor.accent).accessibilityLabel(Text("care.status.done")) }
         }

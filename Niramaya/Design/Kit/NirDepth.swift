@@ -113,7 +113,7 @@ struct NirRing<Center: View>: View {
 
     private func set(_ p: Double) {
         if reduce { withAnimation(.easeOut(duration: 0.2)) { shown = p } }
-        else { withAnimation(.spring(duration: 0.8, bounce: 0.15)) { shown = p } }
+        else { withAnimation(.nirSpring(duration: 0.8, bounce: 0.15)) { shown = p } }
     }
 }
 

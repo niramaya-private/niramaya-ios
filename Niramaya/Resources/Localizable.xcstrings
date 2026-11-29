@@ -18135,51 +18135,147 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld बदलाव सहेजे हैं और ऑनलाइन होने पर भेजे जाएँगे।"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld बदलाव सहेजा है और ऑनलाइन होने पर भेजा जाएगा।"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld बदलाव सहेजे हैं और ऑनलाइन होने पर भेजे जाएँगे।"
+                }
+              }
+            }
           }
         },
         "kn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "ml": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "mr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "ta": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         },
         "te": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%lld changes are saved and will be sent when you are back online."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld change is saved and will be sent when you are back online."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "needs_review",
+                  "value": "%lld changes are saved and will be sent when you are back online."
+                }
+              }
+            }
           }
         }
       },
@@ -67998,6 +68094,218 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "%@ skipped."
+          }
+        }
+      }
+    },
+    "appt.cancel.yes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel this visit"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cancel this visit"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह विज़िट रद्द करें"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cancel this visit"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cancel this visit"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cancel this visit"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cancel this visit"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cancel this visit"
+          }
+        }
+      }
+    },
+    "appt.keep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the visit"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Keep the visit"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "विज़िट बनाए रखें"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Keep the visit"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Keep the visit"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Keep the visit"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Keep the visit"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Keep the visit"
+          }
+        }
+      }
+    },
+    "dose.skip_named": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip %@"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ छोड़ें"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip %@"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip %@"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip %@"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip %@"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip %@"
+          }
+        }
+      }
+    },
+    "privacy.revoke_named": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revoke access now, %@"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Revoke access now, %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी पहुँच रद्द करें, %@"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Revoke access now, %@"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Revoke access now, %@"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Revoke access now, %@"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Revoke access now, %@"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Revoke access now, %@"
           }
         }
       }

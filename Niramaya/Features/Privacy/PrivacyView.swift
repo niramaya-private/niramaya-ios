@@ -65,7 +65,7 @@ struct PrivacyView: View {
                             Text(g.active ? L.t("privacy.until", g.until.formatted(date: .abbreviated, time: .shortened)) : L.t("privacy.ended")).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).padding(.leading, 52)
                             if g.active {
                                 Button(role: .destructive) { Haptic.rigid(); Task { await revoke(g) } } label: { Text("share.revoke").frame(minHeight: 44, alignment: .leading).contentShape(Rectangle()) }
-                                    .buttonStyle(.kitPress).foregroundStyle(NirColor.alert).padding(.leading, 52)
+                                    .buttonStyle(.kitPress).foregroundStyle(NirColor.alert).padding(.leading, 52).accessibilityLabel(Text(verbatim: L.t("privacy.revoke_named", g.who ?? "-")))
                             }
                         }
                         .padding(.bottom, 4)

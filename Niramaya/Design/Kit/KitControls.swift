@@ -105,6 +105,7 @@ struct KitCapsules<Value: Hashable>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(items, id: \.value) { item in
@@ -137,9 +138,14 @@ struct KitCapsules<Value: Hashable>: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
+                    .id(item.value)
                 }
             }
         }
         .contentMargins(.horizontal, 0, for: .scrollContent)
+        // A selection made elsewhere (a deep link to Results) must not sit off screen.
+        .onAppear { proxy.scrollTo(selection, anchor: .center) }
+        .onChange(of: selection) { _, v in withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { proxy.scrollTo(v, anchor: .center) } }
+        }
     }
 }

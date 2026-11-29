@@ -82,7 +82,7 @@ struct NotificationsSheet: View {
     }
 
     private func row(_ n: AppNotification) -> some View {
-        Button { open(n) } label: {
+        Button { if !NirSwipe.active { open(n) } } label: {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: icon(n)).font(.system(size: 15, weight: .semibold)).foregroundStyle(NirColor.accent)
                     .frame(width: 36, height: 36).background(NirColor.mintSoft, in: Circle()).accessibilityHidden(true)
