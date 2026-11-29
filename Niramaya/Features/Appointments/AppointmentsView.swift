@@ -161,7 +161,7 @@ struct AppointmentsView: View {
                 ForEach(past) { a in
                     ListRow(title: Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)), subtitle: Text(verbatim: [a.doctor, a.declineNote.flatMap { plainText($0)?.nilIfBlank }].compactMap { $0 }.joined(separator: " \u{00B7} ")),
                             leading: { IconDisc(symbol: "clock.arrow.circlepath") },
-                            trailing: { if a.isCheckedIn { CheckedInTag() } else if a.confirmation == "declined" { StatusTag(key: "appt.declined", .outline) } else if a.status == "cancelled" { StatusTag(key: "appt.cancelled", .quiet) } })
+                            trailing: { if a.isCheckedIn { CheckedInTag() } else if a.displayStatus != nil || a.confirmation == "declined" { StatusTag(key: a.tag.key, a.tag.style) } else if a.status == "cancelled" { StatusTag(key: "appt.cancelled", .quiet) } })
                 }
             }
         }
@@ -172,14 +172,7 @@ struct AppointmentsView: View {
     }
 
     private func confirmationTag(_ a: Appointment) -> some View {
-        Group {
-            switch a.confirmation {
-            case "pending": StatusTag(key: "appt.pending", .dashed)
-            case "confirmed": StatusTag(key: "appt.confirmed", .solid)
-            case "declined": StatusTag(key: "appt.declined", .outline)
-            default: StatusTag(key: "state.unknown", .quiet)
-            }
-        }
+        StatusTag(key: a.tag.key, a.tag.style)
     }
 
     /// One upcoming visit: when, who, why, whether the doctor confirmed, and what can still be done about it.

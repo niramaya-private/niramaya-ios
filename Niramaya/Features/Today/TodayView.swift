@@ -124,7 +124,7 @@ struct TodayView: View {
             if Launch.open == "dosesheet", let d = doses.next ?? doses.today.first { doseSheet = d }
             if let n = Launch.value("-take"), let d = doses.today.first(where: { $0.name == n && doses.status($0) != "taken" }) { doses.markTaken(d, toasts: toasts) }
         }
-        .onRealtime { e in switch e { case .appointment, .notification, .resync: await vm.load(offline: app.offline); await notifications.load(); await tasks.load(); default: break } }
+        .onRealtime { e in switch e { case .appointment, .notification, .taskUpdate, .resync: await vm.load(offline: app.offline); await notifications.load(); await tasks.load(); default: break } }
         .refreshable { await refresh(); await HealthSyncCenter.shared.syncOnOpen(app, force: true) }
     }
 

@@ -1176,5 +1176,19 @@
   "more.group_health": "स्वास्थ्य और रिकॉर्ड",
   "more.group_sharing": "साझा करना और एक्सेस",
   "cg.past": "पुराना एक्सेस (%d)",
-  "notif.mark_read": "पढ़ा हुआ करें"
+  "notif.mark_read": "पढ़ा हुआ करें",
+  "notif.kind.appointment_moved": "%1$@ ने आपकी अपॉइंटमेंट %2$@ से %3$@ पर कर दी",
+  "notif.kind.appointment_moved_short": "%1$@ ने आपकी अपॉइंटमेंट %2$@ पर कर दी",
+  "notif.kind.prescription_signed": "%1$@ ने आपकी पर्ची %2$@ पर हस्ताक्षर किए",
+  "notif.kind.result_released": "%1$@ ने %2$@ का आपका नतीजा जारी किया",
+  "appt.disp.requested": "अनुरोध किया",
+  "appt.disp.confirmed": "पक्की",
+  "appt.disp.declined": "अस्वीकृत",
+  "appt.disp.rescheduled": "समय बदला गया",
+  "appt.disp.cancelled": "रद्द",
+  "appt.disp.completed": "पूरी हुई",
+  "refill.disp.sent": "भेजा गया",
+  "refill.disp.approved": "मंज़ूर",
+  "refill.disp.declined": "अस्वीकृत",
+  "refill.disp.cancelled": "रद्द"
 }

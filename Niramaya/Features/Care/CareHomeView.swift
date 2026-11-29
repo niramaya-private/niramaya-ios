@@ -60,7 +60,7 @@ struct CareHomeView: View {
         .nirSheet(item: $detail) { d in CareSheet(detail: d) { detail = nil } }
         .task { await load() }
         .refreshable { await load() }
-        .onRealtime { e in switch e { case .appointment, .notification, .resync: await load(); default: break } }
+        .onRealtime { e in switch e { case .appointment, .notification, .taskUpdate, .refillUpdate, .prescriptionUpdate, .resultUpdate, .resync: await load(); default: break } }
         .onChange(of: app.care) { _, c in consume(c) }
         .onChange(of: app.careLink) { _, _ in consumeLink() }
         .onAppear { consume(app.care) }
@@ -68,7 +68,7 @@ struct CareHomeView: View {
 
     /// A deep link or a launch flag chose a part of Care: go there, then forget it so the tab opens on the overview next time.
     private func consumeLink() {
-        switch app.careLink { case "task": route = .tasks; case "referral": route = .referrals; default: return }
+        switch app.careLink { case "task": route = .tasks; case "referral": route = .referrals; case "records": route = .records; default: return }
         app.careLink = nil
     }
 

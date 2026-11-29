@@ -104,6 +104,8 @@ struct NotificationsSheet: View {
         case "appointment": app.care = .appointments; app.tab = 2      // Care opens the appointments screen
         case "task", "referral": app.tab = 2; app.careLink = screen   // Care, then the tasks or referrals screen
         case "refill": app.tab = 1; app.careLink = screen            // Medicines, then Refill requests
+        case "prescription": app.care = .prescriptions; app.tab = 2; app.careLink = "records"   // Care, Your records, Prescriptions
+        case "records": app.care = n.kind == "result_released" ? .results : .records; app.tab = 2; app.careLink = "records"
         case "update": break                                         // a doctor update: its words are the notification, there is no screen
         default: break
         }

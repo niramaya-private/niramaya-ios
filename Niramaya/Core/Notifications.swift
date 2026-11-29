@@ -49,8 +49,13 @@ struct AppNotification: Decodable, Identifiable, Hashable {
 
     /// The sentence, in the person's language. An unknown kind (a newer server) gets a plain generic line.
     var text: String {
-        let who = p("who") ?? p("from") ?? ""
+        let who = p("who") ?? (kind == "appointment_moved" ? nil : p("from")) ?? ""
         switch kind {
+        case "appointment_moved":
+            let old = p("from").flatMap(JSON.parseDate).map { $0.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute().locale(L.locale)) } ?? ""
+            return old.isEmpty ? L.t("notif.kind.appointment_moved_short", who, when) : L.t("notif.kind.appointment_moved", who, old, when)
+        case "prescription_signed": return L.t("notif.kind.prescription_signed", who, p("number") ?? "")
+        case "result_released": return L.t("notif.kind.result_released", who, p("analyte") ?? "")
         case "doctor_update": return L.t("notif.kind.doctor_update", who, p("title") ?? "")
         case "refill_decided": return L.t("notif.kind.refill_decided", who, p("medicine") ?? "")
         case "appointment_confirmed", "appointment_declined", "appointment_rescheduled", "appointment_cancelled", "appointment_booked":

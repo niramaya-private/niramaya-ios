@@ -8,6 +8,8 @@ struct RefillRequest: Decodable, Identifiable, Hashable {
     let id: String
     let status: String
     let statusKey: String?
+    /// The API's own word (Sent, Approved, Declined, Cancelled). Older servers send none.
+    let displayStatus: String?
     let reason: String?
     let doctorNote: String?
     let createdAt: Date
@@ -17,9 +19,13 @@ struct RefillRequest: Decodable, Identifiable, Hashable {
     let renewal: RefillRenewal?
 
     var isOpen: Bool { status == "requested" }
-    var statusText: String { L.t(statusKey ?? "care.refill.status.\(status)") }
+    private var displayWord: String? { displayStatus?.lowercased().nilIfBlank.flatMap { ["sent", "approved", "declined", "cancelled"].contains($0) ? $0 : nil } }
+    var statusText: String { displayWord.map { L.t("refill.disp.\($0)") } ?? L.t(statusKey ?? "care.refill.status.\(status)") }
     var tagStyle: StatusTag.Style {
-        switch status { case "requested": .dashed; case "approved": .solid; case "declined": .outline; default: .quiet }
+        if let w = displayWord {
+            switch w { case "sent": return .dashed; case "approved": return .solid; case "declined": return .outline; default: return .quiet }
+        }
+        switch status { case "requested": return .dashed; case "approved": return .solid; case "declined": return .outline; default: return .quiet }
     }
 }
 
