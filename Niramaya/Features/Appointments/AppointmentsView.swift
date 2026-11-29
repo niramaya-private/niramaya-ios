@@ -124,7 +124,7 @@ struct AppointmentsView: View {
                 VStack(alignment: .leading, spacing: HomeLayout.sectionGap) { sections }
             } else {
                 ScreenScroll(spacing: HomeLayout.sectionGap) {
-                    KitPageTitle("appt.title")
+                    PageHeader("appt.title", subtitle: "appt.sub", icon: "calendar")
                     sections
                 }
                 .navigationTitle("").navigationBarTitleDisplayMode(.inline)
@@ -139,6 +139,7 @@ struct AppointmentsView: View {
             }
             Button("appt.keep", role: .cancel) {}
         }
+        .sheet(isPresented: $booking) { bookingSheet }
         .sheet(item: $moving) { a in RescheduleSheet(appointment: a, vm: vm) }
         .sheet(item: $checkinFor) { a in CheckinSheet(appointment: a, existing: vm.checkin(for: a)) { await vm.load() } }
         .task {
@@ -149,79 +150,128 @@ struct AppointmentsView: View {
         .onRealtime { e in switch e { case .appointment, .notification, .resync: await vm.load(); await badges.refresh(); default: break } }
     }
 
+    @State private var booking = false
+
     @ViewBuilder private var sections: some View {
         if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load() } } }
-        VStack(alignment: .leading, spacing: HomeLayout.inner) {
-            SectionHeader("appt.upcoming")
-            if upcoming.isEmpty { NirGroup { EmptyState("appt.none").padding(.vertical, 8) } }
-            ForEach(upcoming) { a in upcomingCard(a) }
+        if let next = upcoming.first { SummaryHero(headline: countdown(next), caption: [next.doctor, Fmt.weekdayDayMonth(next.startsAt) + ", " + Fmt.time(next.startsAt)].compactMap { $0 }.joined(separator: " \u{00B7} "), detail: L.t(next.tag.key), icon: "calendar") }
+        if upcoming.isEmpty {
+            FriendlyEmpty(symbol: "calendar", title: "appt.none", reason: "appt.none.reason", actionTitle: "appt.book") { booking = true }
+        } else {
+            VStack(alignment: .leading, spacing: HomeLayout.inner) {
+                SectionHeader("appt.upcoming", caption: "\(upcoming.count)")
+                ForEach(Array(upcoming.enumerated()), id: \.element.id) { n, a in upcomingCard(a).nirEntrance(2 + n) }
+            }
+            Button { Haptic.selection(); booking = true } label: { Label("appt.book", systemImage: "plus").frame(maxWidth: .infinity) }
+                .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("appt-book")
         }
         if !past.isEmpty {
-            NirGroup(header: "appt.past") {
+            PageSection(title: "appt.past", index: 5) {
                 ForEach(past) { a in
-                    ListRow(title: Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)), subtitle: Text(verbatim: [a.doctor, a.declineNote.flatMap { plainText($0)?.nilIfBlank }].compactMap { $0 }.joined(separator: " \u{00B7} ")),
-                            leading: { IconDisc(symbol: "clock.arrow.circlepath") },
-                            trailing: { if a.isCheckedIn { CheckedInTag() } else if a.displayStatus != nil || a.confirmation == "declined" { StatusTag(key: a.tag.key, a.tag.style) } else if a.status == "cancelled" { StatusTag(key: "appt.cancelled", .quiet) } })
-                }
-            }
-        }
-        VStack(alignment: .leading, spacing: HomeLayout.inner) {
-            SectionHeader("appt.book")
-            booking
-        }
-    }
-
-    private func confirmationTag(_ a: Appointment) -> some View {
-        StatusTag(key: a.tag.key, a.tag.style)
-    }
-
-    /// One upcoming visit: when, who, why, whether the doctor confirmed, and what can still be done about it.
-    private func upcomingCard(_ a: Appointment) -> some View {
-        NirGroup {
-            VStack(alignment: .leading, spacing: 10) {
-                AdaptiveStack(spacing: 16, alignment: .top) {
-                    NirFigure(value: Fmt.time(a.startsAt), caption: nil, scale: .large).fixedSize(horizontal: true, vertical: false)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink)
-                        if let d = a.doctor { Text(verbatim: d).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
-                        if let r = a.reason, r != "-" { Text(verbatim: plainText(r) ?? "").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
-                        if let old = a.rescheduledFrom { Text(verbatim: L.t("appt.moved_from", Fmt.weekdayDayMonth(old) + ", " + Fmt.time(old))).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+                    RichRow(icon: "clock.arrow.circlepath", title: Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)),
+                            subtitle: Text(verbatim: [a.doctor, a.declineNote.flatMap { plainText($0)?.nilIfBlank }].compactMap { $0 }.joined(separator: " \u{00B7} ")), chevron: false, trailingBelow: true) {
+                        if a.isCheckedIn { CheckedInTag() } else if a.displayStatus != nil || a.confirmation == "declined" { StatusTag(key: a.tag.key, a.tag.style) } else if a.status == "cancelled" { StatusTag(key: "appt.cancelled", .quiet) }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                confirmationTag(a)
-            }
-            .padding(.vertical, 14)
-            .accessibilityElement(children: .combine)
-            if a.isCheckedIn {
-                HStack { CheckedInTag(); Spacer() }.frame(minHeight: 44)
-            } else {
-                Button { app.showShare = true } label: { Label("appt.check_in", systemImage: "qrcode").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
-                    .buttonStyle(.plain).foregroundStyle(NirColor.accent)
-                Button { Haptic.selection(); checkinFor = a } label: {
-                    HStack { Label("checkin.title", systemImage: "list.clipboard"); Spacer(minLength: 8); if vm.checkin(for: a) != nil { StatusTag(key: "checkin.sent", .solid) } }
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                }.buttonStyle(.plain).foregroundStyle(NirColor.accent).accessibilityIdentifier("checkin-open")
-                Button { moving = a } label: { Label("appt.reschedule", systemImage: "calendar").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
-                    .buttonStyle(.plain).foregroundStyle(NirColor.accent).accessibilityIdentifier("appt-reschedule")
-                Button { confirmCancel = a } label: { Text("appt.cancel").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
-                    .buttonStyle(.plain).foregroundStyle(NirColor.alert)
             }
         }
     }
 
-    private var booking: some View {
-        NirGroup {
-            VStack(alignment: .leading, spacing: 14) {
-                if vm.doctors.count > 1 {
-                    Picker("appt.doctor", selection: Binding(get: { vm.doctor?.id ?? "" }, set: { id in vm.doctor = vm.doctors.first { $0.id == id }; Task { await vm.slots.load(doctorId: vm.doctor?.id) } })) {
-                        ForEach(vm.doctors) { Text(verbatim: $0.name ?? "\u{2013}").tag($0.id) }
-                    }.pickerStyle(.menu).frame(minHeight: 44)
-                } else if let d = vm.doctor { Text(verbatim: d.name ?? "\u{2013}").font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink) }
-                Field(label: "appt.reason", text: $vm.reason)
-                SlotPicker(doctorId: vm.doctor?.id, model: vm.slots, disabled: vm.busy) { s in Task { await vm.book(s); await badges.refresh() } }
+    private func countdown(_ a: Appointment) -> String {
+        let cal = Calendar.current
+        let d = cal.dateComponents([.day], from: cal.startOfDay(for: Date()), to: cal.startOfDay(for: a.startsAt)).day ?? 0
+        if d <= 0 { return L.t("appt.hero.today") }
+        if d == 1 { return L.t("appt.hero.tomorrow") }
+        return L.t("appt.hero.in_days", d)
+    }
+
+    private func steps(_ a: Appointment) -> [StepperStep] {
+        let req = L.t("appt.disp.requested"), conf = L.t("appt.disp.confirmed"), comp = L.t("appt.disp.completed")
+        let w = a.displayStatus?.lowercased() ?? (a.confirmation == "confirmed" ? "confirmed" : (a.confirmation == "declined" ? "declined" : "requested"))
+        switch w {
+        case "confirmed": return [.init(label: req, state: .done), .init(label: conf, state: .current), .init(label: comp, state: .todo)]
+        case "completed": return [.init(label: req, state: .done), .init(label: conf, state: .done), .init(label: comp, state: .done)]
+        case "declined": return [.init(label: req, state: .done), .init(label: L.t("appt.disp.declined"), state: .stopped), .init(label: comp, state: .stopped)]
+        case "cancelled": return [.init(label: req, state: .done), .init(label: L.t("appt.disp.cancelled"), state: .stopped), .init(label: comp, state: .stopped)]
+        default: return [.init(label: w == "rescheduled" ? L.t("appt.disp.rescheduled") : req, state: .current), .init(label: conf, state: .todo), .init(label: comp, state: .todo)]
+        }
+    }
+
+    /// One upcoming visit: when, who, why, where it stands, and what can still be done about it.
+    private func upcomingCard(_ a: Appointment) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            RichRow(icon: "calendar", title: Text(verbatim: Fmt.weekdayDayMonth(a.startsAt) + ", " + Fmt.time(a.startsAt)),
+                    subtitle: Text(verbatim: [a.doctor, a.reason.flatMap { $0 == "-" ? nil : plainText($0) }, a.rescheduledFrom.map { L.t("appt.moved_from", Fmt.weekdayDayMonth($0) + ", " + Fmt.time($0)) }].compactMap { $0 }.joined(separator: " \u{00B7} ")), chevron: false)
+            StatusStepper(steps: steps(a)).padding(.horizontal, 4)
+            if a.isCheckedIn {
+                CheckedInTag().frame(minHeight: 44)
+            } else {
+                WrapLayout(spacing: 8) {
+                    pill("qrcode", "appt.check_in", id: "appt-checkin") { app.showShare = true }
+                    pill(vm.checkin(for: a) != nil ? "checkmark.circle" : "list.clipboard", "checkin.title", id: "checkin-open") { checkinFor = a }
+                    pill("calendar", "appt.reschedule", id: "appt-reschedule") { moving = a }
+                    pill("xmark", "appt.cancel", tint: NirColor.alert, id: "appt-cancel") { confirmCancel = a }
+                }
             }
-            .padding(.vertical, 14)
+        }
+        .padding(KitLayout.panelPadding).frame(maxWidth: .infinity, alignment: .leading).nirLayered()
+        .nirSwipe(trailing: a.isCheckedIn ? nil : SwipeAct(icon: "xmark", label: "appt.cancel", tint: NirColor.alert) { confirmCancel = a })
+    }
+
+    private func pill(_ icon: String, _ title: LocalizedStringKey, tint: Color = NirColor.accent, id: String, _ action: @escaping () -> Void) -> some View {
+        Button { Haptic.selection(); action() } label: {
+            Label(title, systemImage: icon).font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(tint).lineLimit(2)
+                .padding(.horizontal, 12).frame(minHeight: 44).background(tint == NirColor.alert ? Color.clear : NirColor.mintSoft, in: Capsule())
+                .overlay(Capsule().strokeBorder(tint == NirColor.alert ? NirColor.alert.opacity(0.5) : Color.clear, lineWidth: 1))
+        }
+        .buttonStyle(.kitPress).accessibilityIdentifier(id)
+    }
+
+    private var bookingSheet: some View {
+        BookingSheet(vm: vm) { await badges.refresh() }
+    }
+}
+
+/// Book a visit in a bottom sheet: pick the doctor, say why, choose a day on the strip and a time chip. A tick shows when it is booked.
+struct BookingSheet: View {
+    let vm: ApptVM
+    var onBooked: () async -> Void = {}
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var done = false
+
+    var body: some View {
+        NirSheet(title: "appt.book") {
+            if done {
+                VStack(spacing: 14) {
+                    ZStack {
+                        Circle().fill(NirColor.accent).frame(width: 84, height: 84)
+                        CheckStroke().trim(from: 0, to: 1).stroke(NirColor.onAccent, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round)).frame(width: 36, height: 27)
+                    }
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+                    Text("appt.booked_title").font(.display(24, relativeTo: .title2)).foregroundStyle(NirColor.ink)
+                    Text("appt.booked_sub").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity).padding(.vertical, 28)
+                .task { try? await Task.sleep(for: .milliseconds(1400)); dismiss() }
+            } else {
+                VStack(alignment: .leading, spacing: KitLayout.stackGap) {
+                    if vm.doctors.count > 1 {
+                        Picker("appt.doctor", selection: Binding(get: { vm.doctor?.id ?? "" }, set: { id in vm.doctor = vm.doctors.first { $0.id == id }; Task { await vm.slots.load(doctorId: vm.doctor?.id) } })) {
+                            ForEach(vm.doctors) { Text(verbatim: $0.name ?? "\u{2013}").tag($0.id) }
+                        }.pickerStyle(.menu).frame(minHeight: 44)
+                    } else if let d = vm.doctor { Label { Text(verbatim: d.name ?? "\u{2013}").font(.ui(16, .uiMedium)) } icon: { Image(systemName: "stethoscope") }.foregroundStyle(NirColor.ink) }
+                    Field(label: "appt.reason", text: Binding(get: { vm.reason }, set: { vm.reason = $0 }))
+                    if let e = vm.error { Notice(verbatim: e, severity: .info) }
+                    SlotPicker(doctorId: vm.doctor?.id, model: vm.slots, disabled: vm.busy) { s in
+                        Task {
+                            vm.error = nil
+                            await vm.book(s); await onBooked()
+                            if vm.error == nil { Haptic.success(); withAnimation(reduce ? nil : .spring(duration: 0.4, bounce: 0.3)) { done = true } }
+                        }
+                    }
+                }
+            }
         }
     }
 }

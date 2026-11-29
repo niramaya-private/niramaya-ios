@@ -121,7 +121,7 @@ struct DataExportView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("export.title")
+            PageHeader("export.title", subtitle: "export.sub", icon: "arrow.down.circle")
             if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.loadExports() } } }
             if !vm.loaded { SkeletonList(rows: 2) }
             else if let e = vm.latest {
@@ -167,7 +167,7 @@ struct ErasureView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("erase.title")
+            PageHeader("erase.title", subtitle: "erase.sub", icon: "trash")
             if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.loadErasure() } } }
             if !vm.loaded { SkeletonList(rows: 2) }
             else if let r = vm.erasure, r.isLive {

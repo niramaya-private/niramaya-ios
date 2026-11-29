@@ -14,7 +14,7 @@ struct SafetyInfoView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("safety.info.title")
+            PageHeader("safety.info.title", subtitle: "safety.info.sub", icon: "cross.case")
             if let error { Notice(verbatim: error, severity: .info) { Task { await load() } } }
 
             NirGroup(header: "safety.allergies") {

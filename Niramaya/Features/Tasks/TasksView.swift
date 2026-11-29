@@ -28,15 +28,21 @@ struct TasksView: View {
     @Environment(BadgeStore.self) private var badges
     @State private var completing: CareTask?
 
+    private var todo: Int { store.overdue.count + store.open.count }
+
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("task.title", meta: store.items.contains(where: \.isOpen) ? L.plural("task.open_count", store.items.filter(\.isOpen).count) : nil)
+            PageHeader("task.title", subtitle: "task.sub", icon: "checklist")
             if let e = store.error { Notice(verbatim: e, severity: .info) { Task { await store.load() } } }
             if !store.loaded { SkeletonList(rows: 3) }
-            else if store.items.isEmpty && store.error == nil { NirGroup { EmptyState("task.empty").padding(.vertical, 8) } }
-            group("task.section.overdue", store.overdue, openable: true)
-            group("task.section.open", store.open, openable: true)
-            group("task.section.done", store.done, openable: false)
+            else if store.items.isEmpty && store.error == nil { FriendlyEmpty(symbol: "checklist", title: "task.empty", reason: "task.empty.reason") }
+            else {
+                SummaryHero(headline: L.t("task.hero.todo", todo), caption: L.t("task.hero.overdue", store.overdue.count),
+                            detail: nil, progress: Double(store.done.count) / Double(max(1, store.items.count)), icon: todo == 0 ? "checkmark" : nil)
+                group("task.section.overdue", store.overdue, openable: true, index: 2)
+                group("task.section.open", store.open, openable: true, index: 3)
+                group("task.section.done", store.done, openable: false, index: 4)
+            }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .task { await store.load(); await badges.refresh() }
@@ -45,16 +51,34 @@ struct TasksView: View {
         .sheet(item: $completing) { t in CompleteTaskSheet(task: t) }
     }
 
-    @ViewBuilder private func group(_ title: LocalizedStringKey, _ rows: [CareTask], openable: Bool) -> some View {
+    @ViewBuilder private func group(_ title: LocalizedStringKey, _ rows: [CareTask], openable: Bool, index: Int) -> some View {
         if !rows.isEmpty {
-            NirGroup(header: title) {
+            PageSection(title: title, caption: "\(rows.count)", index: index) {
                 ForEach(rows) { t in
-                    if openable {
-                        Button { Haptic.selection(); completing = t } label: { TaskRow(task: t) }.buttonStyle(.plain).accessibilityHint(Text("task.complete.hint"))
-                    } else { TaskRow(task: t) }
+                    HStack(alignment: .top, spacing: 4) {
+                        Button { if openable { Haptic.selection(); completing = t } } label: { checkCircle(t).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                            .buttonStyle(.kitPress).disabled(!openable).accessibilityLabel(Text(verbatim: plainText(t.title) ?? ""))
+                            .accessibilityHint(Text(openable ? "task.complete.hint" : ""))
+                        if openable {
+                            Button { Haptic.selection(); completing = t } label: { TaskRow(task: t) }.buttonStyle(.kitPress)
+                        } else { TaskRow(task: t) }
+                    }
+                    .padding(.top, 2)
                 }
             }
         }
+    }
+
+    @ViewBuilder private func checkCircle(_ t: CareTask) -> some View {
+        ZStack {
+            if t.isDone {
+                Circle().fill(NirColor.accent).frame(width: 28, height: 28)
+                CheckStroke().stroke(NirColor.onAccent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)).frame(width: 12, height: 9)
+            } else if t.isOverdue {
+                Circle().strokeBorder(NirColor.ink, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 28, height: 28)
+            } else { Circle().strokeBorder(NirColor.line, lineWidth: 1.5).frame(width: 28, height: 28) }
+        }
+        .padding(.top, 8)
     }
 }
 

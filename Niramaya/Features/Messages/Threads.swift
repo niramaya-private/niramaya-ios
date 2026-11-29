@@ -208,10 +208,10 @@ struct ThreadView: View {
                     .accessibilityLabel(Text("thread.placeholder")).accessibilityIdentifier("thread-field")
                     .onChange(of: vm.draft) { _, new in if new.count > 1000 { vm.draft = String(new.prefix(1000)) } }
                 Button { Task { _ = await vm.send() } } label: {
-                    Image(systemName: "arrow.up").font(.system(size: 16, weight: .bold)).foregroundStyle(NirColor.onAccent).frame(width: 44, height: 44)
+                    Image(systemName: "arrow.up").font(.system(size: 16, weight: .bold)).symbolEffect(.bounce, value: vm.messages.count).foregroundStyle(NirColor.onAccent).frame(width: 44, height: 44)
                         .background(NirColor.ink, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous)).opacity(vm.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || vm.sending ? 0.4 : 1)
                 }
-                .buttonStyle(.plain).disabled(vm.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || vm.sending)
+                .buttonStyle(.kitPress).disabled(vm.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || vm.sending)
                 .accessibilityLabel(Text("thread.send")).accessibilityIdentifier("thread-send")
             }
         }

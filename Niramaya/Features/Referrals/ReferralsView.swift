@@ -4,18 +4,21 @@ struct ReferralsView: View {
     @Environment(ReferralsStore.self) private var store
     @State private var open: Referral?
 
+    private var waiting: [Referral] { store.items.filter { $0.status == "sent" } }
+    private var active: [Referral] { store.items.filter { $0.status == "patient_accepted" || $0.status == "doctor_accepted" } }
+    private var closed: [Referral] { store.items.filter { !waiting.contains($0) && !active.contains($0) } }
+
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("ref.title", meta: store.waiting > 0 ? L.plural("ref.waiting_count", store.waiting) : nil)
+            PageHeader("ref.title", subtitle: "ref.sub", icon: "arrow.triangle.branch")
             if let e = store.error { Notice(verbatim: e, severity: .info) { Task { await store.load() } } }
             if !store.loaded { SkeletonList(rows: 2) }
-            else if store.items.isEmpty && store.error == nil { NirGroup { EmptyState("ref.empty").padding(.vertical, 8) } }
+            else if store.items.isEmpty && store.error == nil { FriendlyEmpty(symbol: "arrow.triangle.branch", title: "ref.empty", reason: "ref.empty.reason") }
             else if !store.items.isEmpty {
-                NirGroup {
-                    ForEach(store.items) { r in
-                        Button { Haptic.selection(); open = r } label: { card(r) }.buttonStyle(.plain)
-                    }
-                }
+                SummaryHero(headline: L.t("ref.hero.accepted", active.count), caption: waiting.isEmpty ? nil : L.t("ref.hero.waiting", waiting.count), icon: "arrow.triangle.branch")
+                if !waiting.isEmpty { group("ref.group.waiting", waiting, index: 2) }
+                if !active.isEmpty { group("ref.group.active", active, index: 3) }
+                if !closed.isEmpty { group("ref.group.closed", closed, index: 4) }
             }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
@@ -25,18 +28,32 @@ struct ReferralsView: View {
         .onRealtime { e in switch e { case .notification, .resync: await store.load(); default: break } }
     }
 
-    private func card(_ r: Referral) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            AdaptiveStack(spacing: 8, alignment: .firstTextBaseline) {
-                Text(verbatim: plainText(r.reason) ?? "\u{2013}").font(.ui(16, r.canRespond ? .uiStrong : .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
-                StatusTag(verbatim: r.tag.text, r.tag.style)
+    private func group(_ title: LocalizedStringKey, _ items: [Referral], index: Int) -> some View {
+        PageSection(title: title, caption: "\(items.count)", index: index) {
+            ForEach(items) { r in
+                Button { Haptic.selection(); open = r } label: {
+                    RichRow(icon: "arrow.triangle.branch", title: Text(verbatim: plainText(r.reason) ?? "\u{2013}"),
+                            subtitle: Text(verbatim: [r.fromDoctor?.name.map { L.t("ref.from_n", $0) }, r.toLine.nilIfBlank.map { L.t("ref.to_n", $0) }].compactMap { $0 }.joined(separator: " \u{00B7} ")), chevron: true, trailingBelow: true) {
+                        StatusTag(verbatim: r.tag.text, r.tag.style)
+                    }
+                }.buttonStyle(.kitPress)
             }
-            Text(verbatim: [r.fromDoctor?.name.map { L.t("ref.from_n", $0) }, r.toLine.nilIfBlank.map { L.t("ref.to_n", $0) }].compactMap { $0 }.joined(separator: " \u{00B7} ")).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
-            if let u = r.urgencyText { Text(verbatim: u).font(.ui(13, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12).frame(minHeight: 56).contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+    }
+}
+
+extension Referral {
+    /// Sent, Accepted, Seen: where this referral is. A decline or an end stops the flow.
+    var steps: [StepperStep] {
+        let a = L.t("ref.step.sent"), b = L.t("ref.step.accepted"), c = L.t("ref.step.seen")
+        switch status {
+        case "sent": return [.init(label: a, state: .current), .init(label: b, state: .todo), .init(label: c, state: .todo)]
+        case "patient_accepted": return [.init(label: a, state: .done), .init(label: b, state: .current), .init(label: c, state: .todo)]
+        case "doctor_accepted": return [.init(label: a, state: .done), .init(label: b, state: .done), .init(label: c, state: .current)]
+        case "completed": return [.init(label: a, state: .done), .init(label: b, state: .done), .init(label: c, state: .done)]
+        case "declined": return [.init(label: a, state: .done), .init(label: b, state: .stopped), .init(label: c, state: .stopped)]
+        default: return [.init(label: a, state: .done), .init(label: b, state: .done), .init(label: c, state: .stopped)]
+        }
     }
 }
 
@@ -54,10 +71,9 @@ struct ReferralDetailView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            VStack(alignment: .leading, spacing: 10) {
-                KitPageTitle(verbatim: plainText(referral.reason) ?? "\u{2013}", meta: referral.urgencyText)
-                StatusTag(verbatim: referral.tag.text, referral.tag.style)
-            }
+            PageHeader(verbatim: plainText(referral.reason) ?? "\u{2013}", icon: "arrow.triangle.branch",
+                       chips: [PageChip(text: referral.tag.text, tone: referral.status == "sent" ? .quiet : .accent)] + (referral.urgencyText.map { [PageChip(text: $0)] } ?? []))
+            NirCard { StatusStepper(steps: referral.steps) }
             if let error { Notice(verbatim: error, severity: .info) }
             NirGroup {
                 FactRow(label: "ref.from", value: referral.fromDoctor?.name)

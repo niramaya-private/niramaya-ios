@@ -10,7 +10,9 @@ struct AskTurnView: View {
     var onRephrase: (String) -> Void
     var onOpenRecords: () -> Void
 
-    var body: some View {
+    var body: some View { content.nirEntrance(0) }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 16) {
             if !turn.question.isEmpty { AskUserBubble(turn: turn) }
             switch turn.outcome {

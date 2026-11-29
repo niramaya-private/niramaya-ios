@@ -45,8 +45,8 @@ struct NirGroup<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let header {
-                Text(header).font(.ui(13, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
-                    .padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
+                Text(header).font(.display(22, relativeTo: .title3)).foregroundStyle(NirColor.ink)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 4).accessibilityAddTraits(.isHeader)
             }
             RowGroup { content }
             if let footer {

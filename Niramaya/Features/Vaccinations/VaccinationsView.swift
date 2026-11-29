@@ -56,17 +56,31 @@ struct VaccinationsView: View {
     @State private var adding = false
     @State private var confirmDelete: Vaccination?
 
+    private var years: [(year: Int, items: [Vaccination])] {
+        let cal = Calendar.current
+        let d = Dictionary(grouping: vm.items) { $0.date.map { cal.component(.year, from: $0) } ?? 0 }
+        return d.keys.sorted(by: >).map { ($0, d[$0]!.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }) }
+    }
+    private var waiting: Int { vm.items.filter { !$0.isConfirmed }.count }
+
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("vax.title")
+            PageHeader("vax.title", subtitle: "vax.sub", icon: "syringe")
             if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load() } } }
             if !vm.loaded { SkeletonList(rows: 3) }
-            else if vm.items.isEmpty && vm.error == nil { NirGroup { EmptyState("vax.empty").padding(.vertical, 8) } }
+            else if vm.items.isEmpty && vm.error == nil { FriendlyEmpty(symbol: "syringe", title: "vax.empty", reason: "vax.empty.reason", actionTitle: "vax.add") { adding = true } }
             else if !vm.items.isEmpty {
-                NirGroup { ForEach(vm.items) { v in row(v) } }
+                SummaryHero(headline: L.t("vax.hero.recorded", vm.items.count), caption: waiting > 0 ? L.t("vax.hero.waiting", waiting) : L.t("vax.hero.all_confirmed"),
+                            detail: vm.items.compactMap(\.date).max().map { L.t("vax.hero.latest", Day.long($0)) }, icon: "syringe")
+                ForEach(Array(years.enumerated()), id: \.element.year) { n, y in
+                    PageSection(title: nil, index: 2 + n) {
+                        ForEach(y.items) { v in row(v) }
+                    }
+                    .overlay(alignment: .topLeading) { EmptyView() }
+                }
+                Button { adding = true } label: { Label("vax.add", systemImage: "plus").frame(maxWidth: .infinity) }
+                    .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("vax-add")
             }
-            Button { adding = true } label: { Label("vax.add", systemImage: "plus").frame(maxWidth: .infinity) }
-                .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("vax-add")
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .task { await vm.load() }
@@ -80,26 +94,18 @@ struct VaccinationsView: View {
     }
 
     private func row(_ v: Vaccination) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            AdaptiveStack(spacing: 8, alignment: .firstTextBaseline) {
-                Text(verbatim: v.vaccine + (v.doseNumber.map { " \u{00B7} " + L.t("vax.dose_n", $0) } ?? "")).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
-                if v.isConfirmed { StateChip(.confirmed) } else { StateChip(.draft) }
-            }
-            Text(verbatim: [Fmt.isoDay(v.administeredOn), v.provider].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
-            if let b = v.batch, !b.isEmpty { Text(verbatim: L.t("vax.batch_n", b)).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
-            if v.isConfirmed {
-                Label("vax.locked", systemImage: "lock").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
-            } else {
-                HStack(spacing: 4) {
-                    Button { editing = v } label: { Text("common.edit").frame(minHeight: 44) }.buttonStyle(.plain).foregroundStyle(NirColor.accent)
-                    Spacer().frame(width: 16)
-                    Button(role: .destructive) { confirmDelete = v } label: { Text("vax.delete").frame(minHeight: 44) }.buttonStyle(.plain).foregroundStyle(NirColor.alert)
+        Button { if !v.isConfirmed { Haptic.selection(); editing = v } } label: {
+            RichRow(icon: "syringe", title: Text(verbatim: v.vaccine + (v.doseNumber.map { " \u{00B7} " + L.t("vax.dose_n", $0) } ?? "")),
+                    subtitle: Text(verbatim: [Fmt.isoDay(v.administeredOn), v.provider, v.batch.flatMap { $0.isEmpty ? nil : L.t("vax.batch_n", $0) }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")), chevron: false) {
+                VStack(alignment: .trailing, spacing: 4) {
+                    if v.isConfirmed { StateChip(.confirmed) } else { StateChip(.draft) }
+                    if v.isConfirmed { Image(systemName: "lock").font(.system(size: 11)).foregroundStyle(NirColor.dim).accessibilityLabel(Text("vax.locked")) }
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
-        .accessibilityElement(children: .contain)
+        .buttonStyle(.kitPress)
+        .nirSwipe(leading: v.isConfirmed ? nil : SwipeAct(icon: "pencil", label: "common.edit") { editing = v },
+                  trailing: v.isConfirmed ? nil : SwipeAct(icon: "trash", label: "vax.delete", tint: NirColor.alert) { confirmDelete = v })
     }
 }
 
@@ -132,6 +138,7 @@ struct VaccinationSheet: View {
                 if let error { Notice(verbatim: error, severity: .info) }
                 Button { Task { await save() } } label: { Text("common.save").frame(maxWidth: .infinity) }
                     .buttonStyle(.kit(.primary, fullWidth: true)).disabled(!valid || vm.busy).accessibilityIdentifier("vax-save")
+                if let existing { Button(role: .destructive) { Task { await vm.delete(existing); dismiss() } } label: { Text("vax.delete").frame(maxWidth: .infinity) }.buttonStyle(.kit(.destructive, fullWidth: true)) }
             }
         }
         .onAppear {

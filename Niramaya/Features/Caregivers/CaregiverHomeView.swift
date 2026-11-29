@@ -10,7 +10,7 @@ struct CaregiverHomeView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("cg.looking_after")
+            PageHeader("cg.looking_after", subtitle: "cg.looking.sub", icon: "person.crop.circle.badge.checkmark")
             if let error { Notice(verbatim: error, severity: .info) }
             if !store.invites.isEmpty {
                 NirGroup(header: "cg.invites") {
@@ -66,7 +66,7 @@ struct CaregiverPatientView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle(verbatim: link.patientName ?? "\u{2013}", meta: link.expiresAt.map { L.t("cg.until", Day.long($0)) })
+            PageHeader(verbatim: link.patientName ?? "\u{2013}", icon: "person.crop.circle", chips: link.expiresAt.map { [PageChip(text: L.t("cg.until", Day.long($0)), icon: "clock")] } ?? [])
             if tabs.count > 1 { ChipTabs(options: tabs.map { ($0, LocalizedStringKey("cg.scope.\($0.rawValue)")) }, selection: $tab) }
             if let error { Notice(verbatim: error, severity: .info) { Task { await load() } } }
             switch tab {

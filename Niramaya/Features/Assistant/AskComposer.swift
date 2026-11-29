@@ -67,6 +67,7 @@ struct AskComposer: View {
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(focus.wrappedValue ? NirColor.accent : NirColor.line, lineWidth: focus.wrappedValue ? 1.5 : 1))
         .opacity(offline ? 0.6 : 1)
         .onChange(of: vm.recording) { _, on in if !on { toggled = false; pressStart = nil } }
+        .animation(.spring(duration: 0.3, bounce: 0.3), value: canSend)
     }
 
     private var languageMenu: some View {
@@ -95,6 +96,7 @@ struct AskComposer: View {
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.kitPress).disabled(vm.busy || offline)
+            .transition(.scale(scale: 0.6).combined(with: .opacity))
             .accessibilityLabel(Text("assistant.send")).accessibilityIdentifier("send-question")
         } else {
             Button(action: voiceMode) {

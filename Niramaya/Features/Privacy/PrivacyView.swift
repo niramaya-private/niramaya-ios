@@ -47,40 +47,41 @@ struct PrivacyView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("privacy.title")
+            PageHeader("privacy.title", subtitle: "privacy.sub", icon: "lock.shield")
             if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load() } } }
             if let m = vm.message { Notice(verbatim: m, severity: .info).accessibilityIdentifier("privacy-message") }
 
             if let a = vm.access {
                 let shown = a.grants.filter { $0.active || $0.emergency }
-                NirGroup(header: "privacy.access") {
+                SummaryHero(headline: shown.isEmpty ? L.t("privacy.hero.none") : L.t("privacy.hero.count", shown.filter(\.active).count), caption: L.t("privacy.hero.sub"), icon: "lock.shield")
+                PageSection(title: "privacy.access", caption: shown.isEmpty ? nil : "\(shown.count)", index: 2) {
                     if shown.isEmpty { EmptyState("privacy.none").padding(.vertical, 8) }
                     ForEach(shown) { g in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text(verbatim: g.who ?? "-").font(.ui(16, .uiMedium)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
-                                Spacer(minLength: 8)
+                        VStack(alignment: .leading, spacing: 4) {
+                            RichRow(icon: g.emergency ? "cross.case" : "person.text.rectangle", title: Text(verbatim: g.who ?? "-"),
+                                    subtitle: Text(verbatim: sentenceCase(g.scopes.map { L.t("scope.\($0)") }.joined(separator: ", "))), chevron: false, trailingBelow: false) {
                                 if g.emergency { SeverityChip(severity: .stop) }
                             }
-                            Text(verbatim: sentenceCase(g.scopes.map { L.t("scope.\($0)") }.joined(separator: ", "))).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
-                            Text(g.active ? L.t("privacy.until", g.until.formatted(date: .abbreviated, time: .shortened)) : L.t("privacy.ended")).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                            Text(g.active ? L.t("privacy.until", g.until.formatted(date: .abbreviated, time: .shortened)) : L.t("privacy.ended")).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).padding(.leading, 52)
                             if g.active {
                                 Button(role: .destructive) { Haptic.rigid(); Task { await revoke(g) } } label: { Text("share.revoke").frame(minHeight: 44, alignment: .leading) }
-                                    .buttonStyle(.plain).foregroundStyle(NirColor.alert)
+                                    .buttonStyle(.kitPress).foregroundStyle(NirColor.alert).padding(.leading, 52)
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+                        .padding(.bottom, 4)
+                        .nirSwipe(trailing: g.active ? SwipeAct(icon: "xmark.circle", label: "share.revoke", tint: NirColor.alert) { Haptic.rigid(); Task { await revoke(g) } } : nil)
                     }
                 }
-                NirGroup(header: "privacy.activity") {
+                PageSection(title: "privacy.activity", index: 3) {
                     if a.events.isEmpty { EmptyState("privacy.none_looked").padding(.vertical, 8) }
                     ForEach(a.events.prefix(8)) { e in
-                        Row(icon: e.verb == "changed" ? "pencil" : (e.kind == nil ? "eye" : "display"), title: Text(verbatim: e.who), subtitle: Text(verbatim: eventText(e)))
+                        RichRow(icon: e.verb == "changed" ? "pencil" : "eye", title: Text(verbatim: e.who), subtitle: Text(verbatim: eventText(e)), chevron: false)
                     }
                 }
             } else if vm.error == nil { SkeletonList(rows: 3) }
 
-            NirGroup(header: "privacy.nominee") {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader("privacy.nominee")
                 VStack(alignment: .leading, spacing: 12) {
                     Field(label: "privacy.name", text: $vm.name, id: "nominee-name")
                     Field(label: "privacy.relation", text: $vm.relation)
@@ -88,12 +89,12 @@ struct PrivacyView: View {
                     Button { Task { await vm.saveNominee() } } label: { Text("privacy.save") }.buttonStyle(.kit(.primary, fullWidth: true))
                         .disabled(vm.busy || vm.name.count < 2 || vm.relation.count < 2 || vm.contact.count < 5).accessibilityIdentifier("nominee-save")
                 }
-                .padding(.vertical, 14)
-            }
+                .padding(KitLayout.panelPadding).frame(maxWidth: .infinity, alignment: .leading).nirLayered()
+            }.nirEntrance(4)
 
-            NirGroup(header: "privacy.your_data") {
-                NavigationLink { DataExportView() } label: { ListRow(icon: "arrow.down.circle", title: Text("export.title")) }.buttonStyle(.plain).accessibilityIdentifier("privacy-export")
-                NavigationLink { ErasureView() } label: { ListRow(icon: "trash", title: Text("erase.title")) }.buttonStyle(.plain).foregroundStyle(NirColor.alert).accessibilityIdentifier("privacy-erase")
+            PageSection(title: "privacy.your_data", index: 5) {
+                NavigationLink { DataExportView() } label: { RichRow(icon: "arrow.down.circle", title: Text("export.title")) }.buttonStyle(.kitPress).accessibilityIdentifier("privacy-export")
+                NavigationLink { ErasureView() } label: { RichRow(icon: "trash", title: Text("erase.title")) }.buttonStyle(.kitPress).foregroundStyle(NirColor.alert).accessibilityIdentifier("privacy-erase")
             }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)

@@ -13,23 +13,27 @@ struct CaregiversView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("cg.title")
+            PageHeader("cg.title", subtitle: "cg.sub", icon: "person.2")
             if let e = store.error { Notice(verbatim: e, severity: .info) { Task { await store.loadMine() } } }
             if !store.loaded { SkeletonList(rows: 2) }
-            else if !current.isEmpty { NirGroup { ForEach(current) { l in row(l) } } }
-            else if store.error == nil { NirGroup { EmptyState("cg.empty").padding(.vertical, 8) } }
-            Button { inviting = true } label: { Label("cg.invite", systemImage: "person.badge.plus").frame(maxWidth: .infinity) }
-                .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("cg-invite")
+            else if current.isEmpty && store.error == nil {
+                FriendlyEmpty(symbol: "person.2", title: "cg.empty", reason: "cg.empty.reason", actionTitle: "cg.invite") { inviting = true }
+            } else if !current.isEmpty {
+                SummaryHero(headline: L.t("cg.hero.count", current.filter { $0.status == "active" }.count), caption: current.contains { $0.status == "invited" } ? L.t("cg.hero.invited", current.filter { $0.status == "invited" }.count) : L.t("cg.hero.sub"), icon: "person.2")
+                PageSection(index: 2) { ForEach(current) { l in row(l).nirSwipe(trailing: l.canRevoke ? SwipeAct(icon: "xmark.circle", label: "cg.revoke", tint: NirColor.alert) { confirm = l } : nil) } }
+                Button { inviting = true } label: { Label("cg.invite", systemImage: "person.badge.plus").frame(maxWidth: .infinity) }
+                    .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("cg-invite")
+            }
             if !past.isEmpty {
                 Button { Haptic.selection(); withAnimation(.smooth(duration: 0.25)) { showPast.toggle() } } label: {
                     HStack { Text(verbatim: L.t("cg.past", past.count)).font(.ui(15, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2); Spacer(); Image(systemName: "chevron.down").rotationEffect(.degrees(showPast ? 180 : 0)).foregroundStyle(NirColor.dim) }
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityValue(Text(showPast ? "common.expanded" : "common.collapsed"))
-                if showPast { NirGroup { ForEach(past) { l in row(l) } }.transition(.opacity) }
+                if showPast { PageSection(index: 0) { ForEach(past) { l in row(l) } }.transition(.opacity) }
             }
-            NirGroup {
-                Button { showLog = true } label: { ListRow(icon: "list.bullet.rectangle", title: Text("cg.log")) }.buttonStyle(.plain)
-                Button { caring = true } label: { ListRow(icon: "person.2", title: Text("cg.looking_after"), subtitle: store.patients.isEmpty && store.invites.isEmpty ? nil : Text(verbatim: L.plural("cg.people_count", store.patients.count)), unread: !store.invites.isEmpty) }.buttonStyle(.plain)
+            PageSection(index: 4) {
+                Button { showLog = true } label: { RichRow(icon: "list.bullet.rectangle", title: Text("cg.log")) }.buttonStyle(.kitPress)
+                Button { caring = true } label: { RichRow(icon: "person.crop.circle.badge.checkmark", title: Text("cg.looking_after"), subtitle: store.patients.isEmpty && store.invites.isEmpty ? nil : Text(verbatim: L.plural("cg.people_count", store.patients.count))) }.buttonStyle(.kitPress)
             }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
@@ -45,21 +49,20 @@ struct CaregiversView: View {
     }
 
     private func row(_ l: CaregiverLink) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            AdaptiveStack(spacing: 8, alignment: .firstTextBaseline) {
-                Text(verbatim: l.title).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
+        VStack(alignment: .leading, spacing: 4) {
+            RichRow(icon: "person.crop.circle", title: Text(verbatim: l.title),
+                    subtitle: Text(verbatim: [l.caregiverName != nil ? l.identifierMasked : nil, l.scopes.map { L.t("cg.scope.\($0)") }.joined(separator: ", ")].compactMap { $0 }.joined(separator: " \u{00B7} ")), chevron: false, trailingBelow: true) {
                 StatusTag(key: l.tag.key, l.tag.style)
             }
-            if l.caregiverName != nil, let m = l.identifierMasked { Text(verbatim: m).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
-            Text(verbatim: l.scopes.map { L.t("cg.scope.\($0)") }.joined(separator: ", ")).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
-            if let e = l.expiresAt, l.status == "invited" || l.status == "active" { Text(verbatim: L.t("cg.until", Day.long(e))).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
-            if l.status == "active" { Text(verbatim: l.lastAccessAt.map { L.t("cg.last_seen", Fmt.ago($0)) } ?? L.t("cg.never_seen")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+            VStack(alignment: .leading, spacing: 2) {
+                if let e = l.expiresAt, l.status == "invited" || l.status == "active" { Text(verbatim: L.t("cg.until", Day.long(e))).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+                if l.status == "active" { Text(verbatim: l.lastAccessAt.map { L.t("cg.last_seen", Fmt.ago($0)) } ?? L.t("cg.never_seen")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+            }.padding(.leading, 52)
             if l.canRevoke {
-                Button(role: .destructive) { confirm = l } label: { Text("cg.revoke").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }.buttonStyle(.plain).foregroundStyle(NirColor.alert)
+                Button(role: .destructive) { confirm = l } label: { Text("cg.revoke").frame(minHeight: 44, alignment: .leading) }.buttonStyle(.kitPress).foregroundStyle(NirColor.alert).padding(.leading, 52)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 4)
         .accessibilityElement(children: .contain)
     }
 }
@@ -132,7 +135,7 @@ struct CaregiverLogView: View {
     static func eventText(_ what: String) -> String { let k = "cg.event." + what; let s = L.t(k); return s == k ? what : s }
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("cg.log")
+            PageHeader("cg.log", subtitle: "cg.log.sub", icon: "list.bullet.rectangle")
             if store.log.isEmpty { NirGroup { EmptyState("cg.log.empty").padding(.vertical, 8) } }
             else {
                 NirGroup {

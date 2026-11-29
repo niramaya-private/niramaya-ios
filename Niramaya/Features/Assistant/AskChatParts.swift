@@ -48,7 +48,7 @@ struct AskTyping: View {
         HStack(spacing: 5) {
             ForEach(0..<3, id: \.self) { k in
                 Circle().fill(NirColor.dim).frame(width: 6, height: 6)
-                    .opacity(reduce ? 0.6 : (on ? 1 : 0.3))
+                    .opacity(reduce ? 0.6 : (on ? 1 : 0.3)).offset(y: reduce ? 0 : (on ? -3 : 1))
                     .animation(reduce ? nil : .easeInOut(duration: 0.5).repeatForever().delay(Double(k) * 0.16), value: on)
             }
         }

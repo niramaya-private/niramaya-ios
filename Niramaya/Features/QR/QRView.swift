@@ -136,19 +136,23 @@ struct ShareSheet: View {
                         Text(verbatim: countdown(left)).font(.figure(40, relativeTo: .largeTitle)).foregroundStyle(NirColor.ink)
                             .accessibilityLabel(Text(L.t("share.qr.a11y", spokenCountdown(left)))).accessibilityIdentifier("qr-countdown")
                         Text(verbatim: L.t("share.expires_at", Fmt.time(c.scanBefore))).font(.ui(14, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(NirColor.wash)
+                                Capsule().fill(left < 60 ? NirColor.amber : NirColor.accent).frame(width: g.size.width * min(1, left / Double(max(1, c.accessMinutes * 60))))
+                            }
+                        }.frame(height: 6).padding(.top, 6).accessibilityHidden(true)
                     }
                 }
-                NirGroup(header: "share.allowed") {
-                    scopeRow("qr.read", on: c.scopes.contains("read"))
-                    scopeRow("share.record_consult", on: c.scopes.contains("record"))
-                    scopeRow("share.add_to_records", on: c.scopes.contains("write"))
-                    AdaptiveStack(spacing: 8, alignment: .firstTextBaseline) {
-                        Text("qr.duration").font(.ui(15, .uiMedium, relativeTo: .body)).foregroundStyle(NirColor.ink)
-                        Spacer(minLength: 8)
-                        Text(verbatim: Self.durationText(c.accessMinutes)).font(.figure(14, relativeTo: .footnote)).foregroundStyle(NirColor.ink)
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionHeader("share.allowed")
+                    WrapLayout(spacing: 8) {
+                        scopeChip("qr.read", on: c.scopes.contains("read"))
+                        scopeChip("share.record_consult", on: c.scopes.contains("record"))
+                        scopeChip("share.add_to_records", on: c.scopes.contains("write"))
+                        Label(Self.durationText(c.accessMinutes), systemImage: "clock").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
+                            .padding(.horizontal, 12).frame(minHeight: 36).background(NirColor.wash, in: Capsule())
                     }
-                    .padding(.vertical, 4).frame(minHeight: 44)
-                    .accessibilityElement(children: .combine)
                 }
                 Button(role: .destructive) { confirmRevoke = true } label: { Text("share.revoke") }
                     .buttonStyle(.kit(.destructive, fullWidth: true)).accessibilityIdentifier("revoke-access")
@@ -179,6 +183,14 @@ struct ShareSheet: View {
         .accessibilityAddTraits(.isImage)
     }
 
+    private func scopeChip(_ key: LocalizedStringKey, on: Bool) -> some View {
+        Label { Text(key).font(.ui(14, .uiStrong, relativeTo: .subheadline)).lineLimit(2) } icon: { Image(systemName: on ? "checkmark" : "minus").font(.system(size: 11, weight: .heavy)) }
+            .foregroundStyle(on ? NirColor.onAccent : NirColor.dim2).padding(.horizontal, 12).frame(minHeight: 36)
+            .background(on ? NirColor.accent : Color.clear, in: Capsule())
+            .overlay(Capsule().strokeBorder(on ? Color.clear : NirColor.line, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+            .accessibilityElement(children: .combine).accessibilityValue(Text(on ? "qr.allowed" : "qr.not_allowed"))
+    }
+
     private func scopeRow(_ key: LocalizedStringKey, on: Bool) -> some View {
         HStack(spacing: 10) {
             Text(key).font(.ui(15, .uiMedium, relativeTo: .body)).foregroundStyle(on ? NirColor.ink : NirColor.dim2).fixedSize(horizontal: false, vertical: true)
@@ -196,12 +208,10 @@ struct ShareSheet: View {
     @ViewBuilder private var connections: some View {
         let active = vm.grants.filter { $0.active }
         if !active.isEmpty {
-            NirGroup(header: "share.connections") {
+            PageSection(title: "share.connections", index: 0) {
                 ForEach(active) { g in
-                    ConnectionRow(icon: "person.text.rectangle", name: g.granteeName ?? L.t("share.a_doctor"), status: .connected, facts: [
-                        ConnectionFact("share.can", g.scopes.map(Self.scopeName).joined(separator: ", ")),
-                        ConnectionFact("share.until", date: g.expiresAt),
-                    ])
+                    RichRow(icon: "person.text.rectangle", title: Text(verbatim: g.granteeName ?? L.t("share.a_doctor")),
+                            subtitle: Text(verbatim: g.scopes.map(Self.scopeName).joined(separator: ", ") + " \u{00B7} " + L.t("share.until") + " " + Day.dateTime(g.expiresAt)), chevron: false)
                 }
             }
         } else if vm.code != nil {
