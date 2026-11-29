@@ -75,25 +75,13 @@ struct AdaptiveRow<Lead: View, Detail: View, Trail: View>: View {
     @ViewBuilder var lead: Lead
     @ViewBuilder var detail: Detail
     @ViewBuilder var trail: Trail
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
-        if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: spacing) {
-                    lead
-                    Spacer(minLength: 6)
-                    trail
-                }
-                detail
-            }
-        } else {
-            HStack(spacing: spacing) {
-                lead
-                detail
-                Spacer(minLength: 6)
-                trail
-            }
+        // Always one line of icon, words, value: at large sizes the words wrap instead of the icon and the chevron stacking above them.
+        HStack(spacing: spacing) {
+            lead
+            detail.layoutPriority(1)
+            Spacer(minLength: 6)
+            trail
         }
     }
 }

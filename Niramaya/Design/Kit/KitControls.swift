@@ -44,7 +44,7 @@ struct KitButtonStyle: ButtonStyle {
         default:
             configuration.label
                 .font(.ui(compact ? 14 : 15, .uiStrong, relativeTo: .body))
-                .lineLimit(1)
+                .lineLimit(2).multilineTextAlignment(.center)
                 .foregroundStyle(foreground)
                 .padding(.horizontal, compact ? 14 : 20)
                 .frame(minHeight: compact ? 36 : 48)

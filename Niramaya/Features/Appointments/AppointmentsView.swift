@@ -179,7 +179,7 @@ struct AppointmentsView: View {
     private func upcomingCard(_ a: Appointment) -> some View {
         NirGroup {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top, spacing: 16) {
+                AdaptiveStack(spacing: 16, alignment: .top) {
                     NirFigure(value: Fmt.time(a.startsAt), caption: nil, scale: .large).fixedSize(horizontal: true, vertical: false)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: Fmt.weekdayDayMonth(a.startsAt)).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink)

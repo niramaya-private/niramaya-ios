@@ -101,6 +101,8 @@ struct AskView: View {
         }
     }
 
+    @Environment(\.dynamicTypeSize) private var dynType
+
     private var topBar: some View {
         HStack(spacing: 0) {
             iconButton("clock.arrow.circlepath", "ask.history", id: "ask-history") { focused = false; showHistory = true }
@@ -108,11 +110,11 @@ struct AskView: View {
                 NirmayaAvatar(size: 34, phase: vm.recording ? .listening : vm.phase, level: vm.level)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("ask.eyebrow").font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink).lineLimit(1).minimumScaleFactor(0.7)
-                    HStack(spacing: 5) {
+                    if !dynType.isAccessibilitySize { HStack(spacing: 5) {
                         Circle().fill(app.offline ? NirColor.dim : (vm.phase == .idle ? NirColor.accent : NirColor.saffron)).frame(width: 6, height: 6)
                         Text(stateLine).font(.ui(12.5, relativeTo: .caption)).foregroundStyle(NirColor.dim2).lineLimit(1)
                     }
-                    .accessibilityElement(children: .combine).accessibilityIdentifier("ask-state")
+                    .accessibilityElement(children: .combine).accessibilityIdentifier("ask-state") }
                 }
                 Spacer(minLength: 0)
             }

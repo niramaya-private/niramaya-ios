@@ -234,16 +234,17 @@ struct TimelineRow: View {
     var onToggle: (() -> Void)?
     var onOpen: (() -> Void)?
     @State private var drawn = false
+    @Environment(\.nirSwiping) private var swiping
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         HStack(spacing: 4) {
-            Button { onToggle?() } label: { circle.frame(width: 44, height: 44).contentShape(Rectangle()) }
+            Button { if !swiping { onToggle?() } } label: { circle.frame(width: 44, height: 44).contentShape(Rectangle()) }
                 .buttonStyle(.kitPress).allowsHitTesting(mark == .pending || mark == .overdue)
                 .accessibilityLabel(Text(verbatim: title)).accessibilityValue(Text(LocalizedStringKey(valueKey)))
                 .accessibilityHint(mark == .pending || mark == .overdue ? Text(L.t("dose.mark_taken_named", title)) : Text(verbatim: ""))
                 .accessibilityAddTraits(mark == .taken ? .isSelected : [])
-            Button { onOpen?() } label: {
+            Button { if !swiping { onOpen?() } } label: {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: title).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(mark == .taken || mark == .skipped ? NirColor.dim2 : NirColor.ink)
@@ -316,7 +317,7 @@ struct ListRow<Leading: View, Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        AdaptiveStack(spacing: 12, alignment: .center) {
+        HStack(spacing: 12) {
             leading
             VStack(alignment: .leading, spacing: 2) {
                 title.font(.ui(16, unread ? .uiStrong : .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
@@ -366,23 +367,34 @@ struct ChipTabs<T: Hashable>: View {
     @State private var contentWidth: CGFloat = 0
     @State private var viewWidth: CGFloat = 0
 
+    @Environment(\.dynamicTypeSize) private var dtype
+
+    private func chip(_ i: Int, wide: Bool) -> some View {
+        let on = options[i].0 == selection
+        return Button { if !on { Haptic.selection(); withAnimation(.smooth(duration: 0.2)) { selection = options[i].0 } } } label: {
+            Text(options[i].1).font(.ui(14.5, .uiStrong, relativeTo: .subheadline)).lineLimit(wide ? 2 : 1).multilineTextAlignment(.center)
+                .foregroundStyle(on ? NirColor.onAccent : NirColor.ink)
+                .padding(.horizontal, 14).padding(.vertical, wide ? 8 : 0).frame(maxWidth: wide ? .infinity : nil, minHeight: 44)
+                .background(on ? NirColor.ink : Color.clear, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(on ? NirColor.ink : NirColor.rule, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+        }
+        .buttonStyle(.kitPress).id(i)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     var body: some View {
+        // At accessibility text sizes the tabs stack as full-width buttons, so no word is cut and nothing hides behind a sideways scroll.
+        if dtype.isAccessibilitySize {
+            VStack(spacing: 8) { ForEach(options.indices, id: \.self) { chip($0, wide: true) } }
+        } else { scrolling }
+    }
+
+    private var scrolling: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(options.indices, id: \.self) { i in
-                        let on = options[i].0 == selection
-                        Button { if !on { Haptic.selection(); withAnimation(.smooth(duration: 0.2)) { selection = options[i].0 } } } label: {
-                            Text(options[i].1).font(.ui(14.5, .uiStrong, relativeTo: .subheadline)).lineLimit(1)
-                                .foregroundStyle(on ? NirColor.onAccent : NirColor.ink)
-                                .padding(.horizontal, 14).frame(minHeight: 44)
-                                .background(on ? NirColor.ink : Color.clear, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(on ? NirColor.ink : NirColor.rule, lineWidth: 1))
-                                .contentShape(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
-                        }
-                        .buttonStyle(.plain).id(i)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                    }
+                    ForEach(options.indices, id: \.self) { chip($0, wide: false) }
                 }
                 .padding(.horizontal, KitLayout.gutter)
                 .background(GeometryReader { g in Color.clear.preference(key: ChipTabsWidth.self, value: g.size.width) })

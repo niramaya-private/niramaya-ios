@@ -163,7 +163,8 @@ final class DoseStore {
     struct PendingDose: Codable { let medicationId: String; let scheduledAt: String; let status: String }
     var queue: [PendingDose] = (try? JSONDecoder().decode([PendingDose].self, from: UserDefaults.standard.data(forKey: "doseQueue") ?? Data())) ?? []
     var cachedAt: Date? = UserDefaults.standard.object(forKey: "dosesCachedAt") as? Date
-    var waiting: Int { queue.count }
+    /// Waiting for the network: not the doses still inside their 5 second Undo window.
+    var waiting: Int { max(0, queue.count - pendingSends.count) }
 
     private func enqueue(_ p: PendingDose) {
         if !queue.contains(where: { $0.medicationId == p.medicationId && $0.scheduledAt == p.scheduledAt }) { queue.append(p); savePending() }

@@ -1190,5 +1190,6 @@
   "refill.disp.sent": "Sent",
   "refill.disp.approved": "Approved",
   "refill.disp.declined": "Declined",
-  "refill.disp.cancelled": "Cancelled"
+  "refill.disp.cancelled": "Cancelled",
+  "scope.referral": "referral"
 }

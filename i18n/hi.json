@@ -1190,5 +1190,6 @@
   "refill.disp.sent": "भेजा गया",
   "refill.disp.approved": "मंज़ूर",
   "refill.disp.declined": "अस्वीकृत",
-  "refill.disp.cancelled": "रद्द"
+  "refill.disp.cancelled": "रद्द",
+  "scope.referral": "रेफ़रल"
 }

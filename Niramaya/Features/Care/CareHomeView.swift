@@ -115,6 +115,7 @@ struct CareHomeView: View {
 
     private func apptState(_ a: Appointment) -> String {
         if a.isCheckedIn { return L.t("care2.appt.checked_in") }
+        if a.displayStatus != nil { return L.t(a.tag.key) }
         return a.confirmation == "pending" ? L.t("care2.appt.pending") : L.t("care2.appt.confirmed")
     }
 
@@ -129,7 +130,7 @@ struct CareHomeView: View {
                     Text(verbatim: a.startsAt.formatted(.dateTime.day().locale(L.locale))).font(.nir(.mono, size: 22, relativeTo: .title3)).foregroundStyle(NirColor.ink)
                     Text(verbatim: a.startsAt.formatted(.dateTime.month(.abbreviated).locale(L.locale)).uppercased()).font(.ui(11, .uiStrong, relativeTo: .caption2)).foregroundStyle(NirColor.dim)
                 }
-                .frame(width: 54, height: 58).background(NirColor.mintSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .fixedSize().padding(.horizontal, 8).frame(minWidth: 54, minHeight: 58).background(NirColor.mintSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: a.doctor ?? L.t("appt.title")).font(.ui(16, .uiStrong, relativeTo: .callout)).foregroundStyle(NirColor.ink).lineLimit(2)
                     Text(verbatim: "\(Fmt.weekdayDayMonth(a.startsAt)), \(Fmt.time(a.startsAt))").font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)

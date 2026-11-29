@@ -13,15 +13,22 @@ struct NotificationsSheet: View {
         return d.keys.sorted(by: >).map { ($0, d[$0]!.sorted { $0.createdAt > $1.createdAt }) }
     }
 
+    private var title: some View {
+        Text("notif.title").font(.display(26, relativeTo: .title2)).tracking(-0.3).foregroundStyle(NirColor.ink).lineLimit(1).fixedSize(horizontal: true, vertical: false).accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var markAll: some View {
+        if store.unread > 0 {
+            Button { Haptic.selection(); store.markAllRead() } label: { Text("notif.mark_all").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).lineLimit(1).fixedSize().frame(minHeight: 44) }
+                .buttonStyle(.kitPress)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("notif.title").font(.display(26, relativeTo: .title2)).tracking(-0.3).foregroundStyle(NirColor.ink).accessibilityAddTraits(.isHeader)
-                Spacer()
-                if store.unread > 0 {
-                    Button { Haptic.selection(); store.markAllRead() } label: { Text("notif.mark_all").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).frame(minHeight: 44) }
-                        .buttonStyle(.plain)
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) { title; Spacer(minLength: 8); markAll }
+                VStack(alignment: .leading, spacing: 0) { title; markAll }
             }
             if !store.loaded {
                 VStack(spacing: 10) { ForEach(0..<3, id: \.self) { _ in NirSkeletonCard(height: 64) } }
