@@ -1146,5 +1146,16 @@
   "care2.plan.from": "From your care plan",
   "care2.team.waiting": "Waiting for you",
   "care2.team.caregivers": "%lld people can see your record",
-  "care2.team.manage": "Manage"
+  "care2.team.manage": "Manage",
+  "meds2.due_now": "Due now",
+  "meds2.later": "Later today",
+  "meds2.taken": "Taken",
+  "meds2.taken_btn": "Taken",
+  "meds2.skip": "Skip",
+  "meds2.all": "All medicines",
+  "meds2.nothing_due": "Nothing due right now.",
+  "health.synced_ago": "Synced %@",
+  "health.in_apple": "In Apple Health",
+  "health.sent": "Sent to your doctor",
+  "health.last14": "Last 14 days"
 }

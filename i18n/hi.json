@@ -1146,5 +1146,16 @@
   "care2.plan.from": "आपकी देखभाल योजना से",
   "care2.team.waiting": "आपके जवाब का इंतज़ार",
   "care2.team.caregivers": "%lld लोग आपका रिकॉर्ड देख सकते हैं",
-  "care2.team.manage": "संभालें"
+  "care2.team.manage": "संभालें",
+  "meds2.due_now": "अभी लेनी हैं",
+  "meds2.later": "आज बाद में",
+  "meds2.taken": "ली जा चुकी",
+  "meds2.taken_btn": "ले ली",
+  "meds2.skip": "छोड़ें",
+  "meds2.all": "सभी दवाइयाँ",
+  "meds2.nothing_due": "अभी कुछ लेना नहीं है।",
+  "health.synced_ago": "सिंक हुआ %@",
+  "health.in_apple": "Apple Health में",
+  "health.sent": "डॉक्टर को भेजा",
+  "health.last14": "पिछले 14 दिन"
 }

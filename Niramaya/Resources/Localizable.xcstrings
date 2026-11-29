@@ -58354,7 +58354,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "सुप्रभात, %@"
           }
         },
@@ -58388,7 +58388,8 @@
             "value": "Good morning, %@"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "today.greet.afternoon": {
       "extractionState": "manual",
@@ -58407,7 +58408,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "नमस्कार, %@"
           }
         },
@@ -58441,7 +58442,8 @@
             "value": "Good afternoon, %@"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "today.greet.evening": {
       "extractionState": "manual",
@@ -58460,7 +58462,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "शुभ संध्या, %@"
           }
         },
@@ -58494,7 +58496,8 @@
             "value": "Good evening, %@"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "today.greet.morning.noname": {
       "extractionState": "manual",
@@ -58513,7 +58516,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "सुप्रभात"
           }
         },
@@ -58547,7 +58550,8 @@
             "value": "Good morning"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "today.greet.afternoon.noname": {
       "extractionState": "manual",
@@ -58566,7 +58570,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "नमस्कार"
           }
         },
@@ -58600,7 +58604,8 @@
             "value": "Good afternoon"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "today.greet.evening.noname": {
       "extractionState": "manual",
@@ -58619,7 +58624,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "शुभ संध्या"
           }
         },
@@ -58653,7 +58658,8 @@
             "value": "Good evening"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "today.taken_label": {
       "extractionState": "manual",
@@ -58672,7 +58678,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "आज ली गईं"
           }
         },
@@ -58706,7 +58712,8 @@
             "value": "Taken today"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "home.hr.short": {
       "extractionState": "manual",
@@ -58725,7 +58732,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "हृदय गति"
           }
         },
@@ -58759,7 +58766,8 @@
             "value": "Heart rate"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "home.hr.bpm": {
       "extractionState": "manual",
@@ -58778,7 +58786,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "बीपीएम"
           }
         },
@@ -58812,7 +58820,8 @@
             "value": "bpm"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "home.sleep.h": {
       "extractionState": "manual",
@@ -58831,7 +58840,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "घंटे"
           }
         },
@@ -58865,7 +58874,8 @@
             "value": "h"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "home.latest": {
       "extractionState": "manual",
@@ -58884,7 +58894,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "ताज़ा रीडिंग"
           }
         },
@@ -58918,7 +58928,8 @@
             "value": "Latest reading"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "home.bp": {
       "extractionState": "manual",
@@ -58937,7 +58948,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "रक्तचाप"
           }
         },
@@ -58971,7 +58982,8 @@
             "value": "Blood pressure"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "home.bp.unit": {
       "extractionState": "manual",
@@ -58990,7 +59002,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "mmHg"
           }
         },
@@ -59024,7 +59036,8 @@
             "value": "mmHg"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "dose.sheet.open_hint": {
       "extractionState": "manual",
@@ -59043,7 +59056,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "खुराक का विवरण खोलता है"
           }
         },
@@ -59077,7 +59090,8 @@
             "value": "Opens the dose details"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "messages.load_failed": {
       "extractionState": "manual",
@@ -59096,7 +59110,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "संदेश लोड नहीं हो सके।"
           }
         },
@@ -59130,7 +59144,8 @@
             "value": "Messages could not load."
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "thread.seen": {
       "extractionState": "manual",
@@ -59149,7 +59164,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "देखा गया"
           }
         },
@@ -59183,7 +59198,8 @@
             "value": "Seen"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "notif.title": {
       "extractionState": "manual",
@@ -59202,7 +59218,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "सूचनाएँ"
           }
         },
@@ -59236,7 +59252,8 @@
             "value": "Notifications"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "notif.mark_all": {
       "extractionState": "manual",
@@ -59255,7 +59272,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "सभी पढ़ी हुई करें"
           }
         },
@@ -59289,7 +59306,8 @@
             "value": "Mark all read"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "notif.empty": {
       "extractionState": "manual",
@@ -59308,7 +59326,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "कुछ नया नहीं। रिमाइंडर, नतीजे और क्लिनिक के जवाब यहाँ दिखेंगे।"
           }
         },
@@ -59342,7 +59360,8 @@
             "value": "Nothing new. Reminders, results and answers from your clinic will show up here."
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "notif.failed": {
       "extractionState": "manual",
@@ -59361,7 +59380,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "सूचनाएँ लोड नहीं हो सकीं।"
           }
         },
@@ -59395,7 +59414,8 @@
             "value": "Notifications could not load."
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "notif.today": {
       "extractionState": "manual",
@@ -59414,7 +59434,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "आज"
           }
         },
@@ -59448,7 +59468,8 @@
             "value": "Today"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "notif.yesterday": {
       "extractionState": "manual",
@@ -59467,7 +59488,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "कल"
           }
         },
@@ -59501,7 +59522,8 @@
             "value": "Yesterday"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "notif.unread_count": {
       "extractionState": "manual",
@@ -59520,7 +59542,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "%lld अपठित"
           }
         },
@@ -59554,7 +59576,8 @@
             "value": "%lld unread"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.coming_up": {
       "extractionState": "manual",
@@ -59573,7 +59596,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "आगे आने वाला"
           }
         },
@@ -59607,7 +59630,8 @@
             "value": "Coming up"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.todo": {
       "extractionState": "manual",
@@ -59626,7 +59650,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "करने के लिए"
           }
         },
@@ -59660,7 +59684,8 @@
             "value": "To do"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.team": {
       "extractionState": "manual",
@@ -59679,7 +59704,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "देखभाल टीम"
           }
         },
@@ -59713,7 +59738,8 @@
             "value": "Care team"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.records": {
       "extractionState": "manual",
@@ -59732,7 +59758,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "आपके रिकॉर्ड"
           }
         },
@@ -59766,7 +59792,8 @@
             "value": "Your records"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.see_all": {
       "extractionState": "manual",
@@ -59785,7 +59812,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "सब देखें"
           }
         },
@@ -59819,7 +59846,8 @@
             "value": "See all"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.appt.pending": {
       "extractionState": "manual",
@@ -59838,7 +59866,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "डॉक्टर के जवाब का इंतज़ार"
           }
         },
@@ -59872,7 +59900,8 @@
             "value": "Waiting for your doctor"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.appt.confirmed": {
       "extractionState": "manual",
@@ -59891,7 +59920,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "पक्की"
           }
         },
@@ -59925,7 +59954,8 @@
             "value": "Confirmed"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.appt.checked_in": {
       "extractionState": "manual",
@@ -59944,7 +59974,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "चेक इन हो गया"
           }
         },
@@ -59978,7 +60008,8 @@
             "value": "Checked in"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.appt.manage": {
       "extractionState": "manual",
@@ -59997,7 +60028,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "अपॉइंटमेंट देखें"
           }
         },
@@ -60031,7 +60062,8 @@
             "value": "Manage appointment"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.appt.empty": {
       "extractionState": "manual",
@@ -60050,7 +60082,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "अभी कोई विज़िट बुक नहीं है।"
           }
         },
@@ -60084,7 +60116,8 @@
             "value": "No visit booked yet."
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.appt.book": {
       "extractionState": "manual",
@@ -60103,7 +60136,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "विज़िट बुक करें"
           }
         },
@@ -60137,7 +60170,8 @@
             "value": "Book a visit"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.todo.empty": {
       "extractionState": "manual",
@@ -60156,7 +60190,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "आपका सब कुछ पूरा है।"
           }
         },
@@ -60190,7 +60224,8 @@
             "value": "You are all caught up."
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.todo.ask": {
       "extractionState": "manual",
@@ -60209,7 +60244,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "डॉक्टर को संदेश भेजें"
           }
         },
@@ -60243,7 +60278,8 @@
             "value": "Message your doctor"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.refill.title": {
       "extractionState": "manual",
@@ -60262,7 +60298,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "रीफ़िल: %@"
           }
         },
@@ -60296,7 +60332,8 @@
             "value": "Refill: %@"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.refill.requested": {
       "extractionState": "manual",
@@ -60315,7 +60352,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "डॉक्टर को भेजा गया"
           }
         },
@@ -60349,7 +60386,8 @@
             "value": "Sent to your doctor"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.refill.approved": {
       "extractionState": "manual",
@@ -60368,7 +60406,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "मंज़ूर"
           }
         },
@@ -60402,7 +60440,8 @@
             "value": "Approved"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.refill.declined": {
       "extractionState": "manual",
@@ -60421,7 +60460,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "मंज़ूर नहीं"
           }
         },
@@ -60455,7 +60494,8 @@
             "value": "Not approved"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.refill.open": {
       "extractionState": "manual",
@@ -60474,7 +60514,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "अनुरोध देखें"
           }
         },
@@ -60508,7 +60548,8 @@
             "value": "See request"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.task.late": {
       "extractionState": "manual",
@@ -60527,7 +60568,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "देर हो गई"
           }
         },
@@ -60561,7 +60602,8 @@
             "value": "Late"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.task.due": {
       "extractionState": "manual",
@@ -60580,7 +60622,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "%@ तक"
           }
         },
@@ -60614,7 +60656,8 @@
             "value": "Due %@"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.task.open": {
       "extractionState": "manual",
@@ -60633,7 +60676,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "काम खोलें"
           }
         },
@@ -60667,7 +60710,8 @@
             "value": "Open task"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.plan.from": {
       "extractionState": "manual",
@@ -60686,7 +60730,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "आपकी देखभाल योजना से"
           }
         },
@@ -60720,7 +60764,8 @@
             "value": "From your care plan"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.team.waiting": {
       "extractionState": "manual",
@@ -60739,7 +60784,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "आपके जवाब का इंतज़ार"
           }
         },
@@ -60773,7 +60818,8 @@
             "value": "Waiting for you"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.team.caregivers": {
       "extractionState": "manual",
@@ -60792,7 +60838,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "%lld लोग आपका रिकॉर्ड देख सकते हैं"
           }
         },
@@ -60826,7 +60872,8 @@
             "value": "%lld people can see your record"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     },
     "care2.team.manage": {
       "extractionState": "manual",
@@ -60845,7 +60892,7 @@
         },
         "hi": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "संभालें"
           }
         },
@@ -60879,7 +60926,602 @@
             "value": "Manage"
           }
         }
-      }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "meds2.due_now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Due now"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Due now"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अभी लेनी हैं"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Due now"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Due now"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Due now"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Due now"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Due now"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "meds2.later": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later today"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Later today"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आज बाद में"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Later today"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Later today"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Later today"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Later today"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Later today"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "meds2.taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taken"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ली जा चुकी"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "meds2.taken_btn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taken"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ले ली"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taken"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "meds2.skip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "छोड़ें"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skip"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "meds2.all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All medicines"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "All medicines"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सभी दवाइयाँ"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "All medicines"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "All medicines"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "All medicines"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "All medicines"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "All medicines"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "meds2.nothing_due": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing due right now."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nothing due right now."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अभी कुछ लेना नहीं है।"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nothing due right now."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nothing due right now."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nothing due right now."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nothing due right now."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nothing due right now."
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "health.synced_ago": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synced %@"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Synced %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सिंक हुआ %@"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Synced %@"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Synced %@"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Synced %@"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Synced %@"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Synced %@"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "health.in_apple": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "In Apple Health"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Apple Health में"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "In Apple Health"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "In Apple Health"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "In Apple Health"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "In Apple Health"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "In Apple Health"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "health.sent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to your doctor"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sent to your doctor"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "डॉक्टर को भेजा"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sent to your doctor"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sent to your doctor"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sent to your doctor"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sent to your doctor"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sent to your doctor"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "health.last14": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 14 days"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last 14 days"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "पिछले 14 दिन"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last 14 days"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last 14 days"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last 14 days"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last 14 days"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last 14 days"
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
     }
   },
   "version": "1.0"

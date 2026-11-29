@@ -1,45 +1,49 @@
 import SwiftUI
 
+/// Medicines, sorted by what matters now: Due now (one big tap to mark taken or skip), Later today, Taken (folded), then All medicines.
+/// No more than three facts on a row. A medicine opens in the shared bottom sheet.
 struct MedicinesView: View {
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.dynamicTypeSize) private var size
     @State private var showAdd = false
     @State private var openMed: Medication?
+    @State private var confirming: String?
+    @State private var showTaken = false
     @State private var showRefills = Launch.open == "refills"
     @State private var refillOpen = 0
 
     private var active: [Medication] { doses.meds.filter { $0.status == "active" } }
-    private var yesterdayMissed: [Dose] { doses.week.dropLast().last?.doses.filter { $0.status == "missed" } ?? [] }
-    private var refills: [Medication] { active.filter { endsSoon($0) } }
-    private var missedToday: Int { doses.today.filter { doses.status($0) == "missed" }.count }
+    private func open(_ d: Dose) -> Bool { let s = doses.status(d); return s == "pending" || s == "missed" }
+    /// Due now: late, or due within the next hour.
+    private var dueNow: [Dose] { Array(doses.today.filter { open($0) && (doses.status($0) == "missed" || doses.due($0) <= Date().addingTimeInterval(3600)) }.sorted { doses.due($0) < doses.due($1) }.prefix(3)) }
+    /// Everything still to do that is not one of the (at most three) big cards.
+    private var later: [Dose] { doses.today.filter { d in open(d) && !dueNow.contains { $0.id == d.id } }.sorted { $0.scheduledAt < $1.scheduledAt } }
+    private var done: [Dose] { doses.today.filter { let s = doses.status($0); return s == "taken" || s == "skipped" }.sorted { $0.scheduledAt < $1.scheduledAt } }
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
             KitPageTitle("meds.title", meta: doses.loaded ? L.plural("meds.count", active.count) : nil)
-
             VStack(alignment: .leading, spacing: KitLayout.stackGap) {
                 if app.offline { Notice(verbatim: L.t("offline.notice", Fmt.time(doses.cachedAt ?? Date()))) }
                 if let e = doses.error { Notice(verbatim: e, severity: .info) { Task { await doses.load(offline: app.offline) } } }
-                summary
             }
-
-            schedule
-            if missedToday > 0 || !yesterdayMissed.isEmpty || !refills.isEmpty { attention }
+            if !doses.loaded { NirSkeletonCard(height: 170) }
+            else if doses.today.isEmpty { emptyDay }
+            else {
+                dueSection
+                if !later.isEmpty { laterSection }
+                if !done.isEmpty { doneSection }
+            }
             allMedicines
-            NirGroup {
-                Button { showRefills = true } label: {
-                    ListRow(icon: "arrow.triangle.2.circlepath", title: Text("refill.title"), subtitle: refillOpen > 0 ? Text(verbatim: L.plural("refill.open_count", refillOpen)) : nil)
-                }.buttonStyle(.plain).accessibilityIdentifier("open-refills")
-            }
-
             Button { showAdd = true } label: { Label("meds.add", systemImage: "plus").frame(maxWidth: .infinity) }
                 .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("add-medicine")
         }
         .toolbar(.hidden, for: .navigationBar)
-        .navigationDestination(item: $openMed) { MedicineDetailView(med: $0) }
         .navigationDestination(isPresented: $showRefills) { RefillsView() }
+        .nirSheet(item: $openMed, detents: [.medium, .large]) { MedicineSheet(med: $0) }
         .sheet(isPresented: $showAdd) { AddEntrySheet(kind: .medicine) { await doses.load(offline: app.offline) } }
         .task {
             if !app.offline { let r = RefillsVM(); await r.load(); refillOpen = r.openCount }
@@ -49,92 +53,111 @@ struct MedicinesView: View {
         .refreshable { await doses.load(offline: app.offline) }
     }
 
-    private func endsSoon(_ m: Medication) -> Bool {
-        guard let e = m.endDate else { return false }
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = Config.tz; f.locale = Locale(identifier: "en_US_POSIX")
-        guard let d = f.date(from: e) else { return false }
-        let days = d.timeIntervalSinceNow / 86400
-        return days >= 0 && days <= 7
+    private var emptyDay: some View {
+        NirGroup { EmptyState(title: "meds.empty", message: nil, symbol: nil) { Button("meds.add") { showAdd = true }.buttonStyle(.kitPrimary) }.padding(.vertical, 8) }
     }
 
-    // MARK: summary: today's ring and the week as figures
+    // MARK: due now
 
-    private var weekRatio: Int? {
-        let past = doses.week.filter { !Calendar.current.isDateInToday($0.day) }.flatMap(\.doses)
-        guard !past.isEmpty else { return nil }
-        return Int((Double(past.filter { $0.status == "taken" }.count) / Double(past.count) * 100).rounded())
-    }
-
-    @ViewBuilder private var summary: some View {
-        if !doses.loaded {
-            NirCard { VStack(alignment: .leading, spacing: 12) { Skeleton(width: 160, height: 18); Skeleton(height: 44) } }
-        } else {
-            NirCard {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 16) {
-                        ProgressRing(progress: Double(doses.takenCount) / Double(max(1, doses.today.count)), size: 64, lineWidth: 8) {
-                            Text(verbatim: doses.today.isEmpty ? "\u{2013}" : "\(doses.takenCount)/\(doses.today.count)").font(.figure(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("meds.today_progress").font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink)
-                            Text(verbatim: weekRatio.map { L.t("meds.week_ratio", $0) } ?? L.t("meds.week_none")).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    KitHairline()
-                    FigureStrip(cells: doses.week.map { day in
-                        let taken = day.doses.filter { $0.status == "taken" }.count
-                        return .init(id: day.day, value: day.doses.isEmpty ? nil : "\(taken)/\(day.doses.count)",
-                                     label: day.day.formatted(.dateTime.weekday(.abbreviated).locale(L.locale)), today: Calendar.current.isDateInToday(day.day),
-                                     a11y: day.day.formatted(.dateTime.weekday(.wide).locale(L.locale)))
-                    })
+    @ViewBuilder private var dueSection: some View {
+        HomeSection(header: SectionHeader("meds2.due_now", caption: dueNow.isEmpty ? nil : "\(dueNow.count)")) {
+            if dueNow.isEmpty {
+                NirCard {
+                    Label { Text(later.isEmpty ? "today.all_done" : "meds2.nothing_due").font(.ui(16, .uiMedium, relativeTo: .callout)) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(NirColor.accent) }
+                        .foregroundStyle(NirColor.ink)
                 }
+            } else {
+                ForEach(dueNow) { d in dueCard(d).transition(.asymmetric(insertion: .opacity, removal: reduce ? .opacity : .scale(scale: 0.92).combined(with: .opacity))) }
             }
         }
+        .animation(reduce ? .easeOut(duration: 0.15) : .spring(duration: 0.4, bounce: 0.1), value: dueNow.map(\.id))
     }
 
-    // MARK: schedule by time of day
-
-    private func mark(_ d: Dose) -> DoseMark {
-        switch doses.status(d) { case "taken": .taken; case "missed": .overdue; case "skipped": .skipped; default: .pending }
-    }
-
-    @ViewBuilder private var schedule: some View {
-        if !doses.loaded {
-            HomeSection(header: SectionHeader("meds.schedule")) { SkeletonList() }
-        } else if doses.today.isEmpty {
-            HomeSection(header: SectionHeader("meds.schedule")) {
-                NirGroup { EmptyState(title: "meds.empty", message: nil, symbol: nil) { Button("meds.add") { showAdd = true }.buttonStyle(.kitPrimary) }.padding(.vertical, 8) }
+    private func dueCard(_ d: Dose) -> some View {
+        let missed = doses.status(d) == "missed"
+        let tapped = confirming == d.id
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: d.name).font(.display(24, relativeTo: .title2)).tracking(-0.3).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: d.doseText).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Text(verbatim: Fmt.time(doses.due(d))).font(.nir(.mono, size: 15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
             }
-        } else {
-            VStack(alignment: .leading, spacing: HomeLayout.inner) {
-                SectionHeader("meds.schedule", caption: missedToday > 0 ? L.t("today.not_taken", missedToday) : nil)
-                ForEach(DayPart.allCases) { part in
-                    let rows = doses.today.filter { DayPart.of($0.scheduledAt) == part }
-                    if !rows.isEmpty {
-                        NirGroup(header: part.key) {
-                            ForEach(rows) { d in
-                                let med = doses.meds.first { $0.id == d.medicationId }
-                                TimelineRow(mark: mark(d), title: "\(d.name) \(d.doseText)", time: Fmt.time(d.scheduledAt), subtitle: med?.instructions,
-                                            onToggle: { withAnimation(reduce ? nil : .smooth(duration: 0.2)) { doses.markTaken(d, toasts: toasts) } },
-                                            onOpen: med == nil ? nil : { openMed = med })
+            if missed { Text("today.missed_figure").font(.ui(13, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.ink).padding(.horizontal, 10).frame(minHeight: 26).overlay(Capsule().strokeBorder(NirColor.dim, style: StrokeStyle(lineWidth: 1.2, dash: [3, 3]))) }
+            AdaptiveStack(spacing: 10) {
+                Button { take(d) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: tapped ? "checkmark.circle.fill" : "checkmark").symbolEffect(.bounce, value: tapped)
+                        Text("meds2.taken_btn")
+                    }.frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("due-take-\(d.name)")
+                Button { Task { await doses.markSkipped(d) } } label: { Text("meds2.skip").frame(maxWidth: .infinity) }
+                    .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("due-skip-\(d.name)")
+            }
+        }
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading).nirLayered()
+        .overlay(alignment: .topTrailing) { if tapped { Image(systemName: "checkmark.circle.fill").font(.system(size: 28)).foregroundStyle(NirColor.accent).padding(14).transition(.scale.combined(with: .opacity)) } }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// A short pop on the card, then the dose is marked (which also gives the success haptic and the Undo toast).
+    private func take(_ d: Dose) {
+        if reduce { doses.markTaken(d, toasts: toasts); return }
+        withAnimation(.spring(duration: 0.3, bounce: 0.3)) { confirming = d.id }
+        Task { try? await Task.sleep(for: .milliseconds(320)); doses.markTaken(d, toasts: toasts); confirming = nil }
+    }
+
+    // MARK: later, taken
+
+    private var laterSection: some View {
+        HomeSection(header: SectionHeader("meds2.later")) {
+            VStack(spacing: 0) {
+                ForEach(Array(later.enumerated()), id: \.element.id) { n, d in
+                    if n > 0 { KitHairline() }
+                    Button { if let m = doses.meds.first(where: { $0.id == d.medicationId }) { openMed = m } } label: {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: d.name).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).lineLimit(2).multilineTextAlignment(.leading)
+                                Text(verbatim: d.doseText).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).lineLimit(1)
                             }
+                            Spacer(minLength: 8)
+                            Text(verbatim: Fmt.time(d.scheduledAt)).font(.nir(.mono, size: 14, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
                         }
-                    }
+                        .padding(.vertical, 10).frame(minHeight: 56).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
                 }
             }
+            .padding(.horizontal, 16).nirLayered()
         }
     }
 
-    // MARK: needs attention
-
-    private var attention: some View {
-        NirGroup(header: "meds.attention") {
-            ForEach(yesterdayMissed) { d in
-                ListRow(icon: "clock.arrow.circlepath", title: Text(verbatim: "\(d.name) \(d.doseText)"), subtitle: Text("meds.missed_yesterday")) { EmptyView() }
+    private var doneSection: some View {
+        VStack(alignment: .leading, spacing: HomeLayout.inner) {
+            Button { Haptic.selection(); withAnimation(reduce ? nil : .smooth(duration: 0.25)) { showTaken.toggle() } } label: {
+                HStack {
+                    Text(verbatim: "\(L.t("meds2.taken")) \u{00B7} \(done.count)").font(.display(22, relativeTo: .title3)).foregroundStyle(NirColor.ink)
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(NirColor.dim).rotationEffect(.degrees(showTaken ? 180 : 0))
+                }.frame(minHeight: 44).contentShape(Rectangle())
             }
-            ForEach(refills) { m in
-                ListRow(icon: "arrow.triangle.2.circlepath", title: Text(verbatim: m.name), subtitle: Text(verbatim: L.t("meds.refill", m.name))) { EmptyView() }
+            .buttonStyle(.plain).accessibilityAddTraits(.isHeader).accessibilityValue(Text(showTaken ? "common.expanded" : "common.collapsed"))
+            if showTaken {
+                VStack(spacing: 0) {
+                    ForEach(Array(done.enumerated()), id: \.element.id) { n, d in
+                        if n > 0 { KitHairline() }
+                        HStack(spacing: 12) {
+                            Image(systemName: doses.status(d) == "taken" ? "checkmark.circle.fill" : "minus.circle").foregroundStyle(doses.status(d) == "taken" ? NirColor.accent : NirColor.dim).accessibilityHidden(true)
+                            Text(verbatim: "\(d.name) \(d.doseText)").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).lineLimit(2)
+                            Spacer(minLength: 8)
+                            Text(verbatim: doses.status(d) == "taken" ? Fmt.time(d.scheduledAt) : L.t("dose.skipped")).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                        }
+                        .padding(.vertical, 10).frame(minHeight: 48).accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.horizontal, 16).nirLayered().transition(.opacity)
             }
         }
     }
@@ -142,17 +165,18 @@ struct MedicinesView: View {
     // MARK: all medicines
 
     @ViewBuilder private var allMedicines: some View {
-        HomeSection(header: SectionHeader("meds.all", caption: active.isEmpty ? nil : "\(active.count)")) {
+        HomeSection(header: SectionHeader("meds2.all", caption: active.isEmpty ? nil : "\(active.count)")) {
             if active.isEmpty && doses.loaded { NirGroup { EmptyState("meds.none_active").padding(.vertical, 8) } }
             else if !active.isEmpty {
-                NirGroup {
-                    ForEach(active) { m in
-                        Button { openMed = m } label: {
+                VStack(spacing: 0) {
+                    ForEach(Array(active.enumerated()), id: \.element.id) { n, m in
+                        if n > 0 { KitHairline() }
+                        Button { Haptic.selection(); openMed = m } label: {
                             HStack(spacing: 12) {
                                 IconDisc(symbol: "pills")
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(verbatim: "\(m.name) \(m.doseText)").font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
-                                    if !m.times.isEmpty { Text(verbatim: m.times.joined(separator: "  ")).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+                                    Text(verbatim: "\(m.name) \(m.doseText)").font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                                    if !m.times.isEmpty { Text(verbatim: m.times.joined(separator: "  ")).font(.nir(.mono, size: 13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).lineLimit(1) }
                                     if m.source == "doctor" { StateChip(.confirmed, "meds.prescribed") } else { StateChip(.draft, "meds.you_added") }
                                 }
                                 Spacer(minLength: 4)
@@ -162,14 +186,18 @@ struct MedicinesView: View {
                         }.buttonStyle(.plain)
                     }
                 }
+                .padding(.horizontal, 16).nirLayered()
+                Button { showRefills = true } label: {
+                    Label { Text("refill.title") + (refillOpen > 0 ? Text(verbatim: "  \u{00B7}  \(L.plural("refill.open_count", refillOpen))") : Text(verbatim: "")) } icon: { Image(systemName: "arrow.triangle.2.circlepath") }
+                        .font(.ui(15, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).frame(minHeight: 44)
+                }.buttonStyle(.plain).accessibilityIdentifier("open-refills")
             }
         }
     }
 }
 
-// MARK: detail
-
-struct MedicineDetailView: View {
+/// One medicine in the shared bottom sheet: what it is, the dose and times, how it went this week, and what you can do (refill, ask, stop).
+struct MedicineSheet: View {
     let med: Medication
     @Environment(AppState.self) private var app
     @Environment(DoseStore.self) private var doses
@@ -179,45 +207,48 @@ struct MedicineDetailView: View {
     @State private var error: String?
     @State private var requestRefill = false
 
-    /// This medicine over the last seven days: taken of due, a dash for a day with nothing due.
-    private var week: [FigureStrip.Cell] {
+    /// Taken of due for this medicine on each of the last seven days, as a percentage; a day with nothing due is a gap.
+    private var week: [Double?] {
         doses.week.map { day in
             let m = day.doses.filter { $0.medicationId == med.id }
-            let taken = m.filter { $0.status == "taken" }.count
-            return .init(id: day.day, value: m.isEmpty ? nil : "\(taken)/\(m.count)", label: day.day.formatted(.dateTime.weekday(.abbreviated).locale(L.locale)),
-                         today: Calendar.current.isDateInToday(day.day), a11y: day.day.formatted(.dateTime.weekday(.wide).locale(L.locale)))
+            guard !m.isEmpty else { return nil }
+            return Double(m.filter { $0.status == "taken" }.count) / Double(m.count) * 100
         }
     }
 
     var body: some View {
-        ScreenScroll(spacing: KitLayout.sectionGap) {
-            VStack(alignment: .leading, spacing: 10) {
-                KitPageTitle(verbatim: med.name, meta: med.doseText)
-                if med.source == "doctor" { StateChip(.confirmed, "meds.prescribed") } else { StateChip(.draft, "meds.you_added") }
-            }
-            .padding(.top, KitLayout.titleTop)
-            if let error { Notice(verbatim: error, severity: .info) }
-            NirGroup {
-                FactRow(label: "meds.dose", value: med.doseText)
-                FactRow(label: "meds.how_to_take", value: med.instructions)
-                FactRow(label: "meds.schedule", value: med.times.isEmpty ? nil : med.times.joined(separator: ", "), mono: true)
-                FactRow(label: "meds.since_label", value: Fmt.isoDay(med.startDate))
-                if med.endDate != nil { FactRow(label: "meds.until_label", value: Fmt.isoDay(med.endDate)) }
-            }
-            NirGroup(header: "meds.last7") { FigureStrip(cells: week).padding(.vertical, 14) }
-            VStack(spacing: KitLayout.stackGap) {
-                Button {
-                    dismiss(); app.ask(L.t("meds.ask_q", med.name))
-                } label: { Label(L.t("meds.ask_about", med.name), systemImage: "sparkles").frame(maxWidth: .infinity) }
-                    .buttonStyle(.kit(.secondary, fullWidth: true))
-                if med.status == "active" {
-                    Button { requestRefill = true } label: { Label("refill.request", systemImage: "arrow.triangle.2.circlepath").frame(maxWidth: .infinity) }
-                        .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("request-refill")
-                    Button(role: .destructive) { confirmStop = true } label: { Text("meds.stop").frame(maxWidth: .infinity) }.buttonStyle(.kit(.destructive, fullWidth: true))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(verbatim: med.name).font(.display(28, relativeTo: .title)).tracking(-0.4).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    Text(verbatim: med.doseText).font(.ui(17, .uiMedium, relativeTo: .body)).foregroundStyle(NirColor.dim2)
+                    if med.source == "doctor" { StateChip(.confirmed, "meds.prescribed") } else { StateChip(.draft, "meds.you_added") }
+                }
+                if let error { Notice(verbatim: error, severity: .info) }
+                NirGroup {
+                    FactRow(label: "meds.how_to_take", value: med.instructions)
+                    FactRow(label: "meds.schedule", value: med.times.isEmpty ? nil : med.times.joined(separator: ", "), mono: true)
+                    if med.endDate != nil { FactRow(label: "meds.until_label", value: Fmt.isoDay(med.endDate)) }
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("meds.last7").font(.ui(13, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                    NirBars(values: week, height: 64).padding(14).frame(maxWidth: .infinity).nirLayered()
+                }
+                VStack(spacing: 10) {
+                    if med.status == "active" {
+                        Button { requestRefill = true } label: { Label("refill.request", systemImage: "arrow.triangle.2.circlepath").frame(maxWidth: .infinity) }
+                            .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("request-refill")
+                    }
+                    Button { dismiss(); app.ask(L.t("meds.ask_q", med.name)) } label: { Label(L.t("meds.ask_about", med.name), systemImage: "sparkles").frame(maxWidth: .infinity) }
+                        .buttonStyle(.kit(.secondary, fullWidth: true))
+                    if med.status == "active" {
+                        Button(role: .destructive) { confirmStop = true } label: { Text("meds.stop").frame(maxWidth: .infinity) }.buttonStyle(.kit(.destructive, fullWidth: true))
+                    }
                 }
             }
+            .padding(.horizontal, KitLayout.gutter).padding(.top, 28).padding(.bottom, 24)
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .scrollIndicators(.hidden)
         .sheet(isPresented: $requestRefill) { RefillRequestSheet(med: med) { Task { await badges.refresh() } } }
         .confirmationDialog(Text("meds.stop.confirm"), isPresented: $confirmStop, titleVisibility: .visible) {
             Button("meds.stop", role: .destructive) { Task { await stop() } }
@@ -230,3 +261,4 @@ struct MedicineDetailView: View {
         catch { self.error = (error as? APIError).map { L.error($0.code, fallback: $0.message) } ?? error.localizedDescription }
     }
 }
+
