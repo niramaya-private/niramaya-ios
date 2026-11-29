@@ -91,7 +91,7 @@ struct TodayView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            header
+            header.nirEntrance(0)
 
             VStack(alignment: .leading, spacing: KitLayout.stackGap) {
                 if app.offline { Notice(verbatim: L.t("offline.notice", Fmt.time(doses.cachedAt ?? app.offlineSince ?? Date()))) }
@@ -101,8 +101,8 @@ struct TodayView: View {
                 if doses.waiting > 0 { Notice(verbatim: L.t("offline.waiting", doses.waiting)) }
             }
 
-            medicinesBlock
-            quickActions
+            medicinesBlock.nirEntrance(1)
+            quickActions.nirEntrance(2)
             tasksBlock
             if let a = vm.appointments.first, doses.next != nil { appointmentBlock(a) }
             if let t = threads.threads.first(where: { $0.lastMessage != nil && $0.unread > 0 }) { conversationBlock(t) }
@@ -162,7 +162,7 @@ struct TodayView: View {
         Button { Haptic.selection(); action() } label: {
             Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(NirColor.ink)
                 .frame(width: 44, height: 44).nirLayered(radius: 22)
-                .overlay(alignment: .topTrailing) { if dot { Circle().fill(NirColor.accent).frame(width: 11, height: 11).overlay(Circle().strokeBorder(NirColor.background, lineWidth: 2)).offset(x: -3, y: 3).accessibilityHidden(true) } }
+                .overlay(alignment: .topTrailing) { if dot { Circle().fill(NirColor.accent).frame(width: 11, height: 11).nirBump(dot).overlay(Circle().strokeBorder(NirColor.background, lineWidth: 2)).offset(x: -3, y: 3).accessibilityHidden(true) } }
         }
         .buttonStyle(.kitPress).accessibilityLabel(Text(label)).accessibilityValue(dot ? Text("state.new") : Text(verbatim: "")).accessibilityIdentifier(id)
     }
@@ -361,6 +361,8 @@ struct TodayView: View {
                                 TimelineRow(mark: mark(d), title: "\(d.name) \(d.doseText)", time: Fmt.time(doses.due(d)),
                                             onToggle: { doses.markTaken(d, toasts: toasts) },
                                             onOpen: { Haptic.selection(); doseSheet = d })
+                                    .nirSwipe(leading: SwipeAct(icon: "checkmark", label: "home.take_now") { doses.markTaken(d, toasts: toasts) },
+                                              trailing: SwipeAct(icon: "forward", label: "today.skip", tint: NirColor.dim2) { Task { await doses.markSkipped(d, toasts: toasts) } })
                                     .transition(reduce ? .opacity : .asymmetric(insertion: .opacity, removal: .opacity.combined(with: .move(edge: .trailing))))
                             }
                         }

@@ -92,7 +92,7 @@ final class DoseStore {
     func markTaken(_ d: Dose, toasts: ToastCenter) {
         guard isOpen(d), pendingSends[d.id] == nil else { return }
         Haptic.success()
-        optimistic[d.id] = "taken"
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration: 0.3)) { optimistic[d.id] = "taken" }
         // Written to disk at once: if the app is closed inside the 5 second Undo window, the next launch still sends it.
         enqueue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: "taken"))
         pendingSends[d.id] = Task { [weak self] in
@@ -108,7 +108,7 @@ final class DoseStore {
 
     private func undoTaken(_ d: Dose) {
         pendingSends[d.id]?.cancel(); pendingSends[d.id] = nil
-        optimistic[d.id] = nil
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration: 0.3)) { optimistic[d.id] = nil }
         dequeue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: "taken"))
     }
 
@@ -120,7 +120,7 @@ final class DoseStore {
 
     func markSkipped(_ d: Dose, toasts: ToastCenter? = nil) async {
         guard isOpen(d) else { return }
-        Haptic.light(); optimistic[d.id] = "skipped"
+        Haptic.light(); withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration: 0.3)) { optimistic[d.id] = "skipped" }
         await send(d, "skipped", toasts: toasts)
     }
 

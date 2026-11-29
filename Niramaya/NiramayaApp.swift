@@ -203,6 +203,7 @@ struct MainTabs: View {
             Tab("tab.more", systemImage: "ellipsis", value: 4) { MoreView() }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .sensoryFeedback(.selection, trigger: app.tab)
         .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 96).allowsHitTesting(true) }
         .nirSheet(isPresented: $app.showShare, detents: [.medium, .large]) { ShareSheet() }
         .fullScreenCover(isPresented: $app.showAsk) { AskScreen() }

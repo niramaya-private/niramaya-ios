@@ -233,11 +233,13 @@ struct TimelineRow: View {
     var subtitle: String?
     var onToggle: (() -> Void)?
     var onOpen: (() -> Void)?
+    @State private var drawn = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         HStack(spacing: 4) {
             Button { onToggle?() } label: { circle.frame(width: 44, height: 44).contentShape(Rectangle()) }
-                .buttonStyle(.plain).allowsHitTesting(mark == .pending || mark == .overdue)
+                .buttonStyle(.kitPress).allowsHitTesting(mark == .pending || mark == .overdue)
                 .accessibilityLabel(Text(verbatim: title)).accessibilityValue(Text(LocalizedStringKey(valueKey)))
                 .accessibilityHint(mark == .pending || mark == .overdue ? Text(L.t("dose.mark_taken_named", title)) : Text(verbatim: ""))
                 .accessibilityAddTraits(mark == .taken ? .isSelected : [])
@@ -252,9 +254,14 @@ struct TimelineRow: View {
                     Spacer(minLength: 4)
                     if !dynamicSize.isAccessibilitySize { trailing }
                 }.contentShape(Rectangle())
-            }.buttonStyle(.plain).allowsHitTesting(onOpen != nil)
+            }.buttonStyle(.kitPress).allowsHitTesting(onOpen != nil)
         }
         .padding(.vertical, 6).frame(minHeight: 56)
+        .animation(reduce ? nil : .spring(duration: 0.35, bounce: 0.4), value: mark)
+        .onChange(of: mark) { _, m in
+            if m == .taken { drawn = false; withAnimation(reduce ? nil : .easeOut(duration: 0.28).delay(0.08)) { drawn = true } } else { drawn = false }
+        }
+        .onAppear { drawn = (mark == .taken) }
     }
 
     private var valueKey: String { switch mark { case .taken: "dose.taken"; case .overdue: "dose.missed"; case .skipped: "dose.skipped"; case .pending: "dose.later" } }
@@ -263,8 +270,9 @@ struct TimelineRow: View {
         ZStack {
             switch mark {
             case .taken:
-                Circle().fill(NirColor.accent).frame(width: 28, height: 28)
-                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(NirColor.onAccent)
+                Circle().fill(NirColor.accent).frame(width: 28, height: 28).transition(.scale(scale: 0.6).combined(with: .opacity))
+                CheckStroke().trim(from: 0, to: drawn ? 1 : 0).stroke(NirColor.onAccent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                    .frame(width: 12, height: 9).accessibilityHidden(true)
             case .overdue: Circle().strokeBorder(NirColor.ink, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 28, height: 28)
             case .skipped:
                 Circle().strokeBorder(NirColor.dim, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 28, height: 28)
@@ -282,6 +290,17 @@ struct TimelineRow: View {
         case .taken: Text(verbatim: time).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
         case .pending: Text(verbatim: time).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.ink)
         }
+    }
+}
+
+/// A check mark as a path, so it can be drawn with `trim`.
+struct CheckStroke: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.midY + r.height * 0.1))
+        p.addLine(to: CGPoint(x: r.width * 0.38, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        return p
     }
 }
 

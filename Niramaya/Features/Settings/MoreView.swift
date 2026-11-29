@@ -34,9 +34,6 @@ struct MoreView: View {
                 Button { app.showShare = true } label: { ListRow(icon: "qrcode", title: Text("more.qr")) }.buttonStyle(.plain).accessibilityIdentifier("open-qr")
                 link(.privacy, "lock.shield", "more.privacy", id: "open-privacy")
                 link(.caregivers, "person.2", "cg.title", id: "open-caregivers")
-                if caregivers.isCaregiver {
-                    Button { path.append(.caring) } label: { ListRow(icon: "person.crop.circle.badge.checkmark", title: Text("cg.looking_after"), unread: !caregivers.invites.isEmpty) }.buttonStyle(.plain).accessibilityIdentifier("open-caring")
-                }
             }
             NirGroup(header: "more.account") {
                 Button { path.append(.language) } label: { ListRow(icon: "globe", title: Text("settings.language")) { Text(verbatim: langName).font(.ui(14.5, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2); Chevron() } }.buttonStyle(.plain).accessibilityIdentifier("open-settings")

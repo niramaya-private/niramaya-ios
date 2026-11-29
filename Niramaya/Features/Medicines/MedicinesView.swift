@@ -177,6 +177,8 @@ struct MedicinesView: View {
                     TimelineRow(mark: .pending, title: d.name, time: Fmt.time(d.scheduledAt), subtitle: d.doseText,
                                 onToggle: { take(d) },
                                 onOpen: { if let m = doses.meds.first(where: { $0.id == d.medicationId }) { openMed = m } else { doseSheet = d } })
+                        .nirSwipe(leading: SwipeAct(icon: "checkmark", label: "home.take_now") { take(d) },
+                                  trailing: SwipeAct(icon: "forward", label: "today.skip", tint: NirColor.dim2) { Task { await doses.markSkipped(d, toasts: toasts) } })
                 }
                 if later.count > 4 {
                     KitHairline()

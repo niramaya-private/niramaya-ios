@@ -7,16 +7,26 @@ struct CaregiversView: View {
     @State private var confirm: CaregiverLink?
     @State private var showLog = false
     @State private var caring = false
+    @State private var showPast = false
+    private var current: [CaregiverLink] { store.links.filter { $0.status == "active" || $0.status == "invited" } }
+    private var past: [CaregiverLink] { store.links.filter { $0.status != "active" && $0.status != "invited" } }
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
             KitPageTitle("cg.title")
             if let e = store.error { Notice(verbatim: e, severity: .info) { Task { await store.loadMine() } } }
             if !store.loaded { SkeletonList(rows: 2) }
-            else if store.links.isEmpty && store.error == nil { NirGroup { EmptyState("cg.empty").padding(.vertical, 8) } }
-            else if !store.links.isEmpty { NirGroup { ForEach(store.links) { l in row(l) } } }
+            else if !current.isEmpty { NirGroup { ForEach(current) { l in row(l) } } }
+            else if store.error == nil { NirGroup { EmptyState("cg.empty").padding(.vertical, 8) } }
             Button { inviting = true } label: { Label("cg.invite", systemImage: "person.badge.plus").frame(maxWidth: .infinity) }
                 .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("cg-invite")
+            if !past.isEmpty {
+                Button { Haptic.selection(); withAnimation(.smooth(duration: 0.25)) { showPast.toggle() } } label: {
+                    HStack { Text(verbatim: L.t("cg.past", past.count)).font(.ui(15, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2); Spacer(); Image(systemName: "chevron.down").rotationEffect(.degrees(showPast ? 180 : 0)).foregroundStyle(NirColor.dim) }
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityValue(Text(showPast ? "common.expanded" : "common.collapsed"))
+                if showPast { NirGroup { ForEach(past) { l in row(l) } }.transition(.opacity) }
+            }
             NirGroup {
                 Button { showLog = true } label: { ListRow(icon: "list.bullet.rectangle", title: Text("cg.log")) }.buttonStyle(.plain)
                 Button { caring = true } label: { ListRow(icon: "person.2", title: Text("cg.looking_after"), subtitle: store.patients.isEmpty && store.invites.isEmpty ? nil : Text(verbatim: L.plural("cg.people_count", store.patients.count)), unread: !store.invites.isEmpty) }.buttonStyle(.plain)

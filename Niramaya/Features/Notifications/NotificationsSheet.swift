@@ -88,7 +88,8 @@ struct NotificationsSheet: View {
             }
             .padding(.vertical, 12).frame(minHeight: 56).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.kitPress)
+        .nirSwipe(leading: n.unread ? SwipeAct(icon: "checkmark.circle", label: "notif.mark_read") { Haptic.light(); store.markRead(n.id) } : nil)
         .accessibilityLabel(Text(verbatim: (n.unread ? L.t("messages.a11y.unread") + ". " : "") + n.text))
     }
 

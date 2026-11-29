@@ -1153,5 +1153,7 @@
   "dose.toast_failed": "Could not save %@. Try again.",
   "today.more_doses": "%d more to take",
   "more.group_health": "Health and records",
-  "more.group_sharing": "Sharing and access"
+  "more.group_sharing": "Sharing and access",
+  "cg.past": "Past access (%d)",
+  "notif.mark_read": "Mark read"
 }
