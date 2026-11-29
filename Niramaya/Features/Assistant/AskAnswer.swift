@@ -23,10 +23,11 @@ struct AskTurnView: View {
     @ViewBuilder private var reply: some View {
         switch turn.outcome {
         case .smalltalk:
-            VStack(alignment: .leading, spacing: 6) {
-                AskAssistantLabel()
-                Text(verbatim: turn.message ?? "").font(.ui(16, relativeTo: .body)).foregroundStyle(NirColor.ink).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+            AskBot(phase: vm.phase) {
+                Text(verbatim: turn.message ?? "").font(.ui(16, relativeTo: .body)).foregroundStyle(NirColor.ink).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
             }
+            .contextMenu { Button { UIPasteboard.general.string = turn.message } label: { Label("ask.copy", systemImage: "doc.on.doc") } }
             .accessibilityElement(children: .combine).accessibilityIdentifier("smalltalk")
         case .refusal: AskRefusalCard(turn: turn, onRephrase: onRephrase, onOpenRecords: onOpenRecords)
         case .error: AskErrorCard(turn: turn, offline: offline) { Task { await vm.retry(turn) } }
@@ -35,7 +36,24 @@ struct AskTurnView: View {
     }
 }
 
-/// The answer as readable text: label, steps, a Draft chip, the sentences with numbered badges, a Sources group, the actions.
+/// Nirmaya's side of the chat: a small face and a layered card.
+struct AskBot<Content: View>: View {
+    var phase: AskPhase = .idle
+    @ViewBuilder var content: Content
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            NirmayaAvatar(size: 28, phase: .idle).padding(.top, 2)
+            VStack(alignment: .leading, spacing: 10) { content }
+                .padding(.horizontal, 14).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .nirLayered(radius: 18)
+        }
+        .padding(.trailing, 20)
+    }
+}
+
+/// The answer: steps while it works, the words appearing, a Confirmed or Draft chip, quiet source chips and the actions.
+/// Hold the card to copy it.
 struct AskAnswerCard: View {
     let turn: AskTurn
     let vm: AskVM
@@ -46,57 +64,63 @@ struct AskAnswerCard: View {
 
     var body: some View {
         let order = turn.citeOrder
-        VStack(alignment: .leading, spacing: 10) {
-            AskAssistantLabel()
-            if !turn.steps.isEmpty || running { AskSteps(steps: turn.steps, running: running) }
+        AskBot(phase: running ? .thinking : .idle) {
+            if running {
+                ForEach(turn.steps) { AskStepChip(step: $0) }
+                if turn.steps.isEmpty || turn.sentences.isEmpty { AskTyping() }
+            }
             if !turn.sentences.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(shown(order: order).enumerated()), id: \.offset) { _, s in s }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Text(verbatim: (english ? turn.englishSentences?.map(\.text) : nil)?.joined(separator: " ") ?? turn.plainText))
                 HStack(spacing: 6) {
-                    StateChip(.draft, "ask.draft_chip")
+                    if turn.draft == true { StateChip(.draft, "ask.draft_chip") } else if !order.isEmpty { StateChip(.confirmed, "ask.confirmed_chip") }
                     if turn.hasEnglish { TagChip(text: Text("ask.translated"), icon: "character.bubble") }
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(turn.sentences) { s in sentence(s, order: order) }
-                }
-            }
-            if turn.outcome == .answer {
-                if !order.isEmpty {
-                    NirGroup(header: "assistant.sources") {
-                        ForEach(Array(order.enumerated()), id: \.offset) { i, id in
-                            if let c = turn.cites[id] { AskSourceRow(n: i + 1, cite: c) { onSource(c, i + 1) } }
+                if turn.revealed == nil, !order.isEmpty { AskCiteChips(order: order, cites: turn.cites, open: onSource) }
+                if turn.revealed == nil {
+                    HStack(spacing: 4) {
+                        AskListenButton(playing: vm.speaking && vm.speakingTurn == turn.id, progress: vm.speakProgress) { vm.listen(turn) }
+                        if turn.hasEnglish {
+                            Button { Haptic.selection(); english.toggle() } label: { Text(english ? "ask.show_translated" : "ask.show_english") }
+                                .buttonStyle(.kitQuiet).accessibilityIdentifier("show-english")
                         }
+                        Spacer(minLength: 0)
+                        Button { Haptic.selection(); UIPasteboard.general.string = turn.plainText } label: { Image(systemName: "doc.on.doc").frame(width: 36, height: 36) }
+                            .buttonStyle(.kitQuiet).accessibilityLabel(Text("ask.copy")).accessibilityIdentifier("copy-answer")
                     }
-                    .padding(.top, 4)
+                    if let n = turn.notice { Notice(verbatim: n) }
+                    #if DEBUG
+                    if let tm = turn.timings { Text(verbatim: "server \(tm["total_ms"] ?? tm["totalMs"] ?? 0) ms, model calls \(tm["model_calls"] ?? tm["modelCalls"] ?? 0)").font(.ui(11)).foregroundStyle(NirColor.dim) }
+                    #endif
                 }
-                HStack(spacing: 8) {
-                    AskListenButton(playing: vm.speaking && vm.speakingTurn == turn.id, progress: vm.speakProgress) { vm.listen(turn) }
-                    if turn.hasEnglish {
-                        Button { Haptic.selection(); english.toggle() } label: { Text(english ? "ask.show_translated" : "ask.show_english") }
-                            .buttonStyle(.kitQuiet).accessibilityIdentifier("show-english")
-                    }
-                    Spacer(minLength: 0)
-                }
-                if turn.trimmed { Text("assistant.trimmed").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
-                if let n = turn.notice { Notice(verbatim: n) }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .contextMenu {
+            Button { UIPasteboard.general.string = turn.plainText } label: { Label("ask.copy", systemImage: "doc.on.doc") }
+            if turn.hasEnglish { Button { english.toggle() } label: { Label(english ? "ask.show_translated" : "ask.show_english", systemImage: "character.bubble") } }
+            Button { vm.listen(turn) } label: { Label("ask.listen", systemImage: "speaker.wave.2") }
+        }
         .accessibilityIdentifier("answer")
     }
 
-    private func sentence(_ s: AskSentence, order: [String]) -> some View {
-        let shown = english ? (s.original ?? s.text) : s.text
-        var t = Text(verbatim: shown)
-        var nums: [Int] = []
-        for c in s.cites {
-            if let n = order.firstIndex(of: c).map({ $0 + 1 }), n <= 50 {
-                nums.append(n)
-                let badge = Text(Image(systemName: "\(n).circle.fill")).font(.system(size: 14)).foregroundColor(NirColor.accent)
-                t = Text("\(t) \(badge)")
-            }
+    /// The sentences as text, cut to the words revealed so far. A source number appears once its sentence is complete.
+    private func shown(order: [String]) -> [Text] {
+        let list = english ? (turn.englishSentences ?? turn.sentences) : turn.sentences
+        var budget = turn.revealed ?? Int.max
+        var out: [Text] = []
+        for s in list {
+            let words = s.text.split(separator: " ", omittingEmptySubsequences: false)
+            if budget <= 0 { break }
+            let take = min(words.count, budget); budget -= take
+            let complete = take == words.count
+            var t = Text(verbatim: words.prefix(take).joined(separator: " "))
+            if complete { for c in s.cites { if let n = order.firstIndex(of: c).map({ $0 + 1 }), n <= 50 { t = Text("\(t) \(Text(Image(systemName: "\(n).circle.fill")).font(.system(size: 14)).foregroundColor(NirColor.accent))") } } }
+            out.append(t.font(.ui(16, relativeTo: .body)).foregroundColor(NirColor.ink))
         }
-        let spoken = shown + (nums.isEmpty ? "" : ". " + nums.map { L.t("source.label") + " \($0)" }.joined(separator: ", "))
-        return t.font(.ui(16, relativeTo: .body)).foregroundStyle(NirColor.ink).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(Text(verbatim: spoken))
+        return out
     }
 }
 
@@ -106,7 +130,7 @@ struct AskRefusalCard: View {
     var onRephrase: (String) -> Void
     var onOpenRecords: () -> Void
 
-    private var advice: Bool { turn.code == "ADVICE_NOT_ALLOWED" }
+    private var advice: Bool { turn.code == "ADVICE_NOT_ALLOWED" || turn.code == "MEDICAL_ADVICE_NOT_ALLOWED" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

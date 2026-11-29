@@ -2,8 +2,16 @@
 import SwiftUI
 
 /// Debug only: canned conversations so every state of Ask can be looked at without calling the API.
+/// `-autovoicewav <path>` sends a recorded wav as if it had just been spoken, `-readaloud 1` switches Read answers aloud on.
 /// `-askdemo conv|long|steps|stepsdone|refusal|advice|emergency|translated|error|speaking|listening|voicemode|voicemodespeak|history|sources|empty`,
 /// `-asktype "text"` fills the composer, `-asksheet source|history` opens a sheet on top.
+/// A real answer from the API (Sarvam translation of the latest HbA1c answer, captured on 2026-11-30), kept here so the Punjabi screen can be looked at without a key.
+enum PunjabiSample {
+    static var q = "ਮੇਰਾ ਆਖਰੀ HbA1c ਕੀ ਹੈ?"
+    static var pa = "HbA1c 27 ਨਵੰਬਰ 2026 ਨੂੰ 7.8 % ਸੀ, ਜੋ ਕਿ ਉੱਚਾ ਸੀ। [1]"
+    static var en = "HbA1c was 7.8 % on 27 Nov 2026, marked high. [1]"
+}
+
 enum AskDemo {
     static let meds = AskCite(id: "m1", sourceType: "medicine", text: "You are taking Metformin 500 mg, 2 times a day at 08:00, 20:00.")
     static let med2 = AskCite(id: "m2", sourceType: "medicine", text: "You are taking Amlodipine 5 mg, once a day at 08:00.")
@@ -21,7 +29,8 @@ enum AskDemo {
         ]
         t.cites = ["m1": meds, "m2": med2, "l1": lab]
         t.outcome = .answer
-        t.steps = [AskStep(id: "intent", done: true), AskStep(id: "retrieve", done: true), AskStep(id: "answer", done: true)]
+        t.steps = [AskStep(id: "medicines", done: true)]
+        t.englishSentences = nil
         return t
     }
 
@@ -36,7 +45,7 @@ enum AskDemo {
             out.append(answer("When is my next dose and what is it for, I forget the names of the tablets in the evening box", days: 0, mins: 2))
             return out
         case "steps":
-            var t = AskTurn(question: "What did the doctor say in my last visit?", createdAt: ago(0, 0)); t.steps = [AskStep(id: "intent", done: true), AskStep(id: "retrieve", done: false)]; return [t]
+            var t = AskTurn(question: "What did the doctor say in my last visit?", createdAt: ago(0, 0)); t.steps = [AskStep(id: "visit_summary", done: false)]; return [t]
         case "stepsdone": return [answer("What medicines am I taking?")]
         case "refusal":
             var t = AskTurn(question: "What is my kidney score?", createdAt: ago(0, 1)); t.outcome = .refusal; t.code = "NO_EVIDENCE"
@@ -52,9 +61,15 @@ enum AskDemo {
             t.sentences = [AskSentence(text: "आप दिन में दो बार मेटफॉर्मिन 500 मिलीग्राम लेती हैं, सुबह 08:00 और रात 20:00 बजे।", cites: ["m1"], original: "You take Metformin 500 mg twice a day, at 08:00 and 20:00."),
                            AskSentence(text: "आपकी पिछली HbA1c 12 नवंबर को 7.2 प्रतिशत थी।", cites: ["l1"], original: "Your last HbA1c was 7.2 percent on 12 November.")]
             t.cites = ["m1": meds, "l1": lab]; t.steps = [AskStep(id: "retrieve", done: true), AskStep(id: "answer", done: true)]; return [t]
+        case "punjabi":
+            var t = AskTurn(question: PunjabiSample.q, createdAt: ago(0, 1)); t.outcome = .answer; t.translated = true; t.language = "pa"
+            t.sentences = AskParse.sentences(PunjabiSample.pa); t.englishSentences = AskParse.sentences(PunjabiSample.en)
+            t.cites = ["1": AskCite(id: "1", sourceType: "lab", text: "HbA1c was 7.8 % on 27 Nov 2026, marked high.")]; t.steps = [AskStep(id: "lab_result", done: true)]; return [t]
+        case "streaming":
+            var t = AskTurn(question: "What medicines am I taking?", createdAt: ago(0, 0)); t.outcome = .streaming; t.steps = [AskStep(id: "medicines", done: false)]; return [t]
         case "error":
             var t = AskTurn(question: "What medicines am I taking?", createdAt: ago(0, 1)); t.outcome = .error; t.message = "Cannot reach the server. Check your internet connection."; return [t]
-        case "speaking", "voicemodespeak": return [answer("What medicines am I taking?")]
+        case "speaking", "voicemodespeak", "speakingbar": return [answer("What medicines am I taking?")]
         case "voicemode", "listening", "history", "sources": return name == "listening" || name == "voicemode" ? [] : [answer("What medicines am I taking?")]
         default: return []
         }
@@ -73,6 +88,8 @@ extension AskView {
     func debugLaunch() async {
         if let q = Launch.value("-ask") { await vm.ask(q) }
         if let p = Launch.value("-autovoice") { await vm.sendVoice(VoiceRecorder.fakeSpeech(p)) }
+        if let p = Launch.value("-autovoicewav"), let d = FileManager.default.contents(atPath: p) { await vm.sendVoice(d) }   // a pre-recorded 16 kHz mono wav goes through the real recording path
+        if Launch.has("-readaloud") { vm.readAloud = true }
         if Launch.value("-asksheet") == "historyreal" { showHistory = true }
         guard let name = Launch.value("-askdemo") else { return }
         vm.turns = AskDemo.turns(name)
@@ -84,7 +101,7 @@ extension AskView {
             wave.append(0.12 + 0.5 * a * (0.4 + 0.6 * b))
         }
         switch name {
-        case "speaking": vm.speaking = true; vm.speakingTurn = vm.turns.last?.id; vm.speakProgress = 0.5; vm.phase = .speaking
+        case "speaking", "speakingbar": vm.speaking = true; vm.speakingTurn = vm.turns.last?.id; vm.speakProgress = 0.5; vm.phase = .speaking
         case "listening": vm.recording = true; vm.phase = .listening; vm.bars = wave; vm.recordSeconds = 7
         case "voicemode": vm.recording = true; vm.voiceMode = true; vm.phase = .listening; vm.bars = wave
         case "voicemodespeak": vm.voiceMode = true; vm.speaking = true; vm.speakingTurn = vm.turns.last?.id; vm.phase = .speaking; vm.bars = wave
