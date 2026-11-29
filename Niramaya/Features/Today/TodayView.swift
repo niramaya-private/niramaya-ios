@@ -82,6 +82,7 @@ struct TodayView: View {
     @State private var hc = HealthSyncCenter.shared
     @State private var route: TodayRoute?
     @State private var doseSheet: Dose?
+    @ScaledMetric(relativeTo: .title) private var ringSize: CGFloat = 92
 
     private var firstName: String { (profiles.profile?.name ?? session.user?.name ?? "").split(separator: " ").first.map(String.init) ?? "" }
     private var dateLine: String { Date().formatted(.dateTime.weekday(.wide).day().month(.wide).locale(L.locale)) }
@@ -218,7 +219,7 @@ struct TodayView: View {
         return VStack(alignment: .leading, spacing: 16) {
             Button { Haptic.selection(); doseSheet = d } label: {
                 AdaptiveStack(spacing: 18) {
-                    NirRing(progress: missed ? 0 : 1 - min(mins, 240) / 240, size: 92, lineWidth: 10, track: NirColor.stageWash, tint: NirColor.glow.opacity(0.6), lit: NirColor.glow) {
+                    NirRing(progress: missed ? 0 : 1 - min(mins, 240) / 240, size: min(ringSize, 150), lineWidth: 10, track: NirColor.stageWash, tint: NirColor.glow.opacity(0.6), lit: NirColor.glow) {
                         VStack(spacing: 0) {
                             Text(verbatim: centre.big).font(.nir(.mono, size: missed ? 14 : 24, relativeTo: .title2)).minimumScaleFactor(0.6).lineLimit(1)
                             if !centre.small.isEmpty { Text(verbatim: centre.small).font(.ui(11, .uiMedium, relativeTo: .caption2)).foregroundStyle(NirColor.stageDim).lineLimit(1) }
@@ -279,7 +280,7 @@ struct TodayView: View {
     /// Taken today, steps, heart rate: three figures from the record. A missing value is a dash.
     private var heroStats: some View {
         let total = doses.today.count
-        return HStack(alignment: .top, spacing: 12) {
+        return AdaptiveStack(spacing: 12, alignment: .top) {
             heroFigure(value: total == 0 ? nil : "\(doses.takenCount)/\(total)", caption: "today.taken_label")
             heroFigure(value: vm.stepsLatest.map { $0.steps.formatted(.number.locale(L.locale)) }, caption: "home.steps")
             heroFigure(value: vm.heartRate.map { $0.formatted(.number.locale(L.locale)) }, caption: "home.hr.short")
@@ -345,7 +346,9 @@ struct TodayView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(spacing: 16) {
                             NirRing(progress: Double(doses.takenCount) / Double(max(1, doses.today.count)), size: 64, lineWidth: 8) {
-                                Text(verbatim: "\(doses.takenCount)/\(doses.today.count)").font(.nir(.mono, size: 14, relativeTo: .footnote)).foregroundStyle(NirColor.ink).minimumScaleFactor(0.6).lineLimit(1)
+                                if !size.isAccessibilitySize {
+                                    Text(verbatim: "\(doses.takenCount)/\(doses.today.count)").font(.nir(.mono, size: 14, relativeTo: .footnote)).foregroundStyle(NirColor.ink).minimumScaleFactor(0.6).lineLimit(1)
+                                }
                             }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(L.t("today.meds.count", doses.takenCount, doses.today.count)).font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink)
@@ -353,7 +356,7 @@ struct TodayView: View {
                                 if overdueCount > 0 { Text(L.t("today.not_taken", overdueCount)).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
                             }
                             Spacer(minLength: 0)
-                            if adherenceWeek.compactMap({ $0 }).count >= 2 { NirBars(values: adherenceWeek, height: 40).frame(width: 84) }
+                            if !size.isAccessibilitySize, adherenceWeek.compactMap({ $0 }).count >= 2 { NirBars(values: adherenceWeek, height: 40).frame(width: 84) }
                         }
                         .accessibilityElement(children: .combine)
                         ForEach(DayPart.allCases) { part in
