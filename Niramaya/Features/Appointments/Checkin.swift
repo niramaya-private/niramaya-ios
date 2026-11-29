@@ -68,7 +68,7 @@ struct CheckinSheet: View {
                                             .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(symptoms[i].severity == sev ? NirColor.ink : NirColor.line, lineWidth: 1))
                                     }.buttonStyle(.plain).accessibilityAddTraits(symptoms[i].severity == sev ? .isSelected : [])
                                 }
-                                Button { symptoms.remove(at: i) } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }.buttonStyle(.plain).foregroundStyle(NirColor.dim2).accessibilityLabel(Text("common.remove"))
+                                Button { symptoms.remove(at: i) } label: { Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).foregroundStyle(NirColor.dim2).accessibilityLabel(Text("common.remove"))
                             }
                         }.padding(.vertical, 12)
                     }
@@ -80,7 +80,7 @@ struct CheckinSheet: View {
                     ForEach(questions.indices, id: \.self) { i in
                         HStack(alignment: .bottom, spacing: 6) {
                             Field(label: "checkin.question", text: Binding(get: { questions[i] }, set: { questions[i] = String($0.prefix(200)) }))
-                            Button { questions.remove(at: i) } label: { Image(systemName: "xmark").frame(width: 44, height: 52) }.buttonStyle(.plain).foregroundStyle(NirColor.dim2).accessibilityLabel(Text("common.remove"))
+                            Button { questions.remove(at: i) } label: { Image(systemName: "xmark").frame(width: 44, height: 52).contentShape(Rectangle()) }.buttonStyle(.plain).foregroundStyle(NirColor.dim2).accessibilityLabel(Text("common.remove"))
                         }.padding(.vertical, 8)
                     }
                     if questions.count < 8 { Button { questions.append("") } label: { Label("checkin.add_question", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.plain).foregroundStyle(NirColor.accent) }

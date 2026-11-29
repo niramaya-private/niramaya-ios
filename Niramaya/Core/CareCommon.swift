@@ -19,6 +19,12 @@ enum Day {
         let c = cal.dateComponents([.year, .month, .day], from: d)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
+    /// The latest day the API accepts for something that already happened. It checks against the UTC date, which is a day behind the phone's
+    /// date for the first hours of every day in a time zone east of UTC (India until 05:30), so "today" would be refused as the future.
+    static var latestGiven: Date {
+        let off = Config.tz.secondsFromGMT()
+        return off > 0 ? Date().addingTimeInterval(-Double(off)) : Date()
+    }
     static func parse(_ s: String?) -> Date? {
         guard let s else { return nil }
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = Config.tz
