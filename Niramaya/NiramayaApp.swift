@@ -74,7 +74,7 @@ struct RootView: View {
         ZStack {
             Group {
                 switch stage {
-                case "launching": if splashHeld { NirColor.pine.ignoresSafeArea() } else { SplashView(still: true) }
+                case "launching": if splashHeld { Color("LaunchPine").ignoresSafeArea() } else { SplashView(still: true) }
                 case "welcome":
                     WelcomeView(onFinished: { m in mode = m; welcomed = true }, startPage: cameBack ? WelcomeView.count - 1 : 0)
                         .overlay(alignment: .top) { ToastHost().padding(.top, 58) }
@@ -173,7 +173,7 @@ struct MainTabs: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 96).allowsHitTesting(true) }
-        .sheet(isPresented: $app.showShare) { ShareSheet() }
+        .nirSheet(isPresented: $app.showShare, detents: [.medium, .large]) { ShareSheet() }
         .fullScreenCover(isPresented: $app.showAsk) { AskScreen() }
         .fullScreenCover(isPresented: $app.showSafetyNotice) { SafetyNoticeView() }
         .fullScreenCover(item: Binding(get: { app.showAsk ? nil : app.emergency }, set: { app.emergency = $0 })) { info in EmergencyView(info: info) }

@@ -41,6 +41,8 @@ targets:
         UIAppFonts: [Fraunces-SemiBold.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf, GeistMono-Medium.ttf, NotoSerifDevanagari-Bold.ttf, NotoSansDevanagari-Regular.ttf, NotoSansDevanagari-Bold.ttf]
         UILaunchScreen:
           UIColorName: LaunchPine
+          UIImageName: LaunchMark
+          UIImageRespectsSafeAreaInsets: false
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           NSAllowsArbitraryLoadsInWebContent: false

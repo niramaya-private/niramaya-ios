@@ -4,7 +4,6 @@ import SwiftUI
 /// cream ground. Present with `.sheet`; the system supplies the rise.
 struct NirSheet<Content: View>: View {
     let title: LocalizedStringKey
-    var detents: Set<PresentationDetent> = [.large]
     @Environment(\.dismiss) private var dismiss
     @ViewBuilder var content: Content
 
@@ -36,10 +35,9 @@ struct NirSheet<Content: View>: View {
             .padding(.bottom, NirSpace.x32)
         }
         .scrollIndicators(.hidden)
-        .presentationDetents(detents)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(32)
-        .presentationBackground(.regularMaterial)
+        .presentationBackground { ZStack { Rectangle().fill(.regularMaterial); NirColor.surface.opacity(0.55) } }
     }
 }
 

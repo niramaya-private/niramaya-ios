@@ -298,7 +298,7 @@ private struct NirSheetHost<Body: View>: View {
             .presentationDetents(resolved)
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(32)
-            .presentationBackground(.regularMaterial)
+            .presentationBackground { ZStack { Rectangle().fill(.regularMaterial); NirColor.surface.opacity(0.55) } }
             .presentationBackgroundInteraction(.disabled)
     }
 }
