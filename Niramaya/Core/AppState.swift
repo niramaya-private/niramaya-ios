@@ -10,7 +10,7 @@ final class AppState {
     static func tabFor(_ open: String?) -> String {
         switch open {
         case "medicine", "refills": "1"
-        case "visit", "rx", "rxpdf", "appointments", "tasks", "referrals", "vaccinations": "2"
+        case "visit", "rx", "rxpdf", "appointments", "tasks", "referrals", "vaccinations", "careplan": "2"
         case "messages", "messagedetail": "3"
         case "privacy", "health", "healthdenied", "safetyinfo", "settings", "editprofile", "about", "moreconnections", "emergencycard", "caregivers": "4"
         default: "0"
