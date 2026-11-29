@@ -27,11 +27,11 @@ final class AskContext {
     var suggestions: [(icon: String, key: String)] {
         guard loaded else { return [] }
         var r: [(icon: String, key: String)] = []
-        if meds { r.append(("pills", "ask.sug.meds_today")) }
+        if meds { r.append(("clock", "ask.sug.next_dose")); r.append(("pills", "ask.sug.meds_now")) }
         if appointments { r.append(("calendar", "ask.sug.next_appt")) }
         if labs { r.append(("testtube.2", "ask.sug.last_lab")) }
         if visits { r.append(("stethoscope", "ask.sug.last_visit")) }
-        return Array(r.prefix(3))
+        return Array(r.prefix(4))
     }
 }
 
@@ -44,6 +44,7 @@ struct AskEmpty: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
+            NirmayaAvatar(size: 64).accessibilityHidden(true)
             Group {
                 if let name, !name.isEmpty { Text(verbatim: L.t("ask.greeting", name)) } else { Text("ask.greeting.noname") }
             }

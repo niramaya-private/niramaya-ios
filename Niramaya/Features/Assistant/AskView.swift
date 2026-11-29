@@ -42,6 +42,8 @@ struct AskView: View {
                     .scrollIndicators(.hidden)
                     .scrollDismissesKeyboard(.interactively)
                     .onChange(of: vm.turns.last?.sentences.count) { _, _ in scrollDown(proxy) }
+                    .onChange(of: vm.turns.last?.revealed) { _, _ in scrollDown(proxy) }
+                    .onChange(of: vm.turns.last?.outcome) { _, _ in scrollDown(proxy) }
                     .onChange(of: vm.turns.last?.steps.count) { _, _ in scrollDown(proxy) }
                     .onChange(of: vm.turns.count) { _, _ in scrollDown(proxy) }
                 }
@@ -54,6 +56,7 @@ struct AskView: View {
         }
         .animation(reduce ? nil : .easeOut(duration: 0.22), value: vm.voiceMode)
         .animation(reduce ? nil : .easeOut(duration: 0.18), value: vm.recording)
+        .animation(reduce ? nil : .easeOut(duration: 0.18), value: vm.speaking)
         .sheet(isPresented: Binding(get: { source != nil }, set: { if !$0 { source = nil } })) {
             if let s = source {
                 AskSourceSheet(cite: s.cite, n: s.n) { tab in source = nil; app.showAsk = false; app.tab = tab }
@@ -63,6 +66,7 @@ struct AskView: View {
             AskHistoryView(history: AskHistory.shared) { c in vm.open(c) } newChat: { vm.newConversation() }
         }
         .task {
+            vm.reduceMotion = reduce
             AskHistory.shared.load(for: session.user?.id)
             vm.bind { q in app.raiseEmergency(q, selfHarm: false) }
             await context.load()
@@ -86,18 +90,38 @@ struct AskView: View {
 
     // MARK: top
 
-    private var topBar: some View {
-        ZStack {
-            Text("ask.eyebrow").font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink).lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.horizontal, 100).accessibilityAddTraits(.isHeader)
-            HStack(spacing: 0) {
-                iconButton("clock.arrow.circlepath", "ask.history", id: "ask-history") { focused = false; showHistory = true }
-                Spacer()
-                if started { iconButton("square.and.pencil", "ask.new", id: "ask-new") { Haptic.selection(); vm.newConversation() } }
-                iconButton("xmark", "common.close", id: "ask-close") { app.showAsk = false }
-            }
+    private var stateLine: LocalizedStringKey {
+        if app.offline { return "ask.state.offline" }
+        if vm.transcribing { return "ask.state.transcribing" }
+        switch vm.phase {
+        case .thinking: return "ask.state.thinking"
+        case .speaking: return "ask.state.speaking"
+        case .listening: return "ask.state.listening"
+        default: return "ask.state.online"
         }
-        .padding(.horizontal, KitLayout.gutter - 8).frame(height: 52).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private var topBar: some View {
+        HStack(spacing: 0) {
+            iconButton("clock.arrow.circlepath", "ask.history", id: "ask-history") { focused = false; showHistory = true }
+            HStack(spacing: 10) {
+                NirmayaAvatar(size: 34, phase: vm.recording ? .listening : vm.phase, level: vm.level)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("ask.eyebrow").font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    HStack(spacing: 5) {
+                        Circle().fill(app.offline ? NirColor.dim : (vm.phase == .idle ? NirColor.accent : NirColor.saffron)).frame(width: 6, height: 6)
+                        Text(stateLine).font(.ui(12.5, relativeTo: .caption)).foregroundStyle(NirColor.dim2).lineLimit(1)
+                    }
+                    .accessibilityElement(children: .combine).accessibilityIdentifier("ask-state")
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 4).accessibilityElement(children: .contain).accessibilityAddTraits(.isHeader)
+            if started { iconButton("square.and.pencil", "ask.new", id: "ask-new") { Haptic.selection(); vm.newConversation() } }
+            iconButton(vm.readAloud ? "speaker.wave.2.fill" : "speaker.slash", vm.readAloud ? "ask.readaloud.on" : "ask.readaloud.off", id: "ask-readaloud") { Haptic.selection(); vm.readAloud.toggle() }
+            iconButton("xmark", "common.close", id: "ask-close") { app.showAsk = false }
+        }
+        .padding(.horizontal, KitLayout.gutter - 8).frame(height: 60).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .overlay(alignment: .bottom) { KitHairline() }
     }
 
@@ -134,6 +158,8 @@ struct AskView: View {
     private var bottom: some View {
         VStack(spacing: 8) {
             if vm.recording { AskVoicePill(vm: vm).transition(.opacity) }
+            else if vm.speaking && !vm.voiceMode { AskSpeakingBar(vm: vm).transition(.opacity) }
+            else if started && !vm.busy && !app.offline && !context.suggestions.filter { s in !vm.turns.contains { $0.question == L.t(s.key) } }.isEmpty && !focused { AskSuggestionChips(items: context.suggestions.filter { s in !vm.turns.contains { $0.question == L.t(s.key) } }) { q in Task { await vm.ask(q) } }.transition(.opacity) }
             if app.offline && started { Notice("ask.offline.body", severity: .info) }
             AskComposer(vm: vm, text: $text, offline: app.offline, focus: $focused, typing: {}, send: send, voiceMode: { Task { await vm.enterVoiceMode() } })
         }

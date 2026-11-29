@@ -29,8 +29,25 @@ enum AskLanguage {
     static func short(_ code: String) -> String { code == "auto" ? L.t("ask.lang.auto") : code.uppercased() }
 }
 
+/// "Read answers aloud", remembered on this phone.
+enum AskSettings {
+    static let readAloudKey = "askReadAloud"
+    static var readAloud: Bool { get { UserDefaults.standard.bool(forKey: readAloudKey) } set { UserDefaults.standard.set(newValue, forKey: readAloudKey) } }
+}
+
+/// What the app sends to POST /api/agent/run. The API decides everything else.
+private struct RunBody: Encodable {
+    struct Turn: Encodable { let role: String; let content: String }
+    let message: String
+    let language: String
+    let voice: Bool
+    let history: [Turn]
+}
+
+private struct Transcript: Decodable { let text: String; let language: String?; let simulated: Bool? }
+
 @Observable @MainActor
-final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
+final class AskVM: NSObject, AVSpeechSynthesizerDelegate {
     var turns: [AskTurn] = []
     var conversationId = UUID()
     var phase: AskPhase = .idle
@@ -49,9 +66,14 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
     var language: String = UserDefaults.standard.string(forKey: AskLanguage.key) ?? "auto" {
         didSet { UserDefaults.standard.set(language, forKey: AskLanguage.key) }
     }
+    var readAloud: Bool = AskSettings.readAloud {
+        didSet { AskSettings.readAloud = readAloud; if !readAloud, !voiceMode { stopSpeaking() } }
+    }
+    /// Shown under the composer while a recording is being turned into words.
+    var transcribing = false
 
     private let recorder = VoiceRecorder()
-    private var player: AVAudioPlayer?
+    private let speaker = AskSpeaker()
     private let synth = AVSpeechSynthesizer()
     private var meterTimer: Timer?
     private var recordStart = Date()
@@ -59,6 +81,8 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
     private var silentSince: Date?
     private var onEmergency: ((String) -> Void)?
     private var spokenLength = 1
+    private var revealTask: Task<Void, Never>?
+    var reduceMotion = false
 
     override init() { super.init(); synth.delegate = self }
 
@@ -67,12 +91,12 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
     // MARK: conversations
 
     func newConversation() {
-        stopSpeaking(); if recording { Task { await finishRecording(cancel: true) } }
+        stopSpeaking(); revealTask?.cancel(); if recording { Task { await finishRecording(cancel: true) } }
         turns = []; conversationId = UUID(); phase = .idle
     }
 
     func open(_ c: AskConversation) {
-        stopSpeaking()
+        stopSpeaking(); revealTask?.cancel()
         turns = c.turns; conversationId = c.id; phase = .idle
     }
 
@@ -81,81 +105,105 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         AskHistory.shared.upsert(AskConversation(id: conversationId, turns: done))
     }
 
-    // MARK: text, streamed from /api/patients/me/ask
+    /// The last few finished turns, sent with a new question so a short follow up ("and tomorrow?") makes sense. Plain words, no source numbers.
+    private func history() -> [RunBody.Turn] {
+        turns.filter { $0.outcome == .answer || $0.outcome == .smalltalk }.suffix(3).flatMap { [RunBody.Turn(role: "user", content: String($0.question.prefix(500))), RunBody.Turn(role: "assistant", content: String($0.plainText.prefix(900)))] }
+    }
 
-    func ask(_ q: String, voice: Bool = false) async {
+    // MARK: text, streamed from /api/agent/run
+
+    /// `viaVoice` turns are read aloud. A typed question is read aloud only when the person switched that on.
+    func ask(_ q: String, voice: Bool = false, language forced: String? = nil, existing: Int? = nil) async {
         let text = q.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard text.count >= 2, !busy else { return }
+        guard text.count >= 2, existing != nil || !busy else { return }
         busy = true; phase = .thinking; Haptic.light()
         defer { busy = false }
-        turns.append(AskTurn(question: text, viaVoice: voice))
-        let i = turns.count - 1
+        let spoken = voice || readAloud || voiceMode
+        let hist = history()
+        let i: Int
+        if let existing { i = existing } else { turns.append(AskTurn(question: text, viaVoice: voice)); i = turns.count - 1 }
+        let t0 = Date()
         do {
-            for try await ev in await APIClient.shared.stream("/api/patients/me/ask", body: ["question": text, "language": language]) {
-                apply(ev, to: i)
-            }
+            let body = RunBody(message: text, language: forced ?? language, voice: spoken, history: hist)
+            for try await ev in await APIClient.shared.stream("/api/agent/run", body: body) { apply(ev, to: i) }
             if turns[i].outcome == .streaming { turns[i].outcome = turns[i].sentences.isEmpty ? .error : .answer }
         } catch {
             turns[i].outcome = .error
             turns[i].message = (error as? APIError).map { L.error($0.code, fallback: $0.message.isEmpty ? L.t("error.generic") : $0.message) } ?? error.localizedDescription
         }
+        #if DEBUG
+        if let tm = turns[i].timings { print("ASK timings", tm, "roundtrip_ms", Int(Date().timeIntervalSince(t0) * 1000)) }
+        #endif
         finishSteps(i)
-        settle(turns[i])
+        settle(i, spoken: spoken, voice: voice || voiceMode)
         save()
     }
 
     /// Ask the same question again after an error.
     func retry(_ t: AskTurn) async {
         guard let i = turns.firstIndex(where: { $0.id == t.id }), !busy else { return }
-        let q = t.question; turns.remove(at: i)
-        await ask(q, voice: t.viaVoice)
+        let q = t.question, v = t.viaVoice; turns.remove(at: i)
+        await ask(q, voice: v)
     }
 
     private func apply(_ ev: SSEEvent, to i: Int) {
         guard let obj = (try? JSONSerialization.jsonObject(with: ev.data)) as? [String: Any] else { return }
         switch ev.name {
         case "step":
-            if let n = obj["name"] as? String, !turns[i].steps.contains(where: { $0.id == n }) {
-                for k in turns[i].steps.indices { turns[i].steps[k].done = true }
-                turns[i].steps.append(AskStep(id: n))
-            }
-        case "sentence":
-            if let t = obj["text"] as? String {
-                turns[i].sentences.append(AskSentence(text: t, cites: (obj["cites"] as? [Any])?.map { "\($0)" } ?? [], original: obj["original"] as? String))
-                if phase != .speaking { phase = .thinking }
-            }
-        case "citations":
-            for (k, v) in (obj["items"] as? [String: Any]) ?? [:] {
-                if let d = v as? [String: Any] { turns[i].cites[k] = AskCite(id: k, sourceType: d["source_type"] as? String ?? "", text: d["text"] as? String ?? "") }
-            }
-        case "done":
-            turns[i].outcome = .answer; turns[i].trimmed = obj["trimmed"] as? Bool ?? false; turns[i].disclaimer = obj["disclaimer"] as? String
-            turns[i].translated = obj["translated"] as? Bool ?? false; turns[i].language = obj["language"] as? String
-        case "smalltalk": turns[i].outcome = .smalltalk; turns[i].message = obj["message"] as? String; turns[i].language = obj["language"] as? String; finishSteps(i)
-        case "refusal": turns[i].outcome = .refusal; turns[i].code = obj["code"] as? String; turns[i].message = obj["message"] as? String; turns[i].disclaimer = obj["disclaimer"] as? String
-        case "emergency": turns[i].outcome = .emergency; turns[i].message = obj["message"] as? String
-        case "error": turns[i].outcome = .error; turns[i].message = (obj["code"] as? String).map { L.error($0, fallback: obj["message"] as? String ?? "") } ?? obj["message"] as? String
+            guard let n = obj["name"] as? String else { return }
+            let running = (obj["status"] as? String) == "running"
+            if let k = turns[i].steps.firstIndex(where: { $0.id == n }) { if !running { turns[i].steps[k].done = true } }
+            else { for k in turns[i].steps.indices { turns[i].steps[k].done = true }; turns[i].steps.append(AskStep(id: n, done: !running)) }
+        case "answer":
+            guard let a = try? JSON.decoder.decode(AskRunAnswer.self, from: ev.data) else { turns[i].outcome = .error; return }
+            AskRun.fill(&turns[i], a)
+            finishSteps(i)
+            if turns[i].outcome == .answer { reveal(i) }
+        case "error":
+            turns[i].outcome = .error
+            turns[i].message = (obj["code"] as? String).map { L.error($0, fallback: obj["message"] as? String ?? "") } ?? obj["message"] as? String
         default: break
         }
     }
 
-    private func finishSteps(_ i: Int) { for k in turns[i].steps.indices { turns[i].steps[k].done = true } }
+    private func finishSteps(_ i: Int) { guard i < turns.count else { return }; for k in turns[i].steps.indices { turns[i].steps[k].done = true } }
 
-    private func settle(_ t: AskTurn) {
+    /// The words appear one after another, quickly (a long answer in about a second and a half). Reduce Motion shows it whole.
+    private func reveal(_ i: Int) {
+        revealTask?.cancel()
+        guard !reduceMotion else { turns[i].revealed = nil; return }
+        let id = turns[i].id, total = turns[i].wordCount
+        guard total > 4 else { turns[i].revealed = nil; return }
+        turns[i].revealed = 0
+        let step = max(1, total / 45)
+        revealTask = Task { @MainActor in
+            var n = 0
+            while n < total, !Task.isCancelled {
+                n = min(total, n + step)
+                if let k = turns.firstIndex(where: { $0.id == id }) { turns[k].revealed = n < total ? n : nil }
+                try? await Task.sleep(for: .milliseconds(32))
+            }
+            if let k = turns.firstIndex(where: { $0.id == id }) { turns[k].revealed = nil }
+        }
+    }
+
+    private func settle(_ i: Int, spoken: Bool, voice: Bool) {
+        let t = turns[i]
         switch t.outcome {
         case .emergency: phase = .idle; Haptic.warning(); onEmergency?(t.question)
         case .error: phase = .error
         case .refusal: phase = .idle
         default: phase = .idle; Haptic.success()
         }
-        if voiceMode, t.outcome != .emergency { Task { await speakInVoiceMode(t) } }
+        guard spoken, t.outcome != .error else { return }
+        Task { await speak(turnId: t.id, route: voice ? .voiceTurn : .readAloud) }
     }
 
     // MARK: voice. Hold to talk and let go, or tap to start and tick to send. Nothing listens until the person touches a button.
 
     func startRecording() async {
         guard !recording, !busy else { return }
-        stopSpeaking()
+        stopSpeaking()   // barge in: the mic always wins over the voice
         guard await VoiceRecorder.permission() else { turns.append(AskTurn(question: "", outcome: .error, message: L.t("voice.no_permission"))); phase = .error; voiceMode = false; return }
         do {
             try recorder.start()
@@ -180,47 +228,33 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         await sendVoice(wav)
     }
 
+    /// Speech to text on the server (Sarvam, the language the person picked or detected), then the same run as a typed question.
     func sendVoice(_ wav: Data) async {
-        busy = true; phase = .thinking
+        busy = true; transcribing = true; phase = .thinking
         turns.append(AskTurn(question: L.t("voice.heard_placeholder"), viaVoice: true))
         let i = turns.count - 1
+        let lang = language == "auto" ? "auto" : language
+        var text = "", heard: String?
         do {
-            let r: VoiceResult = try await APIClient.shared.multipart("/api/voice/turn", fields: ["language": language], file: ("audio", "q.wav", "audio/wav", wav))
-            turns[i].question = r.transcript
-            fill(&turns[i], from: r.answer)
-            busy = false
-            finishSteps(i)
-            if let b64 = r.audioWavBase64, let d = Data(base64Encoded: b64) { turns[i].audio = d; play(d, turn: turns[i].id) }
-            else {
-                if r.audioError != nil { turns[i].notice = L.t("ask.listen.unavailable") }
-                settle(turns[i])
-            }
-            if turns[i].outcome == .emergency { settle(turns[i]) }
-            save()
+            let r: Transcript = try await APIClient.shared.rawUpload("/api/agent/transcribe?lang=\(lang)", body: wav, contentType: "audio/wav")
+            text = r.text; heard = r.language
         } catch let e as APIError where e.code == "STT_UNAVAILABLE" || e.code == "NETWORK_ERROR" {
-            turns.removeLast(); busy = false
-            if e.code == "STT_UNAVAILABLE", let text = await AppleSpeech.transcribe(wav), !text.isEmpty { await ask(text, voice: true) }
-            else { turns.append(AskTurn(question: "", outcome: .error, message: e.errorDescription)); phase = .error }
-        } catch {
-            turns[i].outcome = .error; turns[i].message = (error as? APIError)?.errorDescription ?? error.localizedDescription
-            busy = false; phase = .error
-        }
+            if e.code == "STT_UNAVAILABLE", let t = await AppleSpeech.transcribe(wav), !t.isEmpty { text = t }
+            else { fail(i, e.errorDescription) ; return }
+        } catch let e as APIError where e.code == "NO_SPEECH" {
+            fail(i, e.errorDescription); return
+        } catch { fail(i, (error as? APIError)?.errorDescription ?? error.localizedDescription); return }
+        transcribing = false
+        turns[i].question = text
         busy = false
-        if voiceMode, !speaking, phase != .speaking, recording == false, turns.last?.outcome == .error { try? await Task.sleep(for: .seconds(2)); await resumeHandsFree() }
+        await ask(text, voice: true, language: language == "auto" ? (heard ?? "auto") : language, existing: i)
+        if voiceMode, turns.last?.outcome == .error { try? await Task.sleep(for: .seconds(2)); await resumeHandsFree() }
     }
 
-    private func fill(_ t: inout AskTurn, from a: AskResult) {
-        switch a.outcome {
-        case "smalltalk": t.outcome = .smalltalk; t.message = a.message
-        case "emergency": t.outcome = .emergency; t.message = a.message
-        case "refusal": t.outcome = .refusal; t.message = a.message; t.code = a.code
-        case "error": t.outcome = .error; t.message = a.message
-        default:
-            t.outcome = .answer
-            t.sentences = a.sentences.map { AskSentence(text: $0.text, cites: $0.cites) }
-            t.cites = a.citations.mapValues { AskCite(id: $0.sourceId, sourceType: $0.sourceType, text: $0.text) }
-            t.trimmed = a.trimmed ?? false; t.disclaimer = a.disclaimer
-        }
+    private func fail(_ i: Int, _ message: String?) {
+        transcribing = false; busy = false; phase = .error
+        turns[i].outcome = .error; turns[i].message = message; turns[i].question = ""
+        if voiceMode { Task { try? await Task.sleep(for: .seconds(2)); await resumeHandsFree() } }
     }
 
     // MARK: hands free: listen, answer, read it aloud, listen again
@@ -243,40 +277,43 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         await startRecording()
     }
 
-    private func speakInVoiceMode(_ t: AskTurn) async {
-        if t.audio != nil { return }   // the server audio is already playing and resumes the loop when it ends
-        if !t.spokenText.isEmpty { listen(t) } else { await resumeHandsFree() }
-        if !speaking { try? await Task.sleep(for: .seconds(1.5)); await resumeHandsFree() }
-    }
-
-    // MARK: speech out. Server audio when a voice turn returned it, otherwise the phone's own voice.
+    // MARK: speech out. Sarvam voice from the API, sentence by sentence. The phone's own voice only when the API voice is not available.
 
     func listen(_ t: AskTurn) {
         if speaking { let same = speakingTurn == t.id; stopSpeaking(); if same { return } }
-        if let a = t.audio { play(a, turn: t.id); return }
-        guard let i = turns.firstIndex(where: { $0.id == t.id }) else { return }
-        let lang = t.language ?? (language == "auto" ? L.code : language)
-        let voice = AVSpeechSynthesisVoice(language: lang == "en" ? "en-IN" : lang)
-        guard voice != nil else { turns[i].notice = L.t("ask.listen.unavailable"); Haptic.warning(); return }
-        turns[i].notice = nil
-        let text = t.spokenText
-        let u = AVSpeechUtterance(string: text)
-        u.voice = voice
-        spokenLength = max(1, text.count)
-        speaking = true; speakingTurn = t.id; speakProgress = 0; phase = .speaking
-        try? AVAudioSession.sharedInstance().setCategory(.playback); try? AVAudioSession.sharedInstance().setActive(true)
-        synth.speak(u); startMeter()
+        Task { await speak(turnId: t.id, route: .voiceTurn) }
     }
 
-    private func play(_ d: Data, turn: UUID) {
+    private func speak(turnId: UUID, route: AskSpeaker.Route) async {
+        guard let i = turns.firstIndex(where: { $0.id == turnId }) else { return }
+        let t = turns[i]
+        let lang = t.language ?? (language == "auto" ? L.code : language)
+        let parts = t.spokenSentences ?? (t.spokenText.isEmpty ? [] : [t.spokenText])
+        guard !parts.isEmpty else { if voiceMode { await resumeHandsFree() }; return }
+        turns[i].notice = nil
+        speaking = true; speakingTurn = turnId; speakProgress = 0; phase = .speaking; startMeter()
+        let ok = await speaker.speak(parts, language: lang, route: route)
+        guard speakingTurn == turnId else { return }   // stopped or replaced while it spoke
+        if !ok {
+            if let k = turns.firstIndex(where: { $0.id == turnId }) { turns[k].notice = L.t("ask.listen.unavailable") }
+            speakLocally(t, lang: lang)
+            return
+        }
+        spokeToEnd()
+    }
+
+    /// The phone's own voice, when it has one for the language.
+    private func speakLocally(_ t: AskTurn, lang: String) {
+        guard let voice = AVSpeechSynthesisVoice(language: lang == "en" ? "en-IN" : lang) else { spokeToEnd(); return }
+        let text = (t.spokenSentences ?? [t.spokenText]).joined(separator: " ")
+        let u = AVSpeechUtterance(string: text); u.voice = voice
+        spokenLength = max(1, text.count)
         try? AVAudioSession.sharedInstance().setCategory(.playback); try? AVAudioSession.sharedInstance().setActive(true)
-        player = try? AVAudioPlayer(data: d); player?.delegate = self; player?.isMeteringEnabled = true
-        guard player?.play() == true else { phase = .idle; return }
-        speaking = true; speakingTurn = turn; speakProgress = 0; phase = .speaking; startMeter()
+        synth.speak(u)
     }
 
     func stopSpeaking() {
-        player?.stop(); synth.stopSpeaking(at: .immediate)
+        speaker.stop(); synth.stopSpeaking(at: .immediate)
         speaking = false; speakingTurn = nil; speakProgress = 0
         if !recording { stopMeter(); if phase == .speaking { phase = .idle } }
     }
@@ -288,7 +325,6 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
         if voiceMode { Task { try? await Task.sleep(for: .seconds(0.6)); await resumeHandsFree() } }
     }
 
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { Task { @MainActor in self.spokeToEnd() } }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { Task { @MainActor in self.spokeToEnd() } }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { Task { @MainActor in if self.speakingTurn != nil { self.speaking = false; self.speakingTurn = nil } } }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, willSpeakRangeOfSpeechString r: NSRange, utterance u: AVSpeechUtterance) {
@@ -310,7 +346,7 @@ final class AskVM: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
             recordSeconds = Int(Date().timeIntervalSince(recordStart))
             if voiceMode && !paused { watchSilence() }
             if recordSeconds >= 90 { Task { await finishRecording(cancel: false) } }
-        } else if let p = player, p.isPlaying {
+        } else if let p = speaker.player, p.isPlaying {
             p.updateMeters()
             level = min(1, max(0, Double((p.averagePower(forChannel: 0) + 45) / 45)))
             speakProgress = p.duration > 0 ? p.currentTime / p.duration : 0

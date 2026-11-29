@@ -41,22 +41,23 @@ struct CiteBadge: View {
     }
 }
 
-/// The question: right aligned, a quiet wash bubble with ink text.
+/// The question: right aligned in a pine bubble. A voice question carries a Draft chip until it is sent: it is a machine transcript.
 struct AskUserBubble: View {
     let turn: AskTurn
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
-            Text(verbatim: turn.question).font(.ui(16, relativeTo: .body)).foregroundStyle(NirColor.ink)
+            Text(verbatim: turn.question).font(.ui(16, relativeTo: .body)).foregroundStyle(NirColor.stageInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(NirColor.wash, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(NirColor.pine, in: UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 18, bottomTrailingRadius: 5, topTrailingRadius: 18, style: .continuous))
+                .textSelection(.enabled)
             HStack(spacing: 6) {
                 if turn.viaVoice { StateChip(.draft, "ask.transcript_draft") }
                 Text(verbatim: Fmt.time(turn.createdAt)).font(.ui(12, relativeTo: .caption)).foregroundStyle(NirColor.dim)
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.leading, 48)
+        .padding(.leading, 56)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: L.t("ask.you") + ": " + turn.question))
     }

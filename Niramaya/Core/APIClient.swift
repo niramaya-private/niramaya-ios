@@ -185,6 +185,22 @@ actor APIClient {
         guard let env = try? JSON.decoder.decode(Envelope<T>.self, from: data), let v = env.data else { throw APIError(code: "BAD_RESPONSE", message: "", status: 200) }
         return v
     }
+
+    /// POST raw bytes as the body (a recording for speech to text) and read the envelope.
+    func rawUpload<T: Decodable>(_ path: String, body: Data, contentType: String) async throws -> T {
+        let data = try await perform("POST", path, body: body, contentType: contentType, auth: true, retry: true)
+        guard let env = try? JSON.decoder.decode(Envelope<T>.self, from: data), let v = env.data else { throw APIError(code: "BAD_RESPONSE", message: "", status: 200) }
+        return v
+    }
+
+    /// Text to speech: raw 16 bit mono PCM and its sample rate (the X-Sample-Rate header).
+    func speechAudio(_ path: String, json: [String: String]) async throws -> (pcm: Data, rate: Int) {
+        let payload = try JSONSerialization.data(withJSONObject: json)
+        var (data, resp) = try await send(build("POST", path, body: payload, contentType: "application/json", auth: true))
+        if resp.statusCode == 401, await refresh() { (data, resp) = try await send(build("POST", path, body: payload, contentType: "application/json", auth: true)) }
+        guard (200..<300).contains(resp.statusCode) else { throw decodeFailure(data, resp.statusCode) }
+        return (data, Int(resp.value(forHTTPHeaderField: "X-Sample-Rate") ?? "") ?? 22050)
+    }
 }
 
 // MARK: server sent events for the Ask stream
