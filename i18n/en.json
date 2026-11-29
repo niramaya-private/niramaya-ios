@@ -1083,5 +1083,9 @@
   "qr.not_allowed": "Not allowed",
   "share.scope.read": "See record",
   "share.scope.write": "Add to record",
-  "share.scope.record": "Record consult"
+  "share.scope.record": "Record consult",
+  "health.steps_unreadable": "Niramaya has not read any steps from Apple Health. If you turned Steps off, open Settings, Health, Data Access and Devices, Niramaya, and turn Steps on. iPhone does not tell apps which types are off.",
+  "health.steps_compare": "Steps today: %@ in Apple Health, %@ sent to your doctor.",
+  "health.sync_result": "Last sync: %lld new, %lld updated, %lld already sent.",
+  "health.sync_failed": "Sync did not finish: %lld readings will be tried again."
 }
