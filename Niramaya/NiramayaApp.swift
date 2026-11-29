@@ -185,7 +185,7 @@ struct MainTabs: View {
         TabView(selection: $app.tab) {
             Tab("tab.today", systemImage: "sun.max", value: 0) { NavigationStack { TodayView() } }
             Tab("tab.medicines", systemImage: "pills", value: 1) { NavigationStack { MedicinesView() } }
-            Tab("tab.care", systemImage: "cross.case", value: 2) { NavigationStack { RecordsView() } }
+            Tab("tab.care", systemImage: "cross.case", value: 2) { NavigationStack { CareHomeView() } }
                 .badge(b.tasksOverdue + b.tasksOpen)
             Tab("tab.messages", systemImage: "envelope", value: 3) { NavigationStack { MessagesView() } }
                 .badge(max(b.messagesUnread, threads.unreadTotal))  // conversations only; system items are the bell on Today. No red badge: red means clinical risk only
