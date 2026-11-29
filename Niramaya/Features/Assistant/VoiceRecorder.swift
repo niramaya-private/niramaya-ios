@@ -63,7 +63,7 @@ final class VoiceRecorder {
         return Self.wav(pcm)
     }
 
-    static func wav(_ pcm: Data) -> Data {
+    static func wav(_ pcm: Data, rate: Double = rate) -> Data {
         var d = Data()
         func u32(_ v: UInt32) { var x = v.littleEndian; d.append(Data(bytes: &x, count: 4)) }
         func u16(_ v: UInt16) { var x = v.littleEndian; d.append(Data(bytes: &x, count: 2)) }

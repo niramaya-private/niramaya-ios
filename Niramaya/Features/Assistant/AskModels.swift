@@ -14,6 +14,26 @@ struct AskSentence: Identifiable, Codable, Equatable {
 /// One thing the assistant did on the way to the answer (the API names them: plan, index, retrieve, verify, answer, gate).
 struct AskStep: Identifiable, Codable, Equatable { let id: String; var done = false }
 
+/// Words with the source numbers taken out and put beside the sentence they follow: "A. [1] B. [2][3]" becomes two sentences.
+enum AskParse {
+    static func sentences(_ text: String) -> [AskSentence] {
+        let flat = text.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
+        guard let re = try? NSRegularExpression(pattern: #"(.+?)((?:\s*\[\d+\])+)(?:\s+|$)"#, options: [.dotMatchesLineSeparators]) else { return [AskSentence(text: flat, cites: [])] }
+        let ns = flat as NSString
+        var out: [AskSentence] = []
+        var end = 0
+        for m in re.matches(in: flat, range: NSRange(location: 0, length: ns.length)) {
+            let body = ns.substring(with: m.range(at: 1)).trimmingCharacters(in: .whitespaces)
+            let cites = ns.substring(with: m.range(at: 2)).components(separatedBy: CharacterSet.decimalDigits.inverted).filter { !$0.isEmpty }
+            if !body.isEmpty { out.append(AskSentence(text: body, cites: cites)) }
+            end = m.range.location + m.range.length
+        }
+        let rest = ns.substring(from: end).trimmingCharacters(in: .whitespaces)
+        if !rest.isEmpty { out.append(AskSentence(text: rest, cites: [])) }
+        return out
+    }
+}
+
 struct AskTurn: Identifiable, Codable, Equatable {
     enum Outcome: String, Codable { case streaming, answer, smalltalk, refusal, emergency, error }
     var id = UUID()
@@ -35,12 +55,25 @@ struct AskTurn: Identifiable, Codable, Equatable {
     var notice: String?
     /// Server audio for a voice turn. Kept for this session only, never written to disk.
     var audio: Data?
+    /// The answer was worded by the language model (a draft to check against the sources). False: composed straight from the record.
+    var draft: Bool?
+    /// The grounded English the translation came from, as sentences with their source numbers.
+    var englishSentences: [AskSentence]?
+    /// The short sentences worth reading aloud, from the API. Never a citation, an id or a number list.
+    var spokenSentences: [String]?
+    /// Server stage timings in milliseconds (translate_in_ms, tools_ms, model_ms, total_ms, model_calls, ...).
+    var timings: [String: Int]?
+    /// Words of the answer shown so far while it appears. Not saved: nil means all of it.
+    var revealed: Int?
 
-    enum CodingKeys: String, CodingKey { case id, question, viaVoice, createdAt, sentences, cites, outcome, message, trimmed, translated, language, disclaimer, steps, code, notice }
+    enum CodingKeys: String, CodingKey { case id, question, viaVoice, createdAt, sentences, cites, outcome, message, trimmed, translated, language, disclaimer, steps, code, notice, draft, englishSentences, spokenSentences, timings }
 
     /// Everything the assistant would say aloud.
     var spokenText: String { sentences.isEmpty ? (message ?? "") : sentences.map(\.text).joined(separator: " ") }
-    var hasEnglish: Bool { translated && sentences.contains { $0.original != nil } }
+    var hasEnglish: Bool { translated && ((englishSentences?.isEmpty == false) || sentences.contains { $0.original != nil }) }
+    /// Plain text for copy and for the history sent with the next question: no source numbers.
+    var plainText: String { spokenText }
+    var wordCount: Int { sentences.reduce(0) { $0 + $1.text.split(separator: " ").count } }
 
     /// Citation ids in the order they first appear in the answer, so the badges read 1, 2, 3.
     var citeOrder: [String] {
