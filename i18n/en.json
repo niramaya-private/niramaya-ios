@@ -1282,5 +1282,7 @@
   "messages.sub": "Talk with your doctors. Replies show here.",
   "more.sub": "Your health records, sharing and settings.",
   "care.sub": "Visits, things to do and your care team.",
-  "dose.toast_skipped": "%@ skipped."
+  "dose.toast_skipped": "%@ skipped.",
+  "appt.cancel.yes": "Cancel this visit",
+  "appt.keep": "Keep the visit"
 }

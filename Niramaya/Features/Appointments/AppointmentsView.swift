@@ -71,6 +71,7 @@ struct SlotPicker: View {
     let model: SlotsModel
     var disabled = false
     let onPick: (Slot) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -93,9 +94,9 @@ struct SlotPicker: View {
                 }
             }
             if let e = model.error { Text(verbatim: e).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.ink) }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize >= .xxLarge ? 128 : 84), spacing: 8)], spacing: 8) {
                 ForEach(model.slots) { s in
-                    Button { onPick(s) } label: { Text(verbatim: Fmt.time(s.startsAt)).font(.figure(16, relativeTo: .body)).frame(maxWidth: .infinity, minHeight: 44) }
+                    Button { onPick(s) } label: { Text(verbatim: Fmt.time(s.startsAt)).font(.figure(13.5, relativeTo: .body)).lineLimit(1).minimumScaleFactor(0.9).frame(maxWidth: .infinity, minHeight: 44) }
                         .buttonStyle(.kit(.secondary, compact: true)).disabled(disabled)
                 }
             }

@@ -192,6 +192,7 @@ struct AskListenButton: View {
                 Image(systemName: playing ? "stop.fill" : "speaker.wave.2").font(.system(size: 12, weight: .semibold))
                 Text(playing ? "ask.stop_listening" : "ask.listen").lineLimit(1)
             }
+            .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.kit(.quiet))
         .overlay(alignment: .bottom) {

@@ -107,9 +107,9 @@ struct AskView: View {
         HStack(spacing: 0) {
             iconButton("clock.arrow.circlepath", "ask.history", id: "ask-history") { focused = false; showHistory = true }
             HStack(spacing: 10) {
-                NirmayaAvatar(size: 34, phase: vm.recording ? .listening : vm.phase, level: vm.level)
+                if !dynType.isAccessibilitySize { NirmayaAvatar(size: 34, phase: vm.recording ? .listening : vm.phase, level: vm.level) }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("ask.eyebrow").font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    Text("ask.eyebrow").font(.ui(17, .uiStrong, relativeTo: .headline)).foregroundStyle(NirColor.ink).lineLimit(1).minimumScaleFactor(dynType.isAccessibilitySize ? 0.45 : 0.7).accessibilityAddTraits(.isHeader)
                     if !dynType.isAccessibilitySize { HStack(spacing: 5) {
                         Circle().fill(app.offline ? NirColor.dim : (vm.phase == .idle ? NirColor.accent : NirColor.saffron)).frame(width: 6, height: 6)
                         Text(stateLine).font(.ui(12.5, relativeTo: .caption)).foregroundStyle(NirColor.dim2).lineLimit(1)

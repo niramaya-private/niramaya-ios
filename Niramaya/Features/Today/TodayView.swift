@@ -409,7 +409,7 @@ struct TodayView: View {
             NirGroup {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(verbatim: g.text).font(.ui(17, .uiMedium, relativeTo: .headline)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
-                    Button { Task { try? await APIClient.shared.fire("PATCH", "/api/care-items/\(g.id)", body: ["status": "done"]); Haptic.success(); await vm.load(offline: app.offline) } } label: {
+                    Button { Task { do { try await APIClient.shared.fire("PATCH", "/api/care-items/\(g.id)", body: ["status": "done"]); Haptic.success(); await vm.load(offline: app.offline) } catch { Haptic.warning(); toasts.say(L.t("dose.toast_failed", g.text)) } } } label: {
                         Label("home.goal.done", systemImage: "checkmark").frame(maxWidth: .infinity)
                     }.buttonStyle(.kit(.secondary, fullWidth: true))
                 }

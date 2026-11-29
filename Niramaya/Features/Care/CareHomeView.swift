@@ -17,6 +17,7 @@ private enum CareHomeRoute: Hashable { case appointments, tasks, refills, referr
 /// record). Every card says its state in words, opens the same bottom sheet, and has one primary action. The full record (visit notes, results,
 /// prescriptions, documents, vaccinations) is one tap away behind "Your records".
 struct CareHomeView: View {
+    @Environment(ToastCenter.self) private var toasts
     @Environment(AppState.self) private var app
     @Environment(TasksStore.self) private var tasks
     @Environment(ReferralsStore.self) private var referrals
@@ -160,7 +161,7 @@ struct CareHomeView: View {
         for i in plan where i.status != "done" {
             out.append(Todo(id: "p-" + i.id, icon: "list.bullet", title: i.text, state: L.t("care2.plan.from"), late: false) {
                 detail = CareDetail(id: i.id, icon: "list.bullet", title: i.text, lines: [], state: L.t("care2.plan.from"), primary: "home.goal.done") {
-                    Task { try? await APIClient.shared.fire("PATCH", "/api/care-items/\(i.id)", body: ["status": "done"]); Haptic.success(); await load() }
+                    Task { do { try await APIClient.shared.fire("PATCH", "/api/care-items/\(i.id)", body: ["status": "done"]); Haptic.success(); await load() } catch { Haptic.warning(); toasts.say(L.t("dose.toast_failed", i.text)) } }
                 }
             })
         }

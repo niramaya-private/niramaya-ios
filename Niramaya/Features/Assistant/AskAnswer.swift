@@ -90,7 +90,7 @@ struct AskAnswerCard: View {
                                 .buttonStyle(.kitQuiet).accessibilityIdentifier("show-english")
                         }
                         Spacer(minLength: 0)
-                        Button { Haptic.selection(); UIPasteboard.general.string = turn.plainText } label: { Image(systemName: "doc.on.doc").frame(width: 36, height: 36) }
+                        Button { Haptic.selection(); UIPasteboard.general.string = turn.plainText } label: { Image(systemName: "doc.on.doc").frame(width: 44, height: 44).contentShape(Rectangle()) }
                             .buttonStyle(.kitQuiet).accessibilityLabel(Text("ask.copy")).accessibilityIdentifier("copy-answer")
                     }
                     if let n = turn.notice { Notice(verbatim: n) }
@@ -183,7 +183,7 @@ struct AskErrorCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 SeverityChip(severity: .notChecked, text: "ask.error.chip")
                 Text(verbatim: turn.message ?? L.t("error.generic")).font(.ui(15.5, relativeTo: .body)).foregroundStyle(NirColor.ink).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-                if !turn.question.isEmpty { Button { retry() } label: { Label("common.retry", systemImage: "arrow.clockwise") }.buttonStyle(.kitQuiet).disabled(offline).accessibilityIdentifier("ask-retry") }
+                if !turn.question.isEmpty { Button { retry() } label: { Label("common.retry", systemImage: "arrow.clockwise").frame(minHeight: 44).contentShape(Rectangle()) }.buttonStyle(.kitQuiet).disabled(offline).accessibilityIdentifier("ask-retry") }
             }
         }
         .accessibilityIdentifier("ask-error")

@@ -39,7 +39,7 @@ final class TrendsVM {
     func load(_ m: TrendMetric, _ r: TrendRange) async {
         let key = "\(m.rawValue)-\(r.rawValue)"
         if let c = cache[key] { points = c; failed = false; return }
-        loading = true; defer { loading = false }
+        loading = true; defer { if !Task.isCancelled { loading = false } }
         let cal = Calendar.current
         var perDay: [Date: (Double, Double?)] = [:]
         do {
@@ -61,7 +61,9 @@ final class TrendsVM {
                 }
             }
             failed = false
-        } catch { failed = true; if Task.isCancelled { return } }
+        } catch { if Task.isCancelled { return }; failed = true }
+        // A load that was replaced by a newer one (the range or reload changed) must not write its result over the newer one.
+        if Task.isCancelled { return }
         var seg = 0, prev: Date?
         let out: [TrendPoint] = perDay.keys.sorted().map { day in
             if let p = prev, cal.dateComponents([.day], from: p, to: day).day ?? 0 > 1 { seg += 1 }
