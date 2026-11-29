@@ -33,7 +33,7 @@ public enum NirColor {
     /// `--surface` #FFFFFF. The card ground.
     public static let surface = Color(light: 0xFFFFFF, dark: 0x111816)
     /// `--line` #C9D9CF. The field and control border.
-    public static let line = Color(light: 0xC9CFCC, dark: 0x34413C)
+    public static let line = Color(light: 0x858E8A, dark: 0x5A6963)   // QA: 3.4:1 on white, 3.1:1 on paper (was 1.6:1): a control border must be visible (WCAG 1.4.11)
 
     /// `--dim` #5A716A. Uppercase micro labels ONLY.
     public static let dim = Color(light: 0x66706C, dark: 0x93A09A)
@@ -63,6 +63,8 @@ public enum NirColor {
 
     /// THE one accent: actions, selection, progress, Confirmed. Never a clinical colour.
     public static let accent = Color(light: 0x0D6354, dark: 0x58D3AE)
+    /// Text on `pine` (a badge, a number disc): white in light, pale pine ink in dark (the dark pine is too deep for `onAccent`).
+    public static let onPine = Color(light: 0xFFFFFF, dark: 0xEAF2EE)
     /// Text and glyphs on `accent` or on `ink`.
     public static let onAccent = Color(light: 0xFFFFFF, dark: 0x04211D)
     /// Hairline: every divider and every card edge.
@@ -100,7 +102,7 @@ public enum NirColor {
     /// `--rail-ink` #E9F6F0, text on the stage.
     public static let stageInk = Color(hex: 0xE9F6F0)
     /// `--rail-dim` #9CC3B6, secondary text on the stage.
-    public static let stageDim = Color(hex: 0x9CC3B6)
+    public static let stageDim = Color(hex: 0xAAD0C3)   // QA: 4.8:1 on the lit corner of the hero card (was 4.2:1)
     /// `--rail-wash` #0B3A33, raised fills and hairlines on the stage.
     public static let stageWash = Color(hex: 0x0B3A33)
     /// Phase 60: the lit corner of the hero card's gradient, one step above the stage.

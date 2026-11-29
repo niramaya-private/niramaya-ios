@@ -1284,5 +1284,7 @@
   "care.sub": "Visits, things to do and your care team.",
   "dose.toast_skipped": "%@ skipped.",
   "appt.cancel.yes": "Cancel this visit",
-  "appt.keep": "Keep the visit"
+  "appt.keep": "Keep the visit",
+  "dose.skip_named": "Skip %@",
+  "privacy.revoke_named": "Revoke access now, %@"
 }

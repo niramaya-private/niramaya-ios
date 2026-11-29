@@ -120,7 +120,7 @@ struct EmergencyView: View {
                         Text("emergency.wait.3").font(.ui(15)).foregroundStyle(NirColor.ink)
                     }
                     Text("emergency.tele_manas").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
-                    Button { dismiss() } label: { Text("emergency.back") }.buttonStyle(.kitQuiet).frame(maxWidth: .infinity)
+                    Button { dismiss() } label: { Text("emergency.back").frame(minHeight: 44).contentShape(Rectangle()) }.buttonStyle(.kitQuiet).frame(maxWidth: .infinity)
                 }.padding(KitLayout.gutter)
             }
         }

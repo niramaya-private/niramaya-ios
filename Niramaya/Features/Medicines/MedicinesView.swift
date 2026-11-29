@@ -103,9 +103,9 @@ struct MedicinesView: View {
                         Text("meds2.taken_btn")
                     }.frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("due-take-\(d.name)")
+                .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityLabel(Text(verbatim: L.t("dose.mark_taken_named", d.name))).accessibilityIdentifier("due-take-\(d.name)")
                 Button { Task { await doses.markSkipped(d, toasts: toasts) } } label: { Text("meds2.skip").frame(maxWidth: .infinity) }
-                    .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("due-skip-\(d.name)")
+                    .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityLabel(Text(verbatim: L.t("dose.skip_named", d.name))).accessibilityIdentifier("due-skip-\(d.name)")
             }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).nirLayered()

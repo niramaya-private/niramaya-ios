@@ -84,7 +84,7 @@ struct AddDocumentSheet: View {
             }
         }
         .frame(maxWidth: .infinity).padding(.vertical, 12)
-        .animation(.spring(duration: 0.4, bounce: 0.2), value: vm.stage)
+        .animation(.nirSpring(duration: 0.4, bounce: 0.2), value: vm.stage)
         .accessibilityElement(children: .contain)
     }
 

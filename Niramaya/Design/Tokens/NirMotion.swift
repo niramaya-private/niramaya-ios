@@ -110,3 +110,10 @@ public enum NirMotion {
     public static func dialog(reduceMotion: Bool = false) -> Animation { smooth(Duration.sheet, reduceMotion: reduceMotion) }
 }
 
+
+public extension Animation {
+    /// A spring that becomes a short fade under Reduce Motion, for the places that cannot read the environment.
+    static func nirSpring(duration: Double, bounce: Double) -> Animation {
+        UIAccessibility.isReduceMotionEnabled ? .easeOut(duration: 0.15) : .spring(duration: duration, bounce: bounce)
+    }
+}

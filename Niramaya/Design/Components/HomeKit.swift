@@ -140,7 +140,7 @@ struct QuickActionTile: View {
                     Image(systemName: icon).font(.system(size: 20, weight: .regular)).foregroundStyle(NirColor.accent)
                         .frame(width: 44, height: 36).accessibilityHidden(true)
                     if badge > 0 {
-                        Text(verbatim: badge > 9 ? "9+" : "\(badge)").font(.figure(11, relativeTo: .caption2)).foregroundStyle(NirColor.onAccent)
+                        Text(verbatim: badge > 9 ? "9+" : "\(badge)").font(.figure(11, relativeTo: .caption2)).foregroundStyle(NirColor.onPine)
                             .frame(minWidth: 18, minHeight: 18).padding(.horizontal, 2).background(NirColor.pine, in: Capsule())
                             .overlay(Capsule().strokeBorder(NirColor.surface, lineWidth: 2)).offset(x: 6, y: -4).accessibilityHidden(true)
                     }

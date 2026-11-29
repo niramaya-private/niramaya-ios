@@ -55,7 +55,7 @@ struct EditProfileView: View {
             HStack(spacing: 8) {
                 ForEach(options, id: \.n) { k in
                     let on = k == key
-                    Button { Haptic.selection(); withAnimation(.spring(duration: 0.3, bounce: 0.3)) { seed = k.seed } } label: {
+                    Button { Haptic.selection(); withAnimation(.nirSpring(duration: 0.3, bounce: 0.3)) { seed = k.seed } } label: {
                         Image(k.asset).resizable().scaledToFit().padding(2).background(k.fill, in: Circle()).clipShape(Circle())
                             .overlay(Circle().strokeBorder(on ? NirColor.accent : NirColor.rule, lineWidth: on ? 2.5 : 1))
                             .scaleEffect(on ? 1.08 : 1).frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
