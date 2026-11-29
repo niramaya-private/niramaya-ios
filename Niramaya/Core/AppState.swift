@@ -20,6 +20,8 @@ final class AppState {
     var showAsk = Launch.open == "ask"
     /// The segment the Care tab shows. Today and More set it before switching tabs.
     var care: CareSegment = CareSegment.launch
+    /// A deep link from a notification ("task", "referral", "refill") that the destination screen consumes once it appears.
+    var careLink: String?
     var offline = Launch.value("-state") == "offline"
     var offlineSince: Date?
     var flags: [PatientFlag] = []

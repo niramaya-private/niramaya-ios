@@ -41,6 +41,7 @@ struct TasksView: View {
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .task { await store.load(); await badges.refresh() }
         .refreshable { await store.load(); await badges.refresh() }
+        .onRealtime { e in switch e { case .notification, .resync: await store.load(); await badges.refresh(); default: break } }
         .sheet(item: $completing) { t in CompleteTaskSheet(task: t) }
     }
 

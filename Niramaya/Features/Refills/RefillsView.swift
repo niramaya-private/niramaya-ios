@@ -20,6 +20,7 @@ struct RefillsView: View {
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .task { await vm.load() }
         .refreshable { await vm.load() }
+        .onRealtime { e in switch e { case .notification, .resync: await vm.load(); default: break } }
         .confirmationDialog(Text("refill.cancel.confirm"), isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }), titleVisibility: .visible) {
             Button("refill.cancel", role: .destructive) { if let r = confirm { Task { await vm.cancel(r) } } }
             Button("common.cancel", role: .cancel) {}

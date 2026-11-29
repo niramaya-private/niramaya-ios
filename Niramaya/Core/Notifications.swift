@@ -90,6 +90,9 @@ final class NotificationsStore {
     var unread: Int { items.filter(\.unread).count }
 
     func load() async {
+        #if DEBUG
+        if DebugFakes.notifs { if items.isEmpty { items = DebugFakes.notifications }; loaded = true; failed = false; return }
+        #endif
         do { items = try await APIClient.shared.notifications(); failed = false } catch { failed = true }
         loaded = true
     }

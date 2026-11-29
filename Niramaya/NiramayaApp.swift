@@ -16,6 +16,17 @@ struct NiramayaApp: App {
     @State private var realtime = RealtimeClient()
     @State private var notifications = NotificationsStore()
     @AppStorage("lang") private var lang = "en"
+
+    init() {
+        // Tab badges are pine (mint in dark), like every other count in the app. Red is for clinical risk only.
+        let fill = UIColor { t in UIColor(NirColor.accent).resolvedColor(with: t) }
+        let text = UIColor { t in UIColor(NirColor.onAccent).resolvedColor(with: t) }
+        UITabBarItem.appearance().badgeColor = fill
+        UITabBarItem.appearance().setBadgeTextAttributes([.foregroundColor: text], for: .normal)
+        let item = UITabBarItemAppearance(); item.normal.badgeBackgroundColor = fill; item.normal.badgeTextAttributes = [.foregroundColor: text]
+        let bar = UITabBarAppearance(); bar.configureWithDefaultBackground(); bar.stackedLayoutAppearance = item; bar.inlineLayoutAppearance = item; bar.compactInlineLayoutAppearance = item
+        UITabBar.appearance().standardAppearance = bar; UITabBar.appearance().scrollEdgeAppearance = bar
+    }
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
@@ -92,7 +103,7 @@ struct RootView: View {
         ZStack {
             Group {
                 switch stage {
-                case "launching": if splashHeld { NirColor.pine.ignoresSafeArea() } else { SplashView(still: true) }
+                case "launching": if splashHeld { Color("LaunchPine").ignoresSafeArea() } else { SplashView(still: true) }
                 case "welcome":
                     WelcomeView(onFinished: { m in mode = m; welcomed = true }, startPage: cameBack ? WelcomeView.count - 1 : 0)
                         .overlay(alignment: .top) { ToastHost().padding(.top, 58) }
@@ -176,6 +187,8 @@ struct MainTabs: View {
     @Environment(DoseStore.self) private var doses
     @Environment(MessagesStore.self) private var messages
     @Environment(BadgeStore.self) private var badges
+    @Environment(ThreadsStore.self) private var threads
+    @Environment(RealtimeClient.self) private var realtime
 
     var body: some View {
         @Bindable var app = app
@@ -183,20 +196,23 @@ struct MainTabs: View {
         TabView(selection: $app.tab) {
             Tab("tab.today", systemImage: "sun.max", value: 0) { NavigationStack { TodayView() } }
             Tab("tab.medicines", systemImage: "pills", value: 1) { NavigationStack { MedicinesView() } }
-            Tab("tab.care", systemImage: "cross.case", value: 2) { NavigationStack { RecordsView() } }
+            Tab("tab.care", systemImage: "cross.case", value: 2) { NavigationStack { CareHomeView() } }
                 .badge(b.tasksOverdue + b.tasksOpen)
             Tab("tab.messages", systemImage: "envelope", value: 3) { NavigationStack { MessagesView() } }
-                .badge(b.threadsUnread + messages.unread)  // no red badge: red means clinical risk only, unread shows as the banner on Today and a count here
+                .badge(max(b.messagesUnread, threads.unreadTotal))  // conversations only; system items are the bell on Today. No red badge: red means clinical risk only
             Tab("tab.more", systemImage: "ellipsis", value: 4) { MoreView() }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 96).allowsHitTesting(true) }
-        .sheet(isPresented: $app.showShare) { ShareSheet() }
+        .nirSheet(isPresented: $app.showShare, detents: [.medium, .large]) { ShareSheet() }
         .fullScreenCover(isPresented: $app.showAsk) { AskScreen() }
         .fullScreenCover(isPresented: $app.showSafetyNotice) { SafetyNoticeView() }
         .fullScreenCover(item: Binding(get: { app.showAsk ? nil : app.emergency }, set: { app.emergency = $0 })) { info in EmergencyView(info: info) }
         .task {
             await badges.refresh()
+            #if DEBUG
+            DebugFakes.schedule(realtime)
+            #endif
             await app.loadFlags()
             await doses.flushQueue()
             await HealthSyncCenter.shared.syncOnOpen(app)

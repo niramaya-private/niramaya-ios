@@ -22,7 +22,7 @@ struct NirSheet<Content: View>: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(NirColor.ink)
                             .frame(width: NirSpace.chip, height: NirSpace.chip)
-                            .overlay(Circle().strokeBorder(NirColor.ink, lineWidth: NirStroke.panel))
+                            .background(NirColor.wash, in: Circle())
                             .nirTapTarget()
                     }
                     .buttonStyle(.plain)
@@ -35,9 +35,9 @@ struct NirSheet<Content: View>: View {
             .padding(.bottom, NirSpace.x32)
         }
         .scrollIndicators(.hidden)
-        .background(NirColor.background.ignoresSafeArea())
         .presentationDragIndicator(.visible)
-        .presentationBackground(NirColor.background)
+        .presentationCornerRadius(32)
+        .presentationBackground { ZStack { Rectangle().fill(.regularMaterial); NirColor.surface.opacity(0.55) } }
     }
 }
 

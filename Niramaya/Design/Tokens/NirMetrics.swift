@@ -39,9 +39,8 @@ public enum NirSpace {
 
 /// Nir · stroke.
 ///
-/// There are NO SHADOWS in Nir. No blur, no spread, no elevation, nothing
-/// that fakes light. Every edge in the product is a stroke, so these weights
-/// carry the whole sense of depth and hierarchy.
+/// Phase 60: depth is a hairline plus ONE soft layered shadow on containers (`nirLayered`), and a lit top
+/// edge in dark. Nothing else casts a shadow. Every edge is still a stroke, so these weights carry hierarchy.
 ///
 public enum NirStroke {
     /// Row dividers, in `NirColor.rule`. Decorative only.
@@ -78,17 +77,17 @@ public enum NirRadius {
     /// Level 1: blocks inside a container.
     public static let sm: CGFloat = 8
     /// Level 1: inner tiles (treemap cells, day squares, field windows).
-    public static let tile: CGFloat = 8
+    public static let tile: CGFloat = 12
     /// The six OTP boxes.
     public static let otp: CGFloat = 10
     /// Notices: a container, so level 0.
-    public static let notice: CGFloat = 12
+    public static let notice: CGFloat = 16
     /// THE container radius: panels, fields, stages, cards, sheets' cards.
-    public static let panel: CGFloat = 12
+    public static let panel: CGFloat = 20
     /// Same as `panel`. Kept for call sites from the 26pt era.
-    public static let card: CGFloat = 12
+    public static let card: CGFloat = 20
     /// v3: buttons, fields, segmented controls and tabs. A rounded rectangle, not a capsule.
-    public static let control: CGFloat = 10
+    public static let control: CGFloat = 14
     /// Buttons, fields, chips, bars. A true pill, so this is only ever
     /// used through `Capsule()`.
     public static let pill: CGFloat = 999

@@ -181,4 +181,9 @@ final class RealtimeClient {
     }
 
     private func emit(_ e: RealtimeEvent) { for c in continuations.values { c.yield(e) } }
+
+    #if DEBUG
+    /// Debug only: hand the app an event as if the socket had pushed it. Used by the launch flags that prove a screen updates live.
+    func inject(_ e: RealtimeEvent) { emit(e) }
+    #endif
 }

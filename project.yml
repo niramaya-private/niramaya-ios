@@ -39,9 +39,10 @@ targets:
       properties:
         API_BASE_URL: $(API_BASE_URL)
         UIAppFonts: [Fraunces-SemiBold.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf, GeistMono-Medium.ttf, NotoSerifDevanagari-Bold.ttf, NotoSansDevanagari-Regular.ttf, NotoSansDevanagari-Bold.ttf]
-        UIUserInterfaceStyle: Light
         UILaunchScreen:
           UIColorName: LaunchPine
+          UIImageName: LaunchMark
+          UIImageRespectsSafeAreaInsets: false
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           NSAllowsArbitraryLoadsInWebContent: false

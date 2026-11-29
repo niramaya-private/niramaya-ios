@@ -50,11 +50,7 @@ extension Font.TextStyle {
 extension View {
     /// A content surface on the cream canvas: the panel fill held by a rule hairline.
     func nativeCard(radius: CGFloat = NirRadius.panel) -> some View {
-        background(NirColor.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(NirColor.rule, lineWidth: NirStroke.hair)
-            )
+        nirLayered(radius: radius)
     }
 }
 

@@ -19,17 +19,18 @@ struct ActionRow: View {
             if size.isAccessibilitySize {
                 RowGroup { ForEach(items) { i in Button { Haptic.selection(); i.action() } label: { ListRow(icon: i.icon, title: Text(i.title)) }.buttonStyle(.plain).accessibilityIdentifier(i.identifier) } }
             } else {
-                HStack(spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { n, i in
-                        if n > 0 { Rectangle().fill(NirColor.rule).frame(width: 1) }
+                HStack(spacing: 10) {
+                    ForEach(items) { i in
                         Button { Haptic.selection(); i.action() } label: {
-                            VStack(spacing: 6) {
-                                Image(systemName: i.icon).font(.system(size: 20, weight: .regular)).foregroundStyle(NirColor.dim2).frame(height: 24).accessibilityHidden(true)
-                                Text(i.title).font(.ui(13, .uiMedium, relativeTo: .footnote)).foregroundStyle(NirColor.ink).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                            VStack(spacing: 8) {
+                                Image(systemName: i.icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(NirColor.accent)
+                                    .frame(width: 40, height: 40).background(NirColor.mintSoft, in: Circle()).accessibilityHidden(true)
+                                Text(i.title).font(.ui(12.5, .uiMedium, relativeTo: .footnote)).foregroundStyle(NirColor.ink).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
                             }
-                            .frame(maxWidth: .infinity, minHeight: 72).padding(.horizontal, 2)
+                            .frame(maxWidth: .infinity, minHeight: 88).padding(.horizontal, 2).padding(.vertical, 8)
+                            .nirLayered(radius: NirRadius.panel)
                             .overlay(alignment: .topTrailing) {
-                                if i.badge > 0 { Circle().fill(NirColor.accent).frame(width: 8, height: 8).padding(10).accessibilityHidden(true) }
+                                if i.badge > 0 { Circle().fill(NirColor.accent).frame(width: 9, height: 9).padding(10).accessibilityHidden(true) }
                             }
                             .contentShape(Rectangle())
                         }
@@ -38,9 +39,6 @@ struct ActionRow: View {
                         .accessibilityIdentifier(i.identifier)
                     }
                 }
-                .background(NirColor.surface, in: RoundedRectangle(cornerRadius: NirRadius.panel, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: NirRadius.panel, style: .continuous).strokeBorder(NirColor.rule, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: NirRadius.panel, style: .continuous))
             }
         }
     }

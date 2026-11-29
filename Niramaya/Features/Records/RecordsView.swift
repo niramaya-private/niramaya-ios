@@ -61,6 +61,8 @@ enum CareSegment: Hashable {
 
 /// Care: everything about my treatment, in four sections behind one row of pills.
 struct RecordsView: View {
+    /// Pushed from Care ("Your records"): keep the navigation bar so there is a way back.
+    var pushed = false
     @Environment(AppState.self) private var app
     @State private var vm = RecordsVM()
     @State private var rx = RxVM()
@@ -75,7 +77,7 @@ struct RecordsView: View {
     var body: some View {
         @Bindable var app = app
         return ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("care.page_title")
+            KitPageTitle(pushed ? "care2.records" : "care.page_title")
             VStack(alignment: .leading, spacing: KitLayout.stackGap) {
                 ChipTabs(options: [(CareSegment.records, "care.seg.records"), (.prescriptions, "care.seg.prescriptions"), (.appointments, "care.seg.appointments"), (.results, "care.seg.results")], selection: $app.care)
                 if app.offline { Notice("records.offline", severity: .info) }
@@ -89,7 +91,7 @@ struct RecordsView: View {
             }
         }
         .animation(.easeOut(duration: 0.12), value: app.care)
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbar(pushed ? .visible : .hidden, for: .navigationBar)
         .navigationDestination(item: $openVisit) { VisitSummaryView(visit: $0) }
         .navigationDestination(item: $careRoute) { r in
             switch r { case .tasks: TasksView(); case .referrals: ReferralsView(); case .vaccinations: VaccinationsView() }
