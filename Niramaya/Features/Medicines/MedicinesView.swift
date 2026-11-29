@@ -32,7 +32,7 @@ struct MedicinesView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("meds.title", meta: doses.loaded ? L.plural("meds.count", active.count) : nil)
+            PageHeader("meds.title", subtitle: "meds.sub", icon: "pills", chips: doses.loaded ? [PageChip(text: L.plural("meds.count", active.count), icon: "pills")] : [])
             VStack(alignment: .leading, spacing: KitLayout.stackGap) {
                 if app.offline { Notice(verbatim: L.t("offline.notice", Fmt.time(doses.cachedAt ?? Date()))) }
                 if let e = doses.error { Notice(verbatim: e, severity: .info) { Task { await doses.load(offline: app.offline) } } }

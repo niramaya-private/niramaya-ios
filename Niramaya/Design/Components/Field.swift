@@ -33,7 +33,7 @@ struct Field: View {
                 if let unit { Text(verbatim: unit).font(.figure(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
             }
             .padding(.horizontal, 20)
-            .frame(minHeight: 52)
+            .frame(minHeight: 52).contentShape(Rectangle()).onTapGesture { focused = true }
             .background(NirColor.surface, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(focused ? NirColor.ink : NirColor.line, lineWidth: focused ? 2 : 1))
             if let error {

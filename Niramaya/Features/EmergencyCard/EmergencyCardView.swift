@@ -38,10 +38,10 @@ struct EmergencyCardView: View {
                     Link(destination: tel) { FactRow(label: "ec.contact.phone", value: k.phone, mono: true).frame(minHeight: 44) }.buttonStyle(.plain)
                 } else { FactRow(label: "ec.contact.phone", value: k.phone, mono: true) }
             } else { FactRow(label: "state.unknown", value: nil) }
-            Button { editing = true } label: { Text(c.emergencyContact == nil ? "ec.contact.add" : "ec.contact.edit").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+            Button { editing = true } label: { Text(c.emergencyContact == nil ? "ec.contact.add" : "ec.contact.edit").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }
                 .buttonStyle(.plain).foregroundStyle(NirColor.accent).disabled(app.offline).accessibilityIdentifier("ec-edit")
             if c.emergencyContact != nil {
-                Button(role: .destructive) { confirmClear = true } label: { Text("ec.contact.remove").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                Button(role: .destructive) { confirmClear = true } label: { Text("ec.contact.remove").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }
                     .buttonStyle(.plain).foregroundStyle(NirColor.alert).disabled(app.offline || vm.busy)
             }
         }
@@ -56,9 +56,9 @@ struct EmergencyCardView: View {
                 Text("ec.blood_group").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.stageDim)
                 Spacer(minLength: 0)
             }
-            chipBlock("ec.allergies", known: c.knowsAllergies, items: c.allergies.map { [$0.substance, $0.severity].compactMap { $0 }.joined(separator: ", ") }, icon: "exclamationmark.triangle.fill")
-            chipBlock("ec.conditions", known: c.knowsConditions, items: c.conditions.map(\.name), icon: "heart.text.square")
-            chipBlock("ec.medicines", known: c.knowsMedicines, items: c.medicines.map { [$0.name, $0.doseText].compactMap { $0 }.joined(separator: " ") }, icon: "pills")
+            chipBlock("ec.allergies", known: c.knowsAllergies, items: c.shownAllergies.map { [$0.substance, $0.severity].compactMap { $0 }.joined(separator: ", ") }, icon: "exclamationmark.triangle.fill")
+            chipBlock("ec.conditions", known: c.knowsConditions, items: c.shownConditions.map(\.name), icon: "heart.text.square")
+            chipBlock("ec.medicines", known: c.knowsMedicines, items: c.shownMedicines.map { [$0.name, $0.doseText].compactMap { $0 }.joined(separator: " ") }, icon: "pills")
             AdaptiveStack(spacing: 10) {
                 if let k = c.emergencyContact, let tel = URL(string: "tel:" + k.phone.filter { $0.isNumber || $0 == "+" }) {
                     Link(destination: tel) { Label(L.t("ec.call", k.name), systemImage: "phone.fill").frame(maxWidth: .infinity) }.buttonStyle(HeroButton(primary: true)).accessibilityIdentifier("ec-call")
@@ -90,9 +90,9 @@ struct EmergencyCardView: View {
     private func summary(_ c: EmergencyCardData) -> String {
         var lines = [L.t("ec.title")]
         if let b = c.bloodGroup { lines.append("\(L.t("ec.blood_group")): \(b)") }
-        if !c.allergies.isEmpty { lines.append("\(L.t("ec.allergies")): " + c.allergies.map(\.substance).joined(separator: ", ")) }
-        if !c.conditions.isEmpty { lines.append("\(L.t("ec.conditions")): " + c.conditions.map(\.name).joined(separator: ", ")) }
-        if !c.medicines.isEmpty { lines.append("\(L.t("ec.medicines")): " + c.medicines.map { [$0.name, $0.doseText].compactMap { $0 }.joined(separator: " ") }.joined(separator: ", ")) }
+        if !c.shownAllergies.isEmpty { lines.append("\(L.t("ec.allergies")): " + c.shownAllergies.map(\.substance).joined(separator: ", ")) }
+        if !c.shownConditions.isEmpty { lines.append("\(L.t("ec.conditions")): " + c.shownConditions.map(\.name).joined(separator: ", ")) }
+        if !c.shownMedicines.isEmpty { lines.append("\(L.t("ec.medicines")): " + c.shownMedicines.map { [$0.name, $0.doseText].compactMap { $0 }.joined(separator: " ") }.joined(separator: ", ")) }
         if let k = c.emergencyContact { lines.append("\(L.t("ec.contact")): \(k.name) \(k.phone)") }
         return lines.joined(separator: "\n")
     }
@@ -115,11 +115,11 @@ struct EmergencyCardView: View {
                         if let u = URL(string: url) { ShareLink(item: u) { Label("ec.link.share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 44) }.buttonStyle(.kit(.secondary, fullWidth: true)) }
                     }.frame(maxWidth: .infinity).padding(.vertical, 12)
                 } else {
-                    Button { Task { await vm.turnOnLink() } } label: { Text("ec.link.renew").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                    Button { Task { await vm.turnOnLink() } } label: { Text("ec.link.renew").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }
                         .buttonStyle(.plain).foregroundStyle(NirColor.accent).disabled(app.offline || vm.busy)
                 }
                 FactRow(label: "ec.link.views", value: c.publicLink?.views30d.map { "\($0)" })
-                Button(role: .destructive) { confirmRevoke = true } label: { Text("ec.link.revoke").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                Button(role: .destructive) { confirmRevoke = true } label: { Text("ec.link.revoke").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }
                     .buttonStyle(.plain).foregroundStyle(NirColor.alert).disabled(app.offline || vm.busy)
             }
         }

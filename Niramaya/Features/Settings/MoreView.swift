@@ -23,7 +23,7 @@ struct MoreView: View {
 
     @ViewBuilder private var content: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("more.title")
+            PageHeader("more.title", subtitle: "more.sub", icon: "ellipsis.circle")
             profile
             NirGroup(header: "more.group_health") {
                 link(.health, "heart.text.square", "more.health", id: "open-health")

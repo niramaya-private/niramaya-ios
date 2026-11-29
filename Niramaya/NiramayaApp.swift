@@ -204,6 +204,7 @@ struct MainTabs: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .sensoryFeedback(.selection, trigger: app.tab)
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: b.tasksOverdue + b.tasksOpen + max(b.messagesUnread, threads.unreadTotal))
         .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 96).allowsHitTesting(true) }
         .nirSheet(isPresented: $app.showShare, detents: [.medium, .large]) { ShareSheet() }
         .fullScreenCover(isPresented: $app.showAsk) { AskScreen() }

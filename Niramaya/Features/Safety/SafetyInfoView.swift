@@ -70,7 +70,8 @@ struct SafetyInfoView: View {
             async let c: [Condition] = APIClient.shared.get("/api/patients/me/conditions")
             async let b: [BodyArea] = APIClient.shared.get("/api/patients/me/body-areas")
             async let m: [Medication] = APIClient.shared.get("/api/patients/me/medications")
-            (allergies, conditions, areas, meds) = try await (a, c, b, m)
+            let (al, co, ar, me) = try await (a, c, b, m)
+            allergies = Dedupe.by(al, key: \.substance, rank: { Dedupe.severityRank($0.severity) }); conditions = Dedupe.by(co, key: \.name); areas = ar; meds = me
             error = nil
         } catch { self.error = (error as? APIError).map { L.error($0.code, fallback: $0.message) } ?? error.localizedDescription }
         loaded = true

@@ -81,7 +81,7 @@ struct AdaptiveRow<Lead: View, Detail: View, Trail: View>: View {
             lead
             detail.layoutPriority(1)
             Spacer(minLength: 6)
-            trail
+            trail.fixedSize(horizontal: true, vertical: false)
         }
     }
 }

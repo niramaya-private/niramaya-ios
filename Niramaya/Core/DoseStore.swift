@@ -89,39 +89,42 @@ final class DoseStore {
     private var fake: Bool { Launch.value("-fakedoses") != nil }
 
     /// Shows taken now, tells the server in 5 seconds unless Undo is tapped. Safe to call again for the same dose (it is ignored).
-    func markTaken(_ d: Dose, toasts: ToastCenter) {
+    func markTaken(_ d: Dose, toasts: ToastCenter) { Haptic.success(); defer5(d, "taken", toasts: toasts, text: L.t("dose.toast_taken", d.name)) }
+
+    /// Skipping works the same way: shown at once, sent after 5 seconds, Undo in between.
+    func markSkipped(_ d: Dose, toasts: ToastCenter? = nil) async {
         guard isOpen(d), pendingSends[d.id] == nil else { return }
-        Haptic.success()
-        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration: 0.3)) { optimistic[d.id] = "taken" }
+        Haptic.light()
+        if let toasts { defer5(d, "skipped", toasts: toasts, text: L.t("dose.toast_skipped", d.name)) }
+        else { withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration: 0.3)) { optimistic[d.id] = "skipped" }; await send(d, "skipped", toasts: nil) }
+    }
+
+    private func defer5(_ d: Dose, _ status: String, toasts: ToastCenter, text: String) {
+        guard isOpen(d), pendingSends[d.id] == nil else { return }
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration: 0.3)) { optimistic[d.id] = status }
         // Written to disk at once: if the app is closed inside the 5 second Undo window, the next launch still sends it.
-        enqueue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: "taken"))
+        enqueue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: status))
         pendingSends[d.id] = Task { [weak self] in
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled, let self else { return }
             self.pendingSends[d.id] = nil
-            await self.send(d, "taken", toasts: toasts)
+            await self.send(d, status, toasts: toasts)
         }
-        toasts.undoable(L.t("dose.toast_taken", d.name)) { [weak self] in self?.undoTaken(d) }
+        toasts.undoable(text) { [weak self] in self?.undoTaken(d, status) }
     }
 
     func isOpen(_ d: Dose) -> Bool { let s = status(d); return s == "pending" || s == "missed" }
 
-    private func undoTaken(_ d: Dose) {
+    private func undoTaken(_ d: Dose, _ status: String = "taken") {
         pendingSends[d.id]?.cancel(); pendingSends[d.id] = nil
         withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration: 0.3)) { optimistic[d.id] = nil }
-        dequeue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: "taken"))
+        dequeue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: status))
     }
 
     /// The app is going to the background: send everything still waiting out its Undo window now.
     func flushPending(toasts: ToastCenter) {
         let waiting = today.filter { pendingSends[$0.id] != nil }
-        for d in waiting { pendingSends[d.id]?.cancel(); pendingSends[d.id] = nil; Task { await send(d, "taken", toasts: toasts) } }
-    }
-
-    func markSkipped(_ d: Dose, toasts: ToastCenter? = nil) async {
-        guard isOpen(d) else { return }
-        Haptic.light(); withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration: 0.3)) { optimistic[d.id] = "skipped" }
-        await send(d, "skipped", toasts: toasts)
+        for d in waiting { pendingSends[d.id]?.cancel(); pendingSends[d.id] = nil; let st = optimistic[d.id] ?? "taken"; Task { await send(d, st, toasts: toasts) } }
     }
 
     private func send(_ d: Dose, _ status: String, toasts: ToastCenter?) async {

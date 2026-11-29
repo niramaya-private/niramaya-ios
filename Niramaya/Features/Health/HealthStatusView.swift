@@ -14,6 +14,7 @@ struct HealthStatusView: View {
     @State private var showSpinner = false
     @State private var forceDenied = Launch.open == "healthdenied"
     @State private var metric: HType?
+    @State private var showAdd = false
     @Environment(\.dynamicTypeSize) private var dtype
 
     // manual entry
@@ -37,13 +38,16 @@ struct HealthStatusView: View {
                 connection
                 if noneConnected { denied } else { values }
             }
-            manual
+            addReadingButton
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .task { await hc.refreshAsked(); await hc.loadStatus(); await conns.load(offline: app.offline); await loadVitals(); if let m = Launch.value("-metric").flatMap(HType.init(rawValue:)) { metric = m } }
         .refreshable { await doSync() }
         .onChange(of: kind) { _, _ in formError = nil }
-        .nirSheet(item: $metric, detents: [.medium, .large]) { t in HealthMetricSheet(type: t, rows: vitals.filter { $0.type == t.rawValue }, reading: reading(t), sourceName: sourceName) }
+        .nirSheet(item: $metric, detents: [.medium, .large]) { t in
+            HealthMetricSheet(type: t, rows: vitals.filter { $0.type == t.rawValue }, reading: reading(t), sourceName: sourceName, onAdd: kindFor(t).map { k in { metric = nil; kind = k; Task { try? await Task.sleep(for: .milliseconds(350)); showAdd = true } } })
+        }
+        .nirSheet(isPresented: $showAdd, detents: [.large]) { addSheet }
     }
 
     // MARK: connection, primer, denied
@@ -169,8 +173,18 @@ struct HealthStatusView: View {
 
     // MARK: manual entry
 
-    private var manual: some View {
-        NirGroup(header: "health.add_by_hand") {
+    private func kindFor(_ t: HType) -> Kind? {
+        switch t { case .bloodPressure: .bp; case .glucose: .glucose; case .weight: .weight; default: nil }
+    }
+
+    /// The one primary action of the page: add a reading by hand.
+    private var addReadingButton: some View {
+        Button { Haptic.selection(); showAdd = true } label: { Label("health.add_by_hand", systemImage: "plus").frame(maxWidth: .infinity) }
+            .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("add-reading").nirEntrance(4)
+    }
+
+    private var addSheet: some View {
+        NirSheet(title: "health.add_by_hand") {
             VStack(alignment: .leading, spacing: 14) {
                 Segments(options: [(.bp, "vital.blood_pressure"), (.glucose, "vital.blood_glucose"), (.weight, "vital.weight")], selection: $kind)
                 switch kind {
@@ -185,9 +199,8 @@ struct HealthStatusView: View {
                 DatePicker("health.when", selection: $when, in: ...Date(), displayedComponents: [.date, .hourAndMinute]).font(.ui(15)).frame(minHeight: 44)
                 if let formError { Notice(verbatim: formError, severity: .info) }
                 HStack { StateChip(.draft, "health.chip_by_you"); Spacer(minLength: 0) }
-                Button { Task { await save() } } label: { Text("health.save_reading") }.buttonStyle(.kit(.primary, fullWidth: true)).disabled(!formValid || saving).accessibilityIdentifier("save-reading")
+                Button { Task { await save(); if formError == nil { showAdd = false } } } label: { Text("health.save_reading").frame(maxWidth: .infinity) }.buttonStyle(.kit(.primary, fullWidth: true)).disabled(!formValid || saving).accessibilityIdentifier("save-reading")
             }
-            .padding(.vertical, 14)
         }
     }
 
@@ -244,28 +257,42 @@ struct HealthMetricSheet: View {
     let rows: [VitalRow]
     let reading: HealthStatusViewReading
     let sourceName: (String?) -> String
+    var onAdd: (() -> Void)?
+    @State private var days = 14
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    private var trend: [Double?] { Array(reading.trend.suffix(days)) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Label { Text(LocalizedStringKey(type.nameKey)).font(.ui(13, .uiStrong, relativeTo: .footnote)).tracking(0.6).textCase(.uppercase) } icon: { Image(systemName: type.icon).font(.system(size: 12, weight: .semibold)) }.foregroundStyle(NirColor.dim)
-                NirFigure(value: reading.value, unit: reading.unit.map { LocalizedStringKey($0) }, caption: reading.at.map { LocalizedStringKey("\(sourceName(reading.source)), \(Fmt.ago($0))") }, scale: .hero)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("health.last14").font(.ui(13, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
-                    Group { if type == .steps || type == .sleep { NirBars(values: reading.trend, height: 110) } else { NirSpark(points: reading.trend, height: 110) } }
-                        .padding(14).frame(maxWidth: .infinity).nirLayered()
+                HStack(spacing: 12) {
+                    IconTile(symbol: type.icon, size: 44)
+                    Text(LocalizedStringKey(type.nameKey)).font(.display(26, relativeTo: .title2)).foregroundStyle(NirColor.ink).accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
                 }
+                NirFigure(value: reading.value, unit: reading.unit.map { LocalizedStringKey($0) }, caption: reading.at.map { LocalizedStringKey("\(sourceName(reading.source)), \(Fmt.ago($0))") }, scale: .hero)
+                ChipTabs(options: [(7, LocalizedStringKey("trend.range.7")), (14, LocalizedStringKey("trend.range.14"))], selection: $days)
+                Group { if type == .steps || type == .sleep { NirBars(values: trend, height: 120) } else { NirSpark(points: trend, height: 120) } }
+                    .padding(14).frame(maxWidth: .infinity).nirLayered()
+                    .animation(reduce ? nil : .smooth(duration: 0.3), value: days)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: L.t("trend.a11y", L.t(type.nameKey), "\(days)")))
+                    .accessibilityValue(Text(verbatim: reading.value ?? L.t("state.unknown")))
                 if !rows.isEmpty {
-                    VStack(spacing: 0) {
-                        ForEach(Array(rows.sorted { $0.measuredAt > $1.measuredAt }.prefix(6).enumerated()), id: \.element.id) { n, r in
-                            if n > 0 { KitHairline() }
+                    PageSection(title: "health.last_readings", index: 0) {
+                        ForEach(rows.sorted { $0.measuredAt > $1.measuredAt }.prefix(6)) { r in
                             HStack {
                                 Text(verbatim: r.value2.map { "\(Int(r.value.rounded()))/\(Int($0.rounded()))" } ?? r.value.formatted(.number.precision(.fractionLength(0...1)).locale(L.locale))).font(.nir(.mono, size: 16, relativeTo: .callout)).foregroundStyle(NirColor.ink)
                                 Spacer()
                                 Text(verbatim: Day.dateTime(r.measuredAt)).font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
                             }.padding(.vertical, 12).accessibilityElement(children: .combine)
                         }
-                    }.padding(.horizontal, 14).nirLayered()
+                    }
+                }
+                if let onAdd {
+                    Button { Haptic.selection(); onAdd() } label: { Label("health.add_by_hand", systemImage: "plus").frame(maxWidth: .infinity) }
+                        .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("metric-add")
                 }
             }
             .padding(.horizontal, KitLayout.gutter).padding(.top, 28).padding(.bottom, 24)

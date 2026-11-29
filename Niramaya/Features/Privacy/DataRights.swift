@@ -139,9 +139,9 @@ struct DataExportView: View {
                     if e.status == "failed" { FactRow(label: "export.failed_reason", value: e.error.flatMap { $0.isEmpty ? nil : $0 }) }
                     if e.canDownload {
                         if let url = vm.shareURL {
-                            ShareLink(item: url) { Label("export.share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }.foregroundStyle(NirColor.accent)
+                            ShareLink(item: url) { Label("export.share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }.foregroundStyle(NirColor.accent)
                         } else {
-                            Button { Task { await vm.download(e) } } label: { Label("export.download", systemImage: "arrow.down.circle").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                            Button { Task { await vm.download(e) } } label: { Label("export.download", systemImage: "arrow.down.circle").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }
                                 .buttonStyle(.plain).foregroundStyle(NirColor.accent).disabled(vm.busy).accessibilityIdentifier("export-download")
                         }
                     }
@@ -178,7 +178,7 @@ struct ErasureView: View {
                         if let d = r.scheduledFor { Text(verbatim: L.plural("erase.days_left", max(0, Calendar.current.dateComponents([.day], from: Date(), to: d).day ?? 0))).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
                     }.padding(.vertical, 14)
                     if r.canCancel == true {
-                        Button { Task { await vm.cancelErasure() } } label: { Text("erase.cancel").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                        Button { Task { await vm.cancelErasure() } } label: { Text("erase.cancel").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }
                             .buttonStyle(.plain).foregroundStyle(NirColor.accent).disabled(vm.busy).accessibilityIdentifier("erase-cancel")
                     }
                 }

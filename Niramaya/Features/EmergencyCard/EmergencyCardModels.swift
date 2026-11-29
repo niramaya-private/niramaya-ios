@@ -116,3 +116,24 @@ final class EmergencyCardVM {
         } catch { self.error = error.careText }
     }
 }
+
+/// Display-only de-duplication: the same name, ignoring case and spaces, is shown once. The record itself is never changed.
+enum Dedupe {
+    static func severityRank(_ s: String?) -> Int {
+        switch s?.lowercased() { case "severe", "critical", "high": 3; case "moderate", "medium": 2; case "mild", "low": 1; default: 0 }
+    }
+    static func by<T>(_ items: [T], key: (T) -> String, rank: (T) -> Int = { _ in 0 }) -> [T] {
+        var out: [T] = []; var at: [String: Int] = [:]
+        for it in items {
+            let k = key(it).trimmingCharacters(in: .whitespaces).lowercased()
+            if let i = at[k] { if rank(it) > rank(out[i]) { out[i] = it } } else { at[k] = out.count; out.append(it) }
+        }
+        return out
+    }
+}
+
+extension EmergencyCardData {
+    var shownAllergies: [ECAllergy] { Dedupe.by(allergies, key: \.substance, rank: { Dedupe.severityRank($0.severity) }) }
+    var shownConditions: [ECCondition] { Dedupe.by(conditions, key: \.name) }
+    var shownMedicines: [ECMedicine] { Dedupe.by(medicines, key: { [$0.name, $0.doseText ?? ""].joined(separator: " ") }) }
+}

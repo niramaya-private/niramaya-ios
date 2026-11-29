@@ -19,7 +19,7 @@ struct NotificationsSheet: View {
 
     @ViewBuilder private var markAll: some View {
         if store.unread > 0 {
-            Button { Haptic.selection(); store.markAllRead() } label: { Text("notif.mark_all").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).lineLimit(1).fixedSize().frame(minHeight: 44) }
+            Button { Haptic.selection(); store.markAllRead() } label: { Text("notif.mark_all").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).lineLimit(1).fixedSize().frame(minHeight: 44).padding(.horizontal, 4).contentShape(Rectangle()) }
                 .buttonStyle(.kitPress)
         }
     }

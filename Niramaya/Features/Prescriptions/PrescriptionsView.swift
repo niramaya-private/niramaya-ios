@@ -26,7 +26,14 @@ struct PrescriptionsSection: View {
                 NirGroup(header: "rx.earlier") {
                     ForEach(vm.items.dropFirst()) { rx in
                         NavigationLink { PrescriptionDetail(rx: rx) } label: {
-                            ListRow(icon: "doc.text", title: Text(verbatim: rx.number ?? "-"), subtitle: rx.signedAt.map { Text(verbatim: Fmt.dayMonth($0)) })
+                            HStack(spacing: 12) {
+                                IconTile(symbol: "doc.text", size: 40)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    RxNumber(number: rx.number, size: 16)
+                                    if let d = rx.signedAt { Text(verbatim: Fmt.dayMonth(d)).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
+                                }
+                                Spacer(minLength: 4); Chevron()
+                            }.padding(.vertical, 10).frame(minHeight: 60).contentShape(Rectangle())
                         }.buttonStyle(.plain)
                     }
                 }
@@ -49,7 +56,7 @@ struct PrescriptionBody: View {
             NirGroup {
                 AdaptiveStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: rx.number ?? "-").font(.figure(17, relativeTo: .headline)).foregroundStyle(NirColor.ink)
+                        RxNumber(number: rx.number, size: 17)
                         if let d = rx.signedAt { Text(verbatim: d.formatted(.dateTime.day().month(.wide).year().locale(L.locale))).font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2) }
                     }
                     Spacer(minLength: 0)
@@ -118,4 +125,14 @@ struct PDFKitView: UIViewRepresentable {
     let data: Data
     func makeUIView(context: Context) -> PDFView { let v = PDFView(); v.autoScales = true; v.document = PDFDocument(data: data); return v }
     func updateUIView(_ v: PDFView, context: Context) {}
+}
+
+/// A prescription number on one line, shrinking before it would ever break in the middle of the number.
+struct RxNumber: View {
+    let number: String?
+    var size: CGFloat = 16
+    var body: some View {
+        Text(verbatim: number ?? "-").font(.figure(size, relativeTo: .headline)).foregroundStyle(NirColor.ink)
+            .lineLimit(1).minimumScaleFactor(0.45).allowsTightening(true)
+    }
 }

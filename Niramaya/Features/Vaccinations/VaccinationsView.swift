@@ -130,7 +130,7 @@ struct VaccinationSheet: View {
                 Field(label: "vax.dose", text: $dose, mono: true, keyboard: .numberPad, id: "vax-dose")
                 VStack(alignment: .leading, spacing: 8) {
                     Text("vax.date").font(.ui(13.5, .uiStrong, relativeTo: .footnote)).foregroundStyle(NirColor.ink)
-                    DatePicker("", selection: $date, in: ...Date(), displayedComponents: .date).labelsHidden().environment(\.locale, L.locale).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    DatePicker("", selection: $date, in: ...Date(), displayedComponents: .date).labelsHidden().environment(\.locale, L.locale).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                 }
                 Field(label: "vax.provider", text: $provider)
                 Field(label: "vax.batch", text: $batch, mono: true)

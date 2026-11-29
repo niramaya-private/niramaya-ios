@@ -54,3 +54,6 @@ Doses: any number can be ticked in any order, each with its own 5 second Undo ti
 
 ## Page templates (phase 66)
 Every internal page is built from `Niramaya/Design/Kit/PageKit.swift`: `PageHeader` (title, one plain line, pine icon tile, chips), `SummaryHero` (the page's headline on deep pine, optional ring), `PageSection` and `RichRow` (icon tile, title, one line, state pill or chevron), `StatusStepper` (Sent, Accepted, Seen; Requested, Confirmed, Completed; Sent, Approved or Declined), `FriendlyEmpty` (drawn picture, one line of why, one button), plus `WrapLayout` (chips that wrap) and `pageStickyAction`. `NirGroup` headers now use the serif section style. Vaccinations show no due or overdue state on purpose: the API owns that, so the page shows dates and Draft or Confirmed only.
+
+## Final pass (phase 68)
+Lists on the emergency card and safety info are de-duplicated for display only (`Dedupe`, highest severity kept). Care plan is its own page (`-open careplan`). Document upload shows Choose, Uploading, Reading your report, Done, and what it read stays a Draft. Doses can be skipped with the same 5 second Undo as Taken. Debug launch arguments added: `-motionscale N` (slows page entrance animations so a screenshot can catch them) and `-printchanges 1` (logs why Today and Trends re-evaluate).
