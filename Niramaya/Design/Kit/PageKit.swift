@@ -42,6 +42,7 @@ struct PageHeader: View {
     var subtitle: LocalizedStringKey?
     var icon: String
     var chips: [PageChip] = []
+    @Environment(\.dynamicTypeSize) private var dtype
 
     init(_ title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil, icon: String, chips: [PageChip] = []) {
         self.title = Text(title); self.subtitle = subtitle; self.icon = icon; self.chips = chips
@@ -56,7 +57,7 @@ struct PageHeader: View {
                 VStack(alignment: .leading, spacing: 6) {
                     title.font(.display(34, relativeTo: .largeTitle)).tracking(-0.5).foregroundStyle(NirColor.ink)
                         .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                    if let subtitle { Text(subtitle).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
+                    if let subtitle, !dtype.isAccessibilitySize { Text(subtitle).font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 0)
                 IconTile(symbol: icon, size: 48)
@@ -126,6 +127,7 @@ struct SummaryHero: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .animation(.smooth(duration: 0.3), value: headline)
         .nirEntrance(1)
     }
 }
