@@ -40,6 +40,9 @@ struct NiramayaApp: App {
                 .task(id: session.user?.id) {
                     if session.user != nil {
                         HealthSyncCenter.shared.startObserving(app)
+                        #if DEBUG
+                        if Launch.has("-writehealth") { try? await HealthSyncCenter.shared.writeSamples() }
+                        #endif
                         realtime.badgeStore = badges; realtime.notifications = notifications
                         if phase == .active { messages.startPolling { app.offline }; badges.startPolling { app.offline }; realtime.start() }
                     } else { realtime.reset(); messages.reset(); badges.reset(); threads.reset(); tasks.reset(); caregivers.reset(); referrals.reset(); notifications.reset() }

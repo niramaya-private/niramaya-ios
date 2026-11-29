@@ -44,7 +44,7 @@ struct AskResult: Decodable {
     let outcome: String?; let sentences: [Sentence]; let citations: [String: Cite]; let message: String?; let code: String?; let engine: String?; let disclaimer: String?; let trimmed: Bool?
 }
 struct VoiceResult: Decodable { let transcript: String; let answer: AskResult; let spokenText: String; let audioWavBase64: String?; let audioError: String? }
-struct BatchResult: Decodable { let received: Int; let inserted: Int; let duplicates: Int }
+struct BatchResult: Decodable { let received: Int; let inserted: Int; let duplicates: Int; let updated: Int? }
 
 struct PatientFlag: Decodable, Identifiable, Equatable {
     let id: String; let procedure: String; let question: String; let questionLocal: String?; let language: String; let createdAt: Date

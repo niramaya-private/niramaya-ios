@@ -57527,6 +57527,222 @@
       },
       "comment": "Hindi is machine drafted and unreviewed."
     },
+    "health.steps_unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niramaya has not read any steps from Apple Health. If you turned Steps off, open Settings, Health, Data Access and Devices, Niramaya, and turn Steps on. iPhone does not tell apps which types are off."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Niramaya has not read any steps from Apple Health. If you turned Steps off, open Settings, Health, Data Access and Devices, Niramaya, and turn Steps on. iPhone does not tell apps which types are off."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Niramaya ने Apple Health से कोई कदम नहीं पढ़े। अगर आपने कदम बंद किए हैं, तो सेटिंग्स, Health, डेटा एक्सेस और डिवाइस, Niramaya खोलकर कदम चालू करें। iPhone ऐप्स को नहीं बताता कि कौन से प्रकार बंद हैं।"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Niramaya has not read any steps from Apple Health. If you turned Steps off, open Settings, Health, Data Access and Devices, Niramaya, and turn Steps on. iPhone does not tell apps which types are off."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Niramaya has not read any steps from Apple Health. If you turned Steps off, open Settings, Health, Data Access and Devices, Niramaya, and turn Steps on. iPhone does not tell apps which types are off."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Niramaya has not read any steps from Apple Health. If you turned Steps off, open Settings, Health, Data Access and Devices, Niramaya, and turn Steps on. iPhone does not tell apps which types are off."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Niramaya has not read any steps from Apple Health. If you turned Steps off, open Settings, Health, Data Access and Devices, Niramaya, and turn Steps on. iPhone does not tell apps which types are off."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Niramaya has not read any steps from Apple Health. If you turned Steps off, open Settings, Health, Data Access and Devices, Niramaya, and turn Steps on. iPhone does not tell apps which types are off."
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "health.steps_compare": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps today: %@ in Apple Health, %@ sent to your doctor."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Steps today: %@ in Apple Health, %@ sent to your doctor."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आज के कदम: Apple Health में %@, आपके डॉक्टर को भेजे गए %@।"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Steps today: %@ in Apple Health, %@ sent to your doctor."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Steps today: %@ in Apple Health, %@ sent to your doctor."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Steps today: %@ in Apple Health, %@ sent to your doctor."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Steps today: %@ in Apple Health, %@ sent to your doctor."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Steps today: %@ in Apple Health, %@ sent to your doctor."
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "health.sync_result": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last sync: %lld new, %lld updated, %lld already sent."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last sync: %lld new, %lld updated, %lld already sent."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "पिछला सिंक: %lld नए, %lld अपडेट, %lld पहले से भेजे हुए।"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last sync: %lld new, %lld updated, %lld already sent."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last sync: %lld new, %lld updated, %lld already sent."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last sync: %lld new, %lld updated, %lld already sent."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last sync: %lld new, %lld updated, %lld already sent."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Last sync: %lld new, %lld updated, %lld already sent."
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
+    "health.sync_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync did not finish: %lld readings will be tried again."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sync did not finish: %lld readings will be tried again."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सिंक पूरा नहीं हुआ: %lld रीडिंग फिर से भेजी जाएँगी।"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sync did not finish: %lld readings will be tried again."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sync did not finish: %lld readings will be tried again."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sync did not finish: %lld readings will be tried again."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sync did not finish: %lld readings will be tried again."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sync did not finish: %lld readings will be tried again."
+          }
+        }
+      },
+      "comment": "Hindi is machine drafted and unreviewed."
+    },
     "notif.kind.doctor_update": {
       "extractionState": "manual",
       "localizations": {
