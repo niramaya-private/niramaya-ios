@@ -10,7 +10,7 @@ struct VisitSummaryView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle(verbatim: L.t("visit.on", Fmt.dayMonth(visit.createdAt)), meta: visit.number.map { L.t("visit.rx_number", $0) })
+            PageHeader(verbatim: L.t("visit.on", Fmt.dayMonth(visit.createdAt)), icon: "stethoscope", chips: visit.number.map { [PageChip(text: L.t("visit.rx_number", $0), icon: "number")] } ?? [])
             HStack(spacing: 8) {
                 StateChip(.confirmed, "visit.signed_by_doctor")
                 if visit.machineTranslated && !english { StateChip(.draft, "visit.machine_chip") }

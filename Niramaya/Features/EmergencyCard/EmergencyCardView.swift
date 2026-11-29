@@ -9,7 +9,7 @@ struct EmergencyCardView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("ec.title")
+            PageHeader("ec.title", subtitle: "ec.sub", icon: "staroflife")
             if let at = vm.savedAt, vm.fromCache || app.offline { Notice(verbatim: L.t("ec.saved_at", Day.dateTime(at)), severity: .info) }
             if let e = vm.error { Notice(verbatim: e, severity: .info) { Task { await vm.load(offline: app.offline) } } }
             if !vm.loaded && vm.card == nil { SkeletonList(rows: 3) }
@@ -30,35 +30,7 @@ struct EmergencyCardView: View {
     }
 
     @ViewBuilder private func content(_ c: EmergencyCardData) -> some View {
-        NirGroup { NirFigure(value: c.bloodGroup, caption: "ec.blood_group", scale: .hero).padding(.vertical, 14) }
-        NirGroup(header: "ec.allergies") {
-            if !c.knowsAllergies { FactRow(label: "state.unknown", value: nil) }
-            else { ForEach(c.allergies, id: \.self) { a in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: a.substance).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
-                    let d = [a.reaction, a.severity].compactMap { $0 }.joined(separator: " \u{00B7} ")
-                    if !d.isEmpty { Text(verbatim: d).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10).frame(minHeight: 44)
-            } }
-        }
-        NirGroup(header: "ec.conditions") {
-            if !c.knowsConditions { FactRow(label: "state.unknown", value: nil) }
-            else { ForEach(c.conditions, id: \.self) { k in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: k.name).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
-                    if let s = Fmt.isoDay(k.since) { Text(verbatim: L.t("ec.since", s)).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10).frame(minHeight: 44)
-            } }
-        }
-        NirGroup(header: "ec.medicines") {
-            if !c.knowsMedicines { FactRow(label: "state.unknown", value: nil) }
-            else { ForEach(c.medicines, id: \.self) { m in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: [m.name, m.doseText].compactMap { $0 }.joined(separator: " ")).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).fixedSize(horizontal: false, vertical: true)
-                    if let t = m.times, !t.isEmpty { Text(verbatim: t.joined(separator: "  ")).font(.figure(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2) }
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10).frame(minHeight: 44)
-            } }
-        }
+        hurryCard(c)
         NirGroup(header: "ec.contact") {
             if let k = c.emergencyContact {
                 FactRow(label: "ec.contact.name", value: k.name)
@@ -74,6 +46,55 @@ struct EmergencyCardView: View {
             }
         }
         linkSection(c)
+    }
+
+    /// The card to read in a hurry: big blood group, then what could matter in an emergency as plain chips, then one tap to call and one to share.
+    private func hurryCard(_ c: EmergencyCardData) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(verbatim: c.bloodGroup ?? "\u{2013}").font(.nir(.mono, size: 56, relativeTo: .largeTitle)).foregroundStyle(NirColor.stageInk).minimumScaleFactor(0.6).lineLimit(1)
+                Text("ec.blood_group").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.stageDim)
+                Spacer(minLength: 0)
+            }
+            chipBlock("ec.allergies", known: c.knowsAllergies, items: c.allergies.map { [$0.substance, $0.severity].compactMap { $0 }.joined(separator: ", ") }, icon: "exclamationmark.triangle.fill")
+            chipBlock("ec.conditions", known: c.knowsConditions, items: c.conditions.map(\.name), icon: "heart.text.square")
+            chipBlock("ec.medicines", known: c.knowsMedicines, items: c.medicines.map { [$0.name, $0.doseText].compactMap { $0 }.joined(separator: " ") }, icon: "pills")
+            AdaptiveStack(spacing: 10) {
+                if let k = c.emergencyContact, let tel = URL(string: "tel:" + k.phone.filter { $0.isNumber || $0 == "+" }) {
+                    Link(destination: tel) { Label(L.t("ec.call", k.name), systemImage: "phone.fill").frame(maxWidth: .infinity) }.buttonStyle(HeroButton(primary: true)).accessibilityIdentifier("ec-call")
+                }
+                ShareLink(item: summary(c)) { Label("ec.share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }.buttonStyle(HeroButton(primary: c.emergencyContact == nil))
+            }
+        }
+        .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+        .background(NirColor.stage, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .nirEntrance(1)
+    }
+
+    private func chipBlock(_ title: LocalizedStringKey, known: Bool, items: [String], icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.ui(12, .uiStrong, relativeTo: .caption)).tracking(0.6).textCase(.uppercase).foregroundStyle(NirColor.stageDim)
+            if !known { Text("state.unknown").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.stageDim) }
+            else if items.isEmpty { Text("common.none").font(.ui(15, relativeTo: .subheadline)).foregroundStyle(NirColor.stageDim) }
+            else {
+                WrapLayout(spacing: 8) {
+                    ForEach(items, id: \.self) { t in
+                        Label { Text(verbatim: t).font(.ui(15, .uiStrong, relativeTo: .subheadline)).lineLimit(3).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: icon).font(.system(size: 11)) }
+                            .foregroundStyle(NirColor.stageInk).padding(.horizontal, 12).padding(.vertical, 7).background(NirColor.stageWash, in: Capsule())
+                    }
+                }
+            }
+        }
+    }
+
+    private func summary(_ c: EmergencyCardData) -> String {
+        var lines = [L.t("ec.title")]
+        if let b = c.bloodGroup { lines.append("\(L.t("ec.blood_group")): \(b)") }
+        if !c.allergies.isEmpty { lines.append("\(L.t("ec.allergies")): " + c.allergies.map(\.substance).joined(separator: ", ")) }
+        if !c.conditions.isEmpty { lines.append("\(L.t("ec.conditions")): " + c.conditions.map(\.name).joined(separator: ", ")) }
+        if !c.medicines.isEmpty { lines.append("\(L.t("ec.medicines")): " + c.medicines.map { [$0.name, $0.doseText].compactMap { $0 }.joined(separator: " ") }.joined(separator: ", ")) }
+        if let k = c.emergencyContact { lines.append("\(L.t("ec.contact")): \(k.name) \(k.phone)") }
+        return lines.joined(separator: "\n")
     }
 
     @ViewBuilder private func linkSection(_ c: EmergencyCardData) -> some View {

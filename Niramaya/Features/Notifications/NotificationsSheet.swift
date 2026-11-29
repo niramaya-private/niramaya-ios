@@ -35,7 +35,7 @@ struct NotificationsSheet: View {
             } else if store.failed && store.items.isEmpty {
                 Notice(verbatim: L.t("notif.failed"), severity: .info) { Task { await store.load() } }
             } else if store.items.isEmpty {
-                EmptyState("notif.empty", symbol: "bell").padding(.vertical, 24).frame(maxWidth: .infinity)
+                FriendlyEmpty(symbol: "bell", title: "notif.empty.title", reason: "notif.empty")
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {

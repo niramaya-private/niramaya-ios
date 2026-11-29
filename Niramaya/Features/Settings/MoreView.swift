@@ -100,18 +100,39 @@ extension MoreView {
 
 struct LanguageView: View {
     @Environment(Session.self) private var session
+    @Environment(ProfileStore.self) private var profiles
     @AppStorage("lang") private var lang = "en"
+    @Environment(\.accessibilityReduceMotion) private var reduce
     private let english: [String: String] = ["en": "English", "hi": "Hindi", "ml": "Malayalam", "ta": "Tamil", "te": "Telugu", "kn": "Kannada", "bn": "Bengali", "mr": "Marathi"]
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("settings.language")
-            NirGroup {
+            PageHeader("settings.language", subtitle: "language.sub", icon: "globe")
+            // The live preview: this line is already in the language you just picked.
+            NirCard(tint: NirColor.mintSoft) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("language.preview").font(.ui(12, .uiStrong, relativeTo: .caption)).tracking(0.6).textCase(.uppercase).foregroundStyle(NirColor.dim2)
+                    Text(verbatim: L.t("today.greet.morning", (profiles.profile?.name ?? session.user?.name ?? "").split(separator: " ").first.map(String.init) ?? "")).font(.display(24, relativeTo: .title2)).foregroundStyle(NirColor.ink)
+                        .contentTransition(.opacity).fixedSize(horizontal: false, vertical: true)
+                }
+            }.nirEntrance(1)
+            PageSection(index: 2) {
                 ForEach(Config.languages, id: \.code) { l in
-                    Button { Haptic.selection(); lang = l.code; Task { await session.setLanguage(l.code) } } label: {
-                        Row(title: Text(verbatim: l.name), subtitle: Text(verbatim: english[l.code] ?? "")) {
-                            Image(systemName: lang == l.code ? "checkmark" : "circle").font(.system(size: 14, weight: .semibold)).foregroundStyle(lang == l.code ? NirColor.accent : NirColor.line)
+                    let on = lang == l.code
+                    Button { Haptic.selection(); withAnimation(reduce ? nil : .smooth(duration: 0.25)) { lang = l.code }; Task { await session.setLanguage(l.code) } } label: {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: l.name).font(.display(22, relativeTo: .title3)).foregroundStyle(NirColor.ink).lineLimit(2)
+                                Text(verbatim: english[l.code] ?? "").font(.ui(13, relativeTo: .footnote)).foregroundStyle(NirColor.dim2)
+                            }
+                            Spacer(minLength: 8)
+                            ZStack {
+                                Circle().strokeBorder(on ? Color.clear : NirColor.line, lineWidth: 1.5).background(Circle().fill(on ? NirColor.accent : Color.clear))
+                                if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(NirColor.onAccent).transition(.scale.combined(with: .opacity)) }
+                            }.frame(width: 26, height: 26)
                         }
-                    }.buttonStyle(.plain).accessibilityAddTraits(lang == l.code ? .isSelected : []).accessibilityIdentifier("lang-\(l.code)")
+                        .padding(.vertical, 12).frame(minHeight: 60).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.kitPress).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("lang-\(l.code)")
                 }
             }
         }
@@ -119,17 +140,30 @@ struct LanguageView: View {
     }
 }
 
-/// The app's version and nothing else.
+/// The app's mark and version, and the one place the standing note lives.
 struct AboutView: View {
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("more.about")
-            NirGroup {
+            PageHeader("more.about", subtitle: "about.sub", icon: "info.circle")
+            NirHero {
+                HStack(spacing: 16) {
+                    Image(systemName: "cross.case.fill").font(.system(size: 26, weight: .semibold)).foregroundStyle(NirColor.stage)
+                        .frame(width: 64, height: 64).background(NirColor.glow, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: "Niramaya").font(.display(28, relativeTo: .title)).foregroundStyle(NirColor.stageInk)
+                        Text(verbatim: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "").font(.nir(.mono, size: 15, relativeTo: .subheadline)).foregroundStyle(NirColor.stageDim)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }.nirEntrance(1)
+            PageSection(index: 2) {
                 FactRow(label: "settings.version_label", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, mono: true)
+                FactRow(label: "about.build", value: Bundle.main.infoDictionary?["CFBundleVersion"] as? String, mono: true)
                 #if DEBUG
                 FactRow(label: "settings.server_label", value: Config.baseURL.absoluteString, mono: true)
                 #endif
             }
+            Text("app.disclaimer.short").font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).frame(maxWidth: .infinity, alignment: .center).multilineTextAlignment(.center).nirEntrance(3)
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
     }

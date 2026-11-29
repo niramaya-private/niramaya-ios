@@ -29,7 +29,7 @@ struct HealthStatusView: View {
 
     var body: some View {
         ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle("health.title")
+            PageHeader("health.title", subtitle: "health.sub", icon: "heart.text.square")
             if let error { Notice(verbatim: error, severity: .info) }
             if !hc.available { Notice("health.unavailable", severity: .info) }
 

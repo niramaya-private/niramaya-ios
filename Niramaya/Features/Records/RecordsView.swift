@@ -77,7 +77,7 @@ struct RecordsView: View {
     var body: some View {
         @Bindable var app = app
         return ScreenScroll(spacing: HomeLayout.sectionGap) {
-            KitPageTitle(pushed ? "care2.records" : "care.page_title")
+            PageHeader(pushed ? "care2.records" : "care.page_title", subtitle: "records.sub", icon: "folder")
             VStack(alignment: .leading, spacing: KitLayout.stackGap) {
                 ChipTabs(options: [(CareSegment.records, "care.seg.records"), (.prescriptions, "care.seg.prescriptions"), (.appointments, "care.seg.appointments"), (.results, "care.seg.results")], selection: $app.care)
                 if app.offline { Notice("records.offline", severity: .info) }
@@ -109,28 +109,37 @@ struct RecordsView: View {
 
     // MARK: visits
 
+    private var waitingDocs: Int { vm.docs.filter { $0.status == "processing" || $0.status == "uploaded" }.count }
+
     @ViewBuilder private var recordsSection: some View {
-        NirGroup {
+        if vm.loaded {
+            SummaryHero(headline: L.t("records.hero.reports", vm.docs.count), caption: waitingDocs > 0 ? L.t("records.hero.waiting", waitingDocs) : L.t("records.hero.visits", vm.visits.count), icon: "folder")
+        }
+        PageSection(index: 2) {
             Button { careRoute = .tasks } label: {
-                ListRow(icon: "checklist", title: Text("task.title"), subtitle: tasks.items.contains(where: \.isOpen) ? Text(verbatim: L.plural("task.open_count", tasks.items.filter(\.isOpen).count)) : nil, unread: tasks.items.contains(where: \.isOverdue))
-            }.buttonStyle(.plain).accessibilityIdentifier("open-tasks")
+                RichRow(icon: "checklist", title: Text("task.title"), subtitle: tasks.items.contains(where: \.isOpen) ? Text(verbatim: L.plural("task.open_count", tasks.items.filter(\.isOpen).count)) : nil)
+            }.buttonStyle(.kitPress).accessibilityIdentifier("open-tasks")
             Button { careRoute = .referrals } label: {
-                ListRow(icon: "arrow.triangle.branch", title: Text("ref.title"), subtitle: referrals.waiting > 0 ? Text(verbatim: L.plural("ref.waiting_count", referrals.waiting)) : nil, unread: referrals.waiting > 0)
-            }.buttonStyle(.plain).accessibilityIdentifier("open-referrals")
-            Button { careRoute = .vaccinations } label: { ListRow(icon: "syringe", title: Text("vax.title")) }.buttonStyle(.plain).accessibilityIdentifier("open-vaccinations")
+                RichRow(icon: "arrow.triangle.branch", title: Text("ref.title"), subtitle: referrals.waiting > 0 ? Text(verbatim: L.plural("ref.waiting_count", referrals.waiting)) : nil)
+            }.buttonStyle(.kitPress).accessibilityIdentifier("open-referrals")
+            Button { careRoute = .vaccinations } label: { RichRow(icon: "syringe", title: Text("vax.title")) }.buttonStyle(.kitPress).accessibilityIdentifier("open-vaccinations")
         }
         VStack(alignment: .leading, spacing: HomeLayout.inner) {
             SectionHeader("care.title", caption: vm.plan.isEmpty ? nil : L.t("care.open_count", openPlan.count))
-            if vm.plan.isEmpty && vm.loaded { NirGroup { EmptyState("care.none").padding(.vertical, 8) } }
+            if vm.plan.isEmpty && vm.loaded { FriendlyEmpty(symbol: "list.bullet.clipboard", title: "care.none", reason: "care.none.reason") }
             else if !vm.plan.isEmpty {
-                // Open tasks first with one hollow circle each; the finished ones sit behind one line, so a long plan never shows a column of identical ticks.
-                if !openPlan.isEmpty { NirGroup { ForEach(openPlan) { i in carePlanRow(i) } } }
+                // Open items first with one hollow circle each; the finished ones sit behind one line, so a long plan never shows a column of identical ticks.
+                if !openPlan.isEmpty { PageSection(index: 3) { ForEach(openPlan) { i in carePlanRow(i) } } }
                 if !donePlan.isEmpty {
-                    NirGroup {
-                        Button { withAnimation(.smooth(duration: 0.2)) { showDone.toggle() } } label: {
-                            ListRow(title: Text(verbatim: L.t("care.done_count", donePlan.count)), leading: { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(NirColor.accent).frame(width: 28, height: 36).accessibilityHidden(true) },
-                                    trailing: { Image(systemName: showDone ? "chevron.up" : "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(NirColor.dim).accessibilityHidden(true) })
-                        }.buttonStyle(.plain).accessibilityAddTraits(.isButton).accessibilityValue(Text(showDone ? "common.expanded" : "common.collapsed"))
+                    PageSection(index: 4) {
+                        Button { Haptic.selection(); withAnimation(.smooth(duration: 0.2)) { showDone.toggle() } } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(NirColor.accent).frame(width: 40, height: 40).accessibilityHidden(true)
+                                Text(verbatim: L.t("care.done_count", donePlan.count)).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink)
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.down").rotationEffect(.degrees(showDone ? 180 : 0)).font(.system(size: 12, weight: .semibold)).foregroundStyle(NirColor.dim).accessibilityHidden(true)
+                            }.frame(minHeight: 56).contentShape(Rectangle())
+                        }.buttonStyle(.kitPress).accessibilityAddTraits(.isButton).accessibilityValue(Text(showDone ? "common.expanded" : "common.collapsed"))
                         if showDone { ForEach(donePlan) { i in carePlanRow(i) } }
                     }
                 }
@@ -138,16 +147,15 @@ struct RecordsView: View {
         }
         VStack(alignment: .leading, spacing: HomeLayout.inner) {
             SectionHeader("records.visits")
-            if vm.visits.isEmpty && vm.loaded { NirGroup { EmptyState("records.visits.empty").padding(.vertical, 8) } }
+            if vm.visits.isEmpty && vm.loaded { FriendlyEmpty(symbol: "stethoscope", title: "records.visits.empty", reason: "records.visits.reason") }
             else {
-                NirGroup {
+                PageSection(index: 5) {
                     ForEach(vm.visits) { v in
                         Button { openVisit = v } label: {
-                            ListRow(icon: "stethoscope", title: Text(verbatim: L.t("visit.on", Fmt.dayMonth(v.createdAt)))) {
+                            RichRow(icon: "stethoscope", title: Text(verbatim: L.t("visit.on", Fmt.dayMonth(v.createdAt))), chevron: true) {
                                 if v.machineTranslated { StateChip(.draft, "visit.chip_draft") } else { StateChip(.confirmed, "visit.chip_confirmed") }
-                                Chevron()
                             }
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.kitPress)
                     }
                 }
             }
@@ -228,17 +236,20 @@ struct RecordsView: View {
     // MARK: documents
 
     @ViewBuilder private var documents: some View {
-        NirGroup {
-            Button { showAddDoc = true } label: { ListRow(icon: "camera", title: Text("records.add_doc")) { Image(systemName: "plus").font(.system(size: 14, weight: .semibold)).foregroundStyle(NirColor.dim2) } }
-                .buttonStyle(.plain).accessibilityIdentifier("add-document")
-            if vm.uploading { ListRow(icon: "arrow.up.circle", title: Text("docs.uploading")) { ProgressView() } }
-            ForEach(vm.docs) { d in
-                Button { openDoc = d } label: {
-                    ListRow(icon: d.filename.lowercased().hasSuffix("pdf") ? "doc.richtext" : "photo", title: Text(verbatim: d.filename)) { docChip(d); Chevron() }
-                }.buttonStyle(.plain)
+        if vm.docs.isEmpty && vm.loaded && !vm.uploading {
+            FriendlyEmpty(symbol: "doc.viewfinder", title: "records.docs.empty", reason: "records.docs.reason", actionTitle: "records.add_doc") { showAddDoc = true }
+        } else {
+            PageSection(index: 6) {
+                if vm.uploading { RichRow(icon: "arrow.up.circle", title: Text("docs.uploading"), chevron: false) { ProgressView() } }
+                ForEach(vm.docs) { d in
+                    Button { openDoc = d } label: {
+                        RichRow(icon: d.filename.lowercased().hasSuffix("pdf") ? "doc.richtext" : "photo", title: Text(verbatim: d.filename), chevron: true, trailingBelow: true) { docChip(d) }
+                    }.buttonStyle(.kitPress)
+                }
             }
+            Button { showAddDoc = true } label: { Label("records.add_doc", systemImage: "plus").frame(maxWidth: .infinity) }
+                .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("add-document")
         }
-        if vm.docs.isEmpty && vm.loaded { Text("records.docs.empty").font(.ui(14, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).padding(.horizontal, 4) }
     }
 
     @ViewBuilder private func docChip(_ d: Doc) -> some View {
