@@ -10,7 +10,8 @@ struct MedicinesView: View {
     @Environment(\.dynamicTypeSize) private var size
     @State private var showAdd = false
     @State private var openMed: Medication?
-    @State private var confirming: String?
+    @State private var doseSheet: Dose?
+    @State private var confirming: Set<String> = []
     @State private var showTaken = false
     @State private var showRefills = Launch.open == "refills"
     @State private var refillOpen = 0
@@ -51,6 +52,7 @@ struct MedicinesView: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $showRefills) { RefillsView() }
         .nirSheet(item: $openMed, detents: [.medium, .large]) { MedicineSheet(med: $0) }
+        .nirSheet(item: $doseSheet) { DoseSheet(dose: $0) }
         .sheet(isPresented: $showAdd) { AddEntrySheet(kind: .medicine) { await doses.load(offline: app.offline) } }
         .task {
             if !app.offline { let r = RefillsVM(); await r.load(); refillOpen = r.openCount }
@@ -83,7 +85,7 @@ struct MedicinesView: View {
     }
 
     private func dueCard(_ d: Dose) -> some View {
-        let tapped = confirming == d.id
+        let tapped = confirming.contains(d.id)
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -102,7 +104,7 @@ struct MedicinesView: View {
                     }.frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("due-take-\(d.name)")
-                Button { Task { await doses.markSkipped(d) } } label: { Text("meds2.skip").frame(maxWidth: .infinity) }
+                Button { Task { await doses.markSkipped(d, toasts: toasts) } } label: { Text("meds2.skip").frame(maxWidth: .infinity) }
                     .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("due-skip-\(d.name)")
             }
         }
@@ -113,9 +115,10 @@ struct MedicinesView: View {
 
     /// A short pop on the card, then the dose is marked (which also gives the success haptic and the Undo toast).
     private func take(_ d: Dose) {
+        guard doses.isOpen(d), !confirming.contains(d.id) else { return }
         if reduce { doses.markTaken(d, toasts: toasts); return }
-        withAnimation(.spring(duration: 0.3, bounce: 0.3)) { confirming = d.id }
-        Task { try? await Task.sleep(for: .milliseconds(320)); doses.markTaken(d, toasts: toasts); confirming = nil }
+        _ = withAnimation(.spring(duration: 0.3, bounce: 0.3)) { confirming.insert(d.id) }
+        Task { try? await Task.sleep(for: .milliseconds(280)); doses.markTaken(d, toasts: toasts); confirming.remove(d.id) }
     }
 
     // MARK: missed earlier
@@ -159,7 +162,7 @@ struct MedicinesView: View {
     private func skipAll() {
         let list = missed
         Haptic.light()
-        Task { for d in list { await doses.markSkipped(d) } }
+        Task { for d in list { await doses.markSkipped(d, toasts: toasts) } }
     }
 
     // MARK: later, taken
@@ -171,17 +174,11 @@ struct MedicinesView: View {
             VStack(spacing: 0) {
                 ForEach(Array((showAllLater ? later : Array(later.prefix(4))).enumerated()), id: \.element.id) { n, d in
                     if n > 0 { KitHairline() }
-                    Button { if let m = doses.meds.first(where: { $0.id == d.medicationId }) { openMed = m } } label: {
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: d.name).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).lineLimit(2).multilineTextAlignment(.leading)
-                                Text(verbatim: d.doseText).font(.ui(13.5, relativeTo: .footnote)).foregroundStyle(NirColor.dim2).lineLimit(1)
-                            }
-                            Spacer(minLength: 8)
-                            Text(verbatim: Fmt.time(d.scheduledAt)).font(.nir(.mono, size: 14, relativeTo: .subheadline)).foregroundStyle(NirColor.ink)
-                        }
-                        .padding(.vertical, 10).frame(minHeight: 56).contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    TimelineRow(mark: .pending, title: d.name, time: Fmt.time(d.scheduledAt), subtitle: d.doseText,
+                                onToggle: { take(d) },
+                                onOpen: { if let m = doses.meds.first(where: { $0.id == d.medicationId }) { openMed = m } else { doseSheet = d } })
+                        .nirSwipe(leading: SwipeAct(icon: "checkmark", label: "home.take_now") { take(d) },
+                                  trailing: SwipeAct(icon: "forward", label: "today.skip", tint: NirColor.dim2) { Task { await doses.markSkipped(d, toasts: toasts) } })
                 }
                 if later.count > 4 {
                     KitHairline()

@@ -81,6 +81,7 @@ struct TrendsCard: View {
     @State private var metric: TrendMetric = Launch.value("-trend").flatMap(TrendMetric.init(rawValue:)) ?? .steps
     @State private var range: TrendRange = Launch.value("-range").flatMap(Int.init).flatMap(TrendRange.init(rawValue:)) ?? .week
     @State private var selected: Date?
+    @State private var reveal: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.dynamicTypeSize) private var size
     var reload = 0
@@ -102,10 +103,9 @@ struct TrendsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("trend.title").font(.display(22, relativeTo: .title3)).foregroundStyle(NirColor.ink).accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                rangeChips
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center) { titleText; Spacer(minLength: 8); rangeChips }
+                VStack(alignment: .leading, spacing: 4) { titleText; rangeChips }
             }
             metricPills
             VStack(alignment: .leading, spacing: 2) {
@@ -123,9 +123,17 @@ struct TrendsCard: View {
         .task(id: "\(metric.rawValue)-\(range.rawValue)-\(reload)") {
             selected = nil
             await vm.load(metric, range)
+            if !reduce {
+                reveal = 0
+                withAnimation(.easeOut(duration: 0.7)) { reveal = 1 }
+            }
         }
         .sensoryFeedback(.selection, trigger: picked?.date)
         .onChange(of: reload) { _, _ in vm.invalidate() }
+    }
+
+    private var titleText: some View {
+        Text("trend.title").font(.display(22, relativeTo: .title3)).foregroundStyle(NirColor.ink).accessibilityAddTraits(.isHeader)
     }
 
     private var caption: String {
@@ -140,7 +148,7 @@ struct TrendsCard: View {
             ForEach(TrendRange.allCases) { r in
                 Button { Haptic.selection(); withAnimation(reduce ? nil : .smooth(duration: 0.3)) { range = r } } label: {
                     Text(verbatim: r.label).font(.ui(12.5, .uiStrong, relativeTo: .caption)).foregroundStyle(range == r ? NirColor.onAccent : NirColor.dim2)
-                        .padding(.horizontal, 10).frame(minHeight: 30).background(range == r ? NirColor.ink : Color.clear, in: Capsule())
+                        .lineLimit(1).fixedSize().padding(.horizontal, 10).frame(minHeight: 30).background(range == r ? NirColor.ink : Color.clear, in: Capsule())
                         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).accessibilityAddTraits(range == r ? .isSelected : [])
@@ -148,20 +156,20 @@ struct TrendsCard: View {
         }
     }
 
+    /// Two columns of equal pills: nothing is ever cut off or hidden behind a scroll, and a long label (or a large text size) wraps to two lines.
     private var metricPills: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(TrendMetric.allCases) { m in
-                    Button { Haptic.selection(); withAnimation(reduce ? nil : .smooth(duration: 0.3)) { metric = m } } label: {
-                        Text(LocalizedStringKey(m.titleKey)).font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(metric == m ? NirColor.onAccent : NirColor.ink)
-                            .padding(.horizontal, 14).frame(minHeight: 36).background(metric == m ? NirColor.ink : NirColor.wash, in: Capsule())
-                            .frame(minHeight: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).accessibilityAddTraits(metric == m ? .isSelected : [])
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 8)], alignment: .leading, spacing: 8) {
+            ForEach(TrendMetric.allCases) { m in
+                Button { Haptic.selection(); withAnimation(reduce ? nil : .smooth(duration: 0.3)) { metric = m } } label: {
+                    Text(LocalizedStringKey(m.titleKey)).font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(metric == m ? NirColor.onAccent : NirColor.ink)
+                        .lineLimit(2).multilineTextAlignment(.center)
+                        .padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 40)
+                        .background(metric == m ? NirColor.ink : NirColor.wash, in: Capsule())
+                        .contentShape(Capsule())
                 }
+                .buttonStyle(.kitPress).accessibilityAddTraits(metric == m ? .isSelected : [])
             }
         }
-        .scrollClipDisabled()
     }
 
     @ViewBuilder private var chart: some View {
@@ -206,7 +214,7 @@ struct TrendsCard: View {
             .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { _ in AxisGridLine().foregroundStyle(NirColor.rule); AxisValueLabel().font(.ui(11)).foregroundStyle(NirColor.dim2) } }
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: range == .week ? 7 : 4)) { _ in AxisValueLabel(format: range == .week ? .dateTime.weekday(.narrow) : .dateTime.day().month(.abbreviated), centered: false).font(.ui(11)).foregroundStyle(NirColor.dim2) } }
             .frame(height: h)
-            .animation(reduce ? nil : .smooth(duration: 0.4), value: vm.points)
+            .mask(alignment: .leading) { GeometryReader { g in Rectangle().frame(width: g.size.width * reveal) } }
             .accessibilityLabel(Text(verbatim: L.t("trend.a11y", L.t(metric.titleKey), range.label)))
             .accessibilityValue(Text(verbatim: shown.map(valueText) ?? L.t("state.unknown")))
         }

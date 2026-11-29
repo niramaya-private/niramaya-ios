@@ -34,7 +34,7 @@ struct DoseSheet: View {
                     Button { doses.markTaken(dose, toasts: toasts); dismiss() } label: { Label("home.take_now", systemImage: "checkmark").frame(maxWidth: .infinity) }
                         .buttonStyle(.kit(.primary, fullWidth: true)).accessibilityIdentifier("sheet-take")
                     AdaptiveStack(spacing: 10) {
-                        Button { Task { await doses.markSkipped(dose) }; dismiss() } label: { Text("today.skip").frame(maxWidth: .infinity) }
+                        Button { Task { await doses.markSkipped(dose, toasts: toasts) }; dismiss() } label: { Text("today.skip").frame(maxWidth: .infinity) }
                             .buttonStyle(.kit(.secondary, fullWidth: true)).accessibilityIdentifier("sheet-skip")
                         Button { doses.snooze(dose, toasts: toasts); dismiss() } label: { Text("today.snooze").frame(maxWidth: .infinity) }
                             .buttonStyle(.kit(.secondary, fullWidth: true))

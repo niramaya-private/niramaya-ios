@@ -233,15 +233,18 @@ struct TimelineRow: View {
     var subtitle: String?
     var onToggle: (() -> Void)?
     var onOpen: (() -> Void)?
+    @State private var drawn = false
+    @Environment(\.nirSwiping) private var swiping
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         HStack(spacing: 4) {
-            Button { onToggle?() } label: { circle.frame(width: 44, height: 44).contentShape(Rectangle()) }
-                .buttonStyle(.plain).allowsHitTesting(mark == .pending || mark == .overdue)
+            Button { if !swiping { onToggle?() } } label: { circle.frame(width: 44, height: 44).contentShape(Rectangle()) }
+                .buttonStyle(.kitPress).allowsHitTesting(mark == .pending || mark == .overdue)
                 .accessibilityLabel(Text(verbatim: title)).accessibilityValue(Text(LocalizedStringKey(valueKey)))
                 .accessibilityHint(mark == .pending || mark == .overdue ? Text(L.t("dose.mark_taken_named", title)) : Text(verbatim: ""))
                 .accessibilityAddTraits(mark == .taken ? .isSelected : [])
-            Button { onOpen?() } label: {
+            Button { if !swiping { onOpen?() } } label: {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: title).font(.ui(16, .uiMedium, relativeTo: .callout)).foregroundStyle(mark == .taken || mark == .skipped ? NirColor.dim2 : NirColor.ink)
@@ -252,9 +255,14 @@ struct TimelineRow: View {
                     Spacer(minLength: 4)
                     if !dynamicSize.isAccessibilitySize { trailing }
                 }.contentShape(Rectangle())
-            }.buttonStyle(.plain).allowsHitTesting(onOpen != nil)
+            }.buttonStyle(.kitPress).allowsHitTesting(onOpen != nil)
         }
         .padding(.vertical, 6).frame(minHeight: 56)
+        .animation(reduce ? nil : .spring(duration: 0.35, bounce: 0.4), value: mark)
+        .onChange(of: mark) { _, m in
+            if m == .taken { drawn = false; withAnimation(reduce ? nil : .easeOut(duration: 0.28).delay(0.08)) { drawn = true } } else { drawn = false }
+        }
+        .onAppear { drawn = (mark == .taken) }
     }
 
     private var valueKey: String { switch mark { case .taken: "dose.taken"; case .overdue: "dose.missed"; case .skipped: "dose.skipped"; case .pending: "dose.later" } }
@@ -263,8 +271,9 @@ struct TimelineRow: View {
         ZStack {
             switch mark {
             case .taken:
-                Circle().fill(NirColor.accent).frame(width: 28, height: 28)
-                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(NirColor.onAccent)
+                Circle().fill(NirColor.accent).frame(width: 28, height: 28).transition(.scale(scale: 0.6).combined(with: .opacity))
+                CheckStroke().trim(from: 0, to: drawn ? 1 : 0).stroke(NirColor.onAccent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                    .frame(width: 12, height: 9).accessibilityHidden(true)
             case .overdue: Circle().strokeBorder(NirColor.ink, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 28, height: 28)
             case .skipped:
                 Circle().strokeBorder(NirColor.dim, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 28, height: 28)
@@ -285,6 +294,17 @@ struct TimelineRow: View {
     }
 }
 
+/// A check mark as a path, so it can be drawn with `trim`.
+struct CheckStroke: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.midY + r.height * 0.1))
+        p.addLine(to: CGPoint(x: r.width * 0.38, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        return p
+    }
+}
+
 // MARK: - List row
 
 /// The one list row: 56 high at least, a leading icon disc (or any leading view), title, subtitle, a trailing chip or chevron.
@@ -297,7 +317,7 @@ struct ListRow<Leading: View, Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        AdaptiveStack(spacing: 12, alignment: .center) {
+        HStack(spacing: 12) {
             leading
             VStack(alignment: .leading, spacing: 2) {
                 title.font(.ui(16, unread ? .uiStrong : .uiMedium, relativeTo: .callout)).foregroundStyle(NirColor.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
@@ -347,23 +367,34 @@ struct ChipTabs<T: Hashable>: View {
     @State private var contentWidth: CGFloat = 0
     @State private var viewWidth: CGFloat = 0
 
+    @Environment(\.dynamicTypeSize) private var dtype
+
+    private func chip(_ i: Int, wide: Bool) -> some View {
+        let on = options[i].0 == selection
+        return Button { if !on { Haptic.selection(); withAnimation(.smooth(duration: 0.2)) { selection = options[i].0 } } } label: {
+            Text(options[i].1).font(.ui(14.5, .uiStrong, relativeTo: .subheadline)).lineLimit(wide ? 2 : 1).multilineTextAlignment(.center)
+                .foregroundStyle(on ? NirColor.onAccent : NirColor.ink)
+                .padding(.horizontal, 14).padding(.vertical, wide ? 8 : 0).frame(maxWidth: wide ? .infinity : nil, minHeight: 44)
+                .background(on ? NirColor.ink : Color.clear, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(on ? NirColor.ink : NirColor.rule, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
+        }
+        .buttonStyle(.kitPress).id(i)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     var body: some View {
+        // At accessibility text sizes the tabs stack as full-width buttons, so no word is cut and nothing hides behind a sideways scroll.
+        if dtype.isAccessibilitySize {
+            VStack(spacing: 8) { ForEach(options.indices, id: \.self) { chip($0, wide: true) } }
+        } else { scrolling }
+    }
+
+    private var scrolling: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(options.indices, id: \.self) { i in
-                        let on = options[i].0 == selection
-                        Button { if !on { Haptic.selection(); withAnimation(.smooth(duration: 0.2)) { selection = options[i].0 } } } label: {
-                            Text(options[i].1).font(.ui(14.5, .uiStrong, relativeTo: .subheadline)).lineLimit(1)
-                                .foregroundStyle(on ? NirColor.onAccent : NirColor.ink)
-                                .padding(.horizontal, 14).frame(minHeight: 44)
-                                .background(on ? NirColor.ink : Color.clear, in: RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous).strokeBorder(on ? NirColor.ink : NirColor.rule, lineWidth: 1))
-                                .contentShape(RoundedRectangle(cornerRadius: NirRadius.control, style: .continuous))
-                        }
-                        .buttonStyle(.plain).id(i)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                    }
+                    ForEach(options.indices, id: \.self) { chip($0, wide: false) }
                 }
                 .padding(.horizontal, KitLayout.gutter)
                 .background(GeometryReader { g in Color.clear.preference(key: ChipTabsWidth.self, value: g.size.width) })

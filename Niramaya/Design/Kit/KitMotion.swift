@@ -110,3 +110,103 @@ extension ButtonStyle where Self == KitPressStyle {
 
 extension View {
 }
+
+// MARK: - Swipe actions on a row
+
+/// What a swipe does: a glyph and word revealed behind the row, and the thing that happens past the threshold.
+struct SwipeAct {
+    let icon: String
+    let label: LocalizedStringKey
+    var tint: Color = NirColor.accent
+    let run: () -> Void
+}
+
+/// Swipe a row right (leading) or left (trailing) to run its action. A row in a ScrollView, not a List, so this is a horizontal drag that
+/// only starts when the finger moves more sideways than up; a light tick marks the threshold; Reduce Motion keeps the action and drops the slide.
+/// Every swipe is also an accessibility action, so nothing is reachable only by swiping.
+struct NirSwipeRow: ViewModifier {
+    var leading: SwipeAct?
+    var trailing: SwipeAct?
+    @State private var dx: CGFloat = 0
+    @State private var armed = false
+    @State private var recent = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    private let threshold: CGFloat = 84
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.nirSwiping, recent)
+            .offset(x: reduce ? 0 : dx)
+            .background(alignment: dx >= 0 ? .leading : .trailing) { reveal }
+            .simultaneousGesture(DragGesture(minimumDistance: 18, coordinateSpace: .local)
+                .onChanged { g in
+                    guard abs(g.translation.width) > abs(g.translation.height) * 1.6 else { return }
+                    let w = g.translation.width
+                    guard (w > 0 && leading != nil) || (w < 0 && trailing != nil) else { return }
+                    recent = true
+                    dx = max(-140, min(140, w * 0.8))
+                    let now = abs(dx) >= threshold * 0.8
+                    if now != armed { armed = now; if now { Haptic.light() } }
+                }
+                .onEnded { g in
+                    let fire = abs(dx) >= threshold * 0.8
+                    let act = dx > 0 ? leading : trailing
+                    withAnimation(reduce ? nil : .spring(duration: 0.3, bounce: 0.2)) { dx = 0 }
+                    armed = false
+                    Task { try? await Task.sleep(for: .milliseconds(350)); recent = false }
+                    if fire { act?.run() }
+                })
+            .accessibilityAction(named: Text(leading?.label ?? "")) { leading?.run() }
+            .accessibilityAction(named: Text(trailing?.label ?? "")) { trailing?.run() }
+    }
+
+    @ViewBuilder private var reveal: some View {
+        let act = dx > 0 ? leading : trailing
+        if let act, abs(dx) > 4 {
+            Label { Text(act.label) } icon: { Image(systemName: act.icon) }
+                .font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(act.tint).lineLimit(1)
+                .padding(.horizontal, 14).opacity(min(1, Double(abs(dx)) / 60)).accessibilityHidden(true)
+        }
+    }
+}
+
+extension View {
+    func nirSwipe(leading: SwipeAct? = nil, trailing: SwipeAct? = nil) -> some View {
+        modifier(NirSwipeRow(leading: leading, trailing: trailing))
+    }
+}
+
+// MARK: - Entrance and bump
+
+/// A short, staggered fade-and-rise the first time a section appears. Skipped under Reduce Motion.
+struct NirEntrance: ViewModifier {
+    let index: Int
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown || reduce ? 1 : 0)
+            .offset(y: shown || reduce ? 0 : 10)
+            .onAppear {
+                guard !shown else { return }
+                withAnimation(.timingCurve(0.23, 1, 0.32, 1, duration: 0.28).delay(Double(min(index, 6)) * 0.04)) { shown = true }
+            }
+    }
+}
+
+extension View {
+    func nirEntrance(_ index: Int) -> some View { modifier(NirEntrance(index: index)) }
+
+    /// A small pop whenever `value` changes (a count on a badge or a dot).
+    func nirBump<V: Equatable>(_ value: V) -> some View {
+        keyframeAnimator(initialValue: 1.0, trigger: value) { v, s in v.scaleEffect(s) } keyframes: { _ in
+            KeyframeTrack { CubicKeyframe(1.35, duration: 0.12); SpringKeyframe(1.0, duration: 0.25, spring: .bouncy) }
+        }
+    }
+}
+
+private struct SwipingKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// True while a row is being swiped (and for a moment after), so the row's own tap does not also fire.
+    var nirSwiping: Bool { get { self[SwipingKey.self] } set { self[SwipingKey.self] = newValue } }
+}

@@ -30,9 +30,25 @@ struct Appointment: Decodable, Identifiable {
     let confirmation: String?
     let declineNote: String?
     let rescheduledFrom: Date?
+    /// The API's own word for the state (Requested, Confirmed, Declined, Rescheduled, Cancelled, Completed) and its text key. Older servers send neither.
+    let displayStatus: String?
+    let displayKey: String?
     /// The API keeps `status: "booked"` and says separately that the desk device checked the patient in.
     let checkedIn: Bool?
     var isCheckedIn: Bool { checkedIn == true }
+    /// The state as a tag: the API's display word when it sent one, else the older confirmation field.
+    var tag: (key: String, style: StatusTag.Style) {
+        if let w = displayStatus?.lowercased(), ["requested", "confirmed", "declined", "rescheduled", "cancelled", "completed"].contains(w) {
+            let style: StatusTag.Style = (w == "confirmed") ? .solid : (w == "declined" ? .outline : ((w == "requested" || w == "rescheduled") ? .dashed : .quiet))
+            return ("appt.disp.\(w)", style)
+        }
+        switch confirmation {
+        case "pending": return ("appt.pending", .dashed)
+        case "confirmed": return ("appt.confirmed", .solid)
+        case "declined": return ("appt.declined", .outline)
+        default: return ("state.unknown", .quiet)
+        }
+    }
     /// Still ahead of the patient: booked and not yet past, or checked in today (the visit is happening now).
     var isUpcoming: Bool { status == "booked" && (startsAt > Date() || (isCheckedIn && Calendar.current.isDateInToday(startsAt))) }
 }

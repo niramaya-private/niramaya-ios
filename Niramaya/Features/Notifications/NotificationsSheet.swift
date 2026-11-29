@@ -13,15 +13,22 @@ struct NotificationsSheet: View {
         return d.keys.sorted(by: >).map { ($0, d[$0]!.sorted { $0.createdAt > $1.createdAt }) }
     }
 
+    private var title: some View {
+        Text("notif.title").font(.display(26, relativeTo: .title2)).tracking(-0.3).foregroundStyle(NirColor.ink).lineLimit(1).fixedSize(horizontal: true, vertical: false).accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var markAll: some View {
+        if store.unread > 0 {
+            Button { Haptic.selection(); store.markAllRead() } label: { Text("notif.mark_all").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).lineLimit(1).fixedSize().frame(minHeight: 44) }
+                .buttonStyle(.kitPress)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("notif.title").font(.display(26, relativeTo: .title2)).tracking(-0.3).foregroundStyle(NirColor.ink).accessibilityAddTraits(.isHeader)
-                Spacer()
-                if store.unread > 0 {
-                    Button { Haptic.selection(); store.markAllRead() } label: { Text("notif.mark_all").font(.ui(14, .uiStrong, relativeTo: .subheadline)).foregroundStyle(NirColor.accent).frame(minHeight: 44) }
-                        .buttonStyle(.plain)
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) { title; Spacer(minLength: 8); markAll }
+                VStack(alignment: .leading, spacing: 0) { title; markAll }
             }
             if !store.loaded {
                 VStack(spacing: 10) { ForEach(0..<3, id: \.self) { _ in NirSkeletonCard(height: 64) } }
@@ -88,7 +95,8 @@ struct NotificationsSheet: View {
             }
             .padding(.vertical, 12).frame(minHeight: 56).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.kitPress)
+        .nirSwipe(leading: n.unread ? SwipeAct(icon: "checkmark.circle", label: "notif.mark_read") { Haptic.light(); store.markRead(n.id) } : nil)
         .accessibilityLabel(Text(verbatim: (n.unread ? L.t("messages.a11y.unread") + ". " : "") + n.text))
     }
 
@@ -103,6 +111,8 @@ struct NotificationsSheet: View {
         case "appointment": app.care = .appointments; app.tab = 2      // Care opens the appointments screen
         case "task", "referral": app.tab = 2; app.careLink = screen   // Care, then the tasks or referrals screen
         case "refill": app.tab = 1; app.careLink = screen            // Medicines, then Refill requests
+        case "prescription": app.care = .prescriptions; app.tab = 2; app.careLink = "records"   // Care, Your records, Prescriptions
+        case "records": app.care = n.kind == "result_released" ? .results : .records; app.tab = 2; app.careLink = "records"
         case "update": break                                         // a doctor update: its words are the notification, there is no screen
         default: break
         }

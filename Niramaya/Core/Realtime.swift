@@ -8,6 +8,8 @@ enum RealtimeEvent {
     case badge(Badges)
     case appointment(AppointmentUpdate)
     case notification(AppNotification)
+    /// The doctor signed a prescription, released a result, answered a refill or changed a task: refetch what shows it.
+    case prescriptionUpdate, resultUpdate, refillUpdate, taskUpdate
     /// The socket was down and may have missed frames (a reconnect, or the server could not replay): refetch what is on screen.
     case resync
 }
@@ -176,6 +178,10 @@ final class RealtimeClient {
         case "appointment.update": if let a = try? d.decode(AppointmentUpdate.self, from: payload) { emit(.appointment(a)) }
         case "notification.new":
             if let n = try? d.decode(AppNotification.self, from: payload) { notifications?.apply(n); emit(.notification(n)) }
+        case "prescription.update": emit(.prescriptionUpdate)
+        case "result.update": emit(.resultUpdate)
+        case "refill.update": emit(.refillUpdate)
+        case "task.update": emit(.taskUpdate)
         default: break   // referral_update and other doctor-only frames are not sent to patients; unknown types are ignored
         }
     }

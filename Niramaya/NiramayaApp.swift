@@ -40,7 +40,7 @@ struct NiramayaApp: App {
                 .background(NirColor.background)
                 .modifier(CalmMotion())
                 .onChange(of: phase) { _, p in
-                    if p == .background { toasts.flush() }
+                    if p == .background { toasts.flush(); doses.flushPending(toasts: toasts) }
                     if p == .active, session.user != nil { messages.startPolling { app.offline }; badges.startPolling { app.offline }; realtime.start() }
                     if p != .active { messages.stopPolling(); badges.stopPolling(); realtime.stop() }
                     if p == .active, session.user != nil { Task { await HealthSyncCenter.shared.syncOnOpen(app) } }
@@ -203,6 +203,7 @@ struct MainTabs: View {
             Tab("tab.more", systemImage: "ellipsis", value: 4) { MoreView() }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .sensoryFeedback(.selection, trigger: app.tab)
         .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 96).allowsHitTesting(true) }
         .nirSheet(isPresented: $app.showShare, detents: [.medium, .large]) { ShareSheet() }
         .fullScreenCover(isPresented: $app.showAsk) { AskScreen() }

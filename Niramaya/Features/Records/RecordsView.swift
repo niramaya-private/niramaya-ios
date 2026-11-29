@@ -104,6 +104,7 @@ struct RecordsView: View {
             if Launch.open == "visit" { openVisit = vm.visits.first }
         }
         .refreshable { await vm.load(); await rx.load() }
+        .onRealtime { e in switch e { case .prescriptionUpdate, .resultUpdate, .notification, .resync: await vm.load(); await rx.load(); default: break } }
     }
 
     // MARK: visits

@@ -60,7 +60,7 @@ struct CareHomeView: View {
         .nirSheet(item: $detail) { d in CareSheet(detail: d) { detail = nil } }
         .task { await load() }
         .refreshable { await load() }
-        .onRealtime { e in switch e { case .appointment, .notification, .resync: await load(); default: break } }
+        .onRealtime { e in switch e { case .appointment, .notification, .taskUpdate, .refillUpdate, .prescriptionUpdate, .resultUpdate, .resync: await load(); default: break } }
         .onChange(of: app.care) { _, c in consume(c) }
         .onChange(of: app.careLink) { _, _ in consumeLink() }
         .onAppear { consume(app.care) }
@@ -68,7 +68,7 @@ struct CareHomeView: View {
 
     /// A deep link or a launch flag chose a part of Care: go there, then forget it so the tab opens on the overview next time.
     private func consumeLink() {
-        switch app.careLink { case "task": route = .tasks; case "referral": route = .referrals; default: return }
+        switch app.careLink { case "task": route = .tasks; case "referral": route = .referrals; case "records": route = .records; default: return }
         app.careLink = nil
     }
 
@@ -115,6 +115,7 @@ struct CareHomeView: View {
 
     private func apptState(_ a: Appointment) -> String {
         if a.isCheckedIn { return L.t("care2.appt.checked_in") }
+        if a.displayStatus != nil { return L.t(a.tag.key) }
         return a.confirmation == "pending" ? L.t("care2.appt.pending") : L.t("care2.appt.confirmed")
     }
 
@@ -129,7 +130,7 @@ struct CareHomeView: View {
                     Text(verbatim: a.startsAt.formatted(.dateTime.day().locale(L.locale))).font(.nir(.mono, size: 22, relativeTo: .title3)).foregroundStyle(NirColor.ink)
                     Text(verbatim: a.startsAt.formatted(.dateTime.month(.abbreviated).locale(L.locale)).uppercased()).font(.ui(11, .uiStrong, relativeTo: .caption2)).foregroundStyle(NirColor.dim)
                 }
-                .frame(width: 54, height: 58).background(NirColor.mintSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .fixedSize().padding(.horizontal, 8).frame(minWidth: 54, minHeight: 58).background(NirColor.mintSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: a.doctor ?? L.t("appt.title")).font(.ui(16, .uiStrong, relativeTo: .callout)).foregroundStyle(NirColor.ink).lineLimit(2)
                     Text(verbatim: "\(Fmt.weekdayDayMonth(a.startsAt)), \(Fmt.time(a.startsAt))").font(.ui(14, relativeTo: .subheadline)).foregroundStyle(NirColor.dim2)
