@@ -51,7 +51,7 @@ struct NotificationsSheet: View {
             }
         }
         .padding(.horizontal, KitLayout.gutter).padding(.top, 28)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task { if !store.loaded { await store.load() } }
     }
 
