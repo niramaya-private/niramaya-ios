@@ -17,6 +17,9 @@ final class DoseStore {
 
     func load(offline: Bool) async {
         error = nil
+        #if DEBUG
+        if let n = Launch.value("-fakedoses").flatMap(Int.init) { if !loaded { loadFake(n) }; loaded = true; return }
+        #endif
         if offline { restoreCache(); loaded = true; return }
         do {
             today = try await APIClient.shared.get("/api/patients/me/doses", as: [Dose].self)
@@ -29,6 +32,20 @@ final class DoseStore {
         catch { self.error = (error as? APIError).map { L.error($0.code, fallback: $0.message) } ?? error.localizedDescription }
         loaded = true
     }
+
+    #if DEBUG
+    /// `-fakedoses N`: N made up doses spread over today (every other one already due), nothing goes to the server.
+    private func loadFake(_ n: Int) {
+        let start = Calendar.current.startOfDay(for: Date())
+        let names = ["Metformin", "Amlodipine", "Vitamin D3", "Atorvastatin", "Aspirin", "Pantoprazole", "Losartan", "Calcium", "Iron", "Omega 3", "Levothyroxine", "Folic acid"]
+        today = (0..<n).map { i in
+            let at = i % 2 == 0 ? Date().addingTimeInterval(Double(-10 + i) * 60) : start.addingTimeInterval(Double(8 + i * 2) * 3600)
+            return Dose(medicationId: "fake-\(i)", name: names[i % names.count], doseText: "\(250 + i * 10) mg", scheduledAt: at, status: "pending")
+        }
+        meds = []
+        week = [DayDoses(day: Date(), doses: today)]
+    }
+    #endif
 
     private func loadWeek() async {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = Config.tz
@@ -61,31 +78,73 @@ final class DoseStore {
 
     func due(_ d: Dose) -> Date { d.scheduledAt.addingTimeInterval(Double(snoozeMinutes[d.id] ?? 0) * 60) }
 
-    /// Shows taken now, tells the server in 5 seconds unless Undo is tapped.
+    /// Doses waiting out their 5 second Undo window, each with its own timer so any number can be ticked, in any order.
+    private var pendingSends: [String: Task<Void, Never>] = [:]
+    /// A debug-only delay for every server call (`-slowapi <ms>`), to watch optimistic state under a slow API.
+    private func slowDown() async {
+        #if DEBUG
+        if let ms = Launch.value("-slowapi").flatMap(Int.init) { try? await Task.sleep(for: .milliseconds(ms)) }
+        #endif
+    }
+    private var fake: Bool { Launch.value("-fakedoses") != nil }
+
+    /// Shows taken now, tells the server in 5 seconds unless Undo is tapped. Safe to call again for the same dose (it is ignored).
     func markTaken(_ d: Dose, toasts: ToastCenter) {
+        guard isOpen(d), pendingSends[d.id] == nil else { return }
         Haptic.success()
         optimistic[d.id] = "taken"
         // Written to disk at once: if the app is closed inside the 5 second Undo window, the next launch still sends it.
-        let pending = PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: "taken")
-        enqueue(pending)
-        toasts.deferred(L.t("dose.toast_taken", d.name), undo: { [weak self] in self?.optimistic[d.id] = nil; self?.dequeue(pending) }) { [weak self] in
-            Task { @MainActor in await self?.send(d, "taken") }
+        enqueue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: "taken"))
+        pendingSends[d.id] = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, let self else { return }
+            self.pendingSends[d.id] = nil
+            await self.send(d, "taken", toasts: toasts)
         }
+        toasts.undoable(L.t("dose.toast_taken", d.name)) { [weak self] in self?.undoTaken(d) }
     }
 
-    func markSkipped(_ d: Dose) async { Haptic.light(); optimistic[d.id] = "skipped"; await send(d, "skipped") }
+    func isOpen(_ d: Dose) -> Bool { let s = status(d); return s == "pending" || s == "missed" }
 
-    private func send(_ d: Dose, _ status: String) async {
+    private func undoTaken(_ d: Dose) {
+        pendingSends[d.id]?.cancel(); pendingSends[d.id] = nil
+        optimistic[d.id] = nil
+        dequeue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: "taken"))
+    }
+
+    /// The app is going to the background: send everything still waiting out its Undo window now.
+    func flushPending(toasts: ToastCenter) {
+        let waiting = today.filter { pendingSends[$0.id] != nil }
+        for d in waiting { pendingSends[d.id]?.cancel(); pendingSends[d.id] = nil; Task { await send(d, "taken", toasts: toasts) } }
+    }
+
+    func markSkipped(_ d: Dose, toasts: ToastCenter? = nil) async {
+        guard isOpen(d) else { return }
+        Haptic.light(); optimistic[d.id] = "skipped"
+        await send(d, "skipped", toasts: toasts)
+    }
+
+    private func send(_ d: Dose, _ status: String, toasts: ToastCenter?) async {
+        let p = PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: status)
+        if fake { await slowDown(); dequeue(p); return }   // debug: keep the local state, nothing goes to the server
         do {
+            await slowDown()
             try await APIClient.shared.fire("POST", "/api/patients/me/doses", body: ["medication_id": d.medicationId, "scheduled_at": JSON.iso(d.scheduledAt), "status": status])
-            dequeue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: status))
+            dequeue(p)
+            // Reload first, then drop the local state, so the row never flashes back to pending between the two.
+            if let fresh = try? await APIClient.shared.get("/api/patients/me/doses", as: [Dose].self) {
+                today = fresh; cache(fresh)
+                if let i = week.indices.last { week[i] = DayDoses(day: week[i].day, doses: fresh) }
+            }
             optimistic[d.id] = nil
-            today = (try? await APIClient.shared.get("/api/patients/me/doses", as: [Dose].self)) ?? today
-            cache(today)
-            if let i = week.indices.last { week[i] = DayDoses(day: week[i].day, doses: today) }
         } catch let e as APIError where e.code == "NETWORK_ERROR" {
-            enqueue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: status))
-        } catch { dequeue(PendingDose(medicationId: d.medicationId, scheduledAt: JSON.iso(d.scheduledAt), status: status)); optimistic[d.id] = nil; self.error = (error as? APIError).map { L.error($0.code, fallback: $0.message) } ?? error.localizedDescription }
+            enqueue(p)   // stays shown as done, goes out when the network is back
+        } catch {
+            // The server said no: roll back, and say so.
+            dequeue(p); optimistic[d.id] = nil
+            Haptic.warning()
+            toasts?.say(L.t("dose.toast_failed", d.name))
+        }
     }
 
     func snooze(_ d: Dose, toasts: ToastCenter) {

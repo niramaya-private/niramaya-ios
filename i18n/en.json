@@ -1170,5 +1170,6 @@
   "meds2.missed": "Missed earlier",
   "meds2.skip_all": "Mark all as skipped",
   "meds2.show_more": "Show %lld more",
-  "meds2.show_less": "Show less"
+  "meds2.show_less": "Show less",
+  "dose.toast_failed": "Could not save %@. Try again."
 }

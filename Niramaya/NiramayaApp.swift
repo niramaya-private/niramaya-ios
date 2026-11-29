@@ -40,7 +40,7 @@ struct NiramayaApp: App {
                 .background(NirColor.background)
                 .modifier(CalmMotion())
                 .onChange(of: phase) { _, p in
-                    if p == .background { toasts.flush() }
+                    if p == .background { toasts.flush(); doses.flushPending(toasts: toasts) }
                     if p == .active, session.user != nil { messages.startPolling { app.offline }; badges.startPolling { app.offline }; realtime.start() }
                     if p != .active { messages.stopPolling(); badges.stopPolling(); realtime.stop() }
                     if p == .active, session.user != nil { Task { await HealthSyncCenter.shared.syncOnOpen(app) } }

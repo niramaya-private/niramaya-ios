@@ -235,6 +235,16 @@ final class ToastCenter {
         task = Task { try? await Task.sleep(for: .seconds(5)); if !Task.isCancelled { flush() } }
     }
 
+    /// A toast with Undo whose work is already running somewhere else (the dose store keeps one timer per dose).
+    /// A new one replaces the one on screen, it never cancels the earlier work.
+    func undoable(_ text: String, undo: @escaping () -> Void) {
+        task?.cancel()
+        let c = commit; commit = nil; c?()   // a waiting deferred action (not a dose) still runs
+        let t = Entry(text: text, undoable: true)
+        current = t; onUndo = undo
+        task = Task { try? await Task.sleep(for: .seconds(5)); if !Task.isCancelled, current?.id == t.id { current = nil; onUndo = nil } }
+    }
+
     func undo() {
         task?.cancel(); commit = nil; current = nil
         let u = onUndo; onUndo = nil
