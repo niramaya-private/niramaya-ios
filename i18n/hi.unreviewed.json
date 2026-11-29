@@ -838,5 +838,9 @@
  "qr.not_allowed",
  "share.scope.read",
  "share.scope.write",
- "share.scope.record"
+ "share.scope.record",
+ "health.steps_unreadable",
+ "health.steps_compare",
+ "health.sync_result",
+ "health.sync_failed"
 ]
