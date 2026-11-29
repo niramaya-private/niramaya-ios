@@ -842,5 +842,16 @@
  "health.steps_unreadable",
  "health.steps_compare",
  "health.sync_result",
- "health.sync_failed"
+ "health.sync_failed",
+ "notif.kind.doctor_update",
+ "notif.kind.refill_decided",
+ "notif.kind.appointment_booked",
+ "notif.kind.appointment_confirmed",
+ "notif.kind.appointment_declined",
+ "notif.kind.appointment_rescheduled",
+ "notif.kind.appointment_cancelled",
+ "notif.kind.task_assigned",
+ "notif.kind.referral_update",
+ "notif.kind.summary_released",
+ "notif.kind.other"
 ]

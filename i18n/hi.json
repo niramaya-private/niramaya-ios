@@ -1087,5 +1087,16 @@
   "health.steps_unreadable": "Niramaya ने Apple Health से कोई कदम नहीं पढ़े। अगर आपने कदम बंद किए हैं, तो सेटिंग्स, Health, डेटा एक्सेस और डिवाइस, Niramaya खोलकर कदम चालू करें। iPhone ऐप्स को नहीं बताता कि कौन से प्रकार बंद हैं।",
   "health.steps_compare": "आज के कदम: Apple Health में %@, आपके डॉक्टर को भेजे गए %@।",
   "health.sync_result": "पिछला सिंक: %lld नए, %lld अपडेट, %lld पहले से भेजे हुए।",
-  "health.sync_failed": "सिंक पूरा नहीं हुआ: %lld रीडिंग फिर से भेजी जाएँगी।"
+  "health.sync_failed": "सिंक पूरा नहीं हुआ: %lld रीडिंग फिर से भेजी जाएँगी।",
+  "notif.kind.doctor_update": "%1$@ ने आपको अपडेट भेजा: %2$@",
+  "notif.kind.refill_decided": "%1$@ ने %2$@ के रीफ़िल अनुरोध का जवाब दिया",
+  "notif.kind.appointment_booked": "%1$@ ने %2$@ के लिए अपॉइंटमेंट बुक किया",
+  "notif.kind.appointment_confirmed": "%1$@ ने %2$@ की आपकी अपॉइंटमेंट की पुष्टि की",
+  "notif.kind.appointment_declined": "%1$@ %2$@ की आपकी अपॉइंटमेंट नहीं ले सके",
+  "notif.kind.appointment_rescheduled": "%1$@ ने अपॉइंटमेंट %2$@ पर ले जाने को कहा",
+  "notif.kind.appointment_cancelled": "%1$@ ने %2$@ की अपॉइंटमेंट रद्द की",
+  "notif.kind.task_assigned": "%1$@ ने आपको एक काम दिया: %2$@",
+  "notif.kind.referral_update": "आपका एक रेफ़रल बदला है",
+  "notif.kind.summary_released": "आपका विज़िट सारांश तैयार है",
+  "notif.kind.other": "आपके लिए एक नया अपडेट है"
 }

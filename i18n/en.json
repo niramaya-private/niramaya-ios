@@ -1087,5 +1087,16 @@
   "health.steps_unreadable": "Niramaya has not read any steps from Apple Health. If you turned Steps off, open Settings, Health, Data Access and Devices, Niramaya, and turn Steps on. iPhone does not tell apps which types are off.",
   "health.steps_compare": "Steps today: %@ in Apple Health, %@ sent to your doctor.",
   "health.sync_result": "Last sync: %lld new, %lld updated, %lld already sent.",
-  "health.sync_failed": "Sync did not finish: %lld readings will be tried again."
+  "health.sync_failed": "Sync did not finish: %lld readings will be tried again.",
+  "notif.kind.doctor_update": "%1$@ sent you an update: %2$@",
+  "notif.kind.refill_decided": "%1$@ answered your refill request for %2$@",
+  "notif.kind.appointment_booked": "%1$@ booked an appointment for %2$@",
+  "notif.kind.appointment_confirmed": "%1$@ confirmed your appointment on %2$@",
+  "notif.kind.appointment_declined": "%1$@ could not take your appointment on %2$@",
+  "notif.kind.appointment_rescheduled": "%1$@ asked to move the appointment to %2$@",
+  "notif.kind.appointment_cancelled": "%1$@ cancelled the appointment on %2$@",
+  "notif.kind.task_assigned": "%1$@ gave you a task: %2$@",
+  "notif.kind.referral_update": "One of your referrals changed",
+  "notif.kind.summary_released": "Your visit summary is ready",
+  "notif.kind.other": "You have a new update"
 }
