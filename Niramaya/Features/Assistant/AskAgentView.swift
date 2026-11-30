@@ -51,11 +51,13 @@ struct AskAgentView: View {
             if Launch.value("-askdemo") == "sleeping" { mascot.sleepNow() }
             if let t = Launch.value("-asktype") { text = t; typing = true; focused = true }
             #endif
+            Task { try? await Task.sleep(for: .milliseconds(450)); await vm.greet() }
             while !Task.isCancelled {
                 asleep = mascot.asleep && vm.phase == .idle && !vm.recording && !typing
                 try? await Task.sleep(for: .milliseconds(500))
             }
         }
+        .onDisappear { vm.greeted = false }
         .onChange(of: text) { _, _ in if typing { mascot.keystroke() } }
         .onChange(of: focused) { _, f in if !f && text.trimmingCharacters(in: .whitespaces).isEmpty { typing = false } }
     }
@@ -219,7 +221,7 @@ struct AskAgentView: View {
     private var buttons: some View {
         HStack(spacing: 30) {
             sideButton("keyboard", "ask.agent.keyboard", id: "agent-keyboard") {
-                Haptic.selection(); typing = true; focused = true
+                Haptic.selection(); vm.stopSpeaking(); typing = true; focused = true
             }
             mic
             sideButton("text.bubble", "ask.agent.chat", id: "agent-chat") { Haptic.selection(); focused = false; openChat() }
