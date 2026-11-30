@@ -81,6 +81,13 @@ final class AskVM: NSObject, AVSpeechSynthesizerDelegate {
     private var recordStart = Date()
     private var heardSpeech = false
     private var silentSince: Date?
+    private var recent: [Double] = []
+    /// The recorded welcome (Sarvam voice, Hindi) played once each time the Ask screen opens.
+    var greeted = false
+    private var greetPlayer: AVAudioPlayer?
+    private var floorLevel = 0.06
+    private var voicedTicks = 0
+    private var lastVoice: Date?
     private var onEmergency: ((String) -> Void)?
     private var spokenLength = 1
     private var revealTask: Task<Void, Never>?
@@ -210,7 +217,7 @@ final class AskVM: NSObject, AVSpeechSynthesizerDelegate {
         do {
             try recorder.start()
             recording = true; paused = false; phase = .listening; recordStart = Date(); recordSeconds = 0
-            heardSpeech = false; silentSince = nil
+            heardSpeech = false; silentSince = nil; recent = []; floorLevel = 0.06; voicedTicks = 0; lastVoice = nil
             bars = Array(repeating: 0, count: bars.count)
             startMeter(); Haptic.light()
         } catch { turns.append(AskTurn(question: "", outcome: .error, message: error.localizedDescription)); phase = .error; voiceMode = false }
@@ -267,6 +274,21 @@ final class AskVM: NSObject, AVSpeechSynthesizerDelegate {
         await startRecording()
     }
 
+    /// Plays the recorded welcome, then starts listening hands free. Any touch on the microphone, the close button or a typed question cuts it short.
+    func greet() async {
+        guard !greeted, readAloud, !recording, !busy, turns.isEmpty else { return }
+        greeted = true
+        guard let url = Bundle.main.url(forResource: "greeting_hi", withExtension: "m4a"), let p = try? AVAudioPlayer(contentsOf: url) else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        greetPlayer = p; syntheticVoice = true; speaking = true; phase = .speaking
+        guard p.play() else { greetPlayer = nil; speaking = false; syntheticVoice = false; phase = .idle; return }
+        while p.isPlaying, greetPlayer === p { try? await Task.sleep(for: .milliseconds(100)) }
+        guard greetPlayer === p else { return }   // cut short by the person
+        greetPlayer = nil; speaking = false; syntheticVoice = false; phase = .idle
+        await enterVoiceMode()
+    }
+
     func exitVoiceMode() {
         voiceMode = false
         stopSpeaking()
@@ -316,6 +338,7 @@ final class AskVM: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     func stopSpeaking() {
+        if greetPlayer != nil { greetPlayer?.stop(); greetPlayer = nil; syntheticVoice = false }
         speaker.stop(); synth.stopSpeaking(at: .immediate)
         speaking = false; speakingTurn = nil; speakProgress = 0; syntheticVoice = false
         if !recording { stopMeter(); if phase == .speaking { phase = .idle } }
@@ -359,12 +382,28 @@ final class AskVM: NSObject, AVSpeechSynthesizerDelegate {
         bars.removeFirst(); bars.append(level)
     }
 
-    /// Hands free: once the person has spoken and then gone quiet, send what was said.
+    /// Hands free: send only after the person has really spoken and then stayed quiet for a good while.
+    /// Speech is judged against the room's own noise floor and a short peak window, so breathing, a pause between
+    /// words or a quiet voice does not end the turn. A short thought gets more time than a long one.
     private func watchSilence() {
-        if level > 0.12 { heardSpeech = true; silentSince = nil }
-        else if heardSpeech {
-            if silentSince == nil { silentSince = Date() }
-            else if Date().timeIntervalSince(silentSince!) > 1.6 { silentSince = nil; Task { await finishRecording(cancel: false) } }
+        recent.append(level); if recent.count > 6 { recent.removeFirst() }
+        let peak = recent.max() ?? 0
+        floorLevel = min(max(0.02, floorLevel), 0.15)
+        if !heardSpeech { floorLevel = min(floorLevel, max(0.02, peak)) }
+        let threshold = max(0.10, floorLevel * 2 + 0.05)
+        let now = Date()
+        if peak > threshold {
+            voicedTicks += 1; lastVoice = now
+            if voicedTicks >= 6 { heardSpeech = true }   // about a third of a second of real speech
+            silentSince = nil
+        } else if heardSpeech {
+            if silentSince == nil { silentSince = lastVoice ?? now }
+            let spoke = Double(voicedTicks) / 20
+            let gap = spoke < 2 ? 4.0 : 3.0
+            if now.timeIntervalSince(silentSince!) > gap { silentSince = nil; Task { await finishRecording(cancel: false) } }
+        } else if recordSeconds >= 20 {
+            // nobody spoke: stop listening quietly instead of sending noise
+            voiceMode = false; Task { await finishRecording(cancel: true) }
         }
     }
 
