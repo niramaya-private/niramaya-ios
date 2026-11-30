@@ -1286,5 +1286,16 @@
   "appt.cancel.yes": "Cancel this visit",
   "appt.keep": "Keep the visit",
   "dose.skip_named": "Skip %@",
-  "privacy.revoke_named": "Revoke access now, %@"
+  "privacy.revoke_named": "Revoke access now, %@",
+  "ask.agent.greeting": "Namaste, %@. What would you like to know?",
+  "ask.agent.greeting.noname": "Namaste. What would you like to know?",
+  "ask.agent.ready": "Tap the microphone and ask me anything",
+  "ask.agent.listening": "I'm listening",
+  "ask.agent.typing": "Go ahead and type, I'm reading along",
+  "ask.agent.sleeping": "Resting. Tap the microphone when you need me",
+  "ask.agent.mic.start": "Tap to talk",
+  "ask.agent.mic.send": "Done speaking, send",
+  "ask.agent.mic.interrupt": "Stop and talk",
+  "ask.agent.keyboard": "Type a question",
+  "ask.agent.chat": "Open the conversation"
 }

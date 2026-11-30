@@ -1286,5 +1286,16 @@
   "appt.cancel.yes": "यह विज़िट रद्द करें",
   "appt.keep": "विज़िट बनाए रखें",
   "dose.skip_named": "%@ छोड़ें",
-  "privacy.revoke_named": "अभी पहुँच रद्द करें, %@"
+  "privacy.revoke_named": "अभी पहुँच रद्द करें, %@",
+  "ask.agent.greeting": "नमस्ते, %@। आप क्या जानना चाहेंगे?",
+  "ask.agent.greeting.noname": "नमस्ते। आप क्या जानना चाहेंगे?",
+  "ask.agent.ready": "माइक दबाइए और मुझसे कुछ भी पूछिए",
+  "ask.agent.listening": "मैं सुन रही हूँ",
+  "ask.agent.typing": "लिखिए, मैं साथ-साथ पढ़ रही हूँ",
+  "ask.agent.sleeping": "आराम कर रही हूँ। ज़रूरत हो तो माइक दबाइए",
+  "ask.agent.mic.start": "बोलने के लिए दबाइए",
+  "ask.agent.mic.send": "बोल लिया, भेजिए",
+  "ask.agent.mic.interrupt": "रोकिए और बोलिए",
+  "ask.agent.keyboard": "सवाल लिखिए",
+  "ask.agent.chat": "बातचीत खोलिए"
 }
