@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 struct APIError: Error, LocalizedError {
     let code: String
@@ -27,12 +28,20 @@ enum JSON {
         return parts.enumerated().map { $0.offset == 0 ? String($0.element) : $0.element.prefix(1).uppercased() + $0.element.dropFirst() }.joined()
     }
 
+    /// Field names repeat on every row: convert each one once.
+    private static let keyCache = OSAllocatedUnfairLock(initialState: [String: String]())
+
     static let decoder: JSONDecoder = {
         let d = JSONDecoder()
         // Keys that look like data (ids, source keys) are dictionary keys, not fields: leave them alone.
         d.keyDecodingStrategy = .custom { keys in
             let k = keys.last!.stringValue
-            return AnyKey(stringValue: (k.contains(":") || k.contains("-") || k.contains("|")) ? k : camel(k))!
+            return AnyKey(stringValue: keyCache.withLock { c in
+                if let hit = c[k] { return hit }
+                let v = (k.contains(":") || k.contains("-") || k.contains("|")) ? k : camel(k)
+                if c.count < 4096 { c[k] = v }
+                return v
+            })!
         }
         d.dateDecodingStrategy = .custom { dec in
             let s = try dec.singleValueContainer().decode(String.self)
@@ -42,13 +51,55 @@ enum JSON {
         return d
     }()
 
+    /// Parses the API's timestamps without building a formatter or running a regex per value (a list of rows has hundreds).
+    /// Handles `2026-11-30T08:30:00.123456+05:30`, `...Z` and no fraction; anything else falls back to the slow path.
     static func parseDate(_ raw: String) -> Date? {
+        if let d = fastDate(raw) { return d }
         let s = raw.replacingOccurrences(of: #"(\.\d{3})\d+"#, with: "$1", options: .regularExpression)
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         if let d = f.date(from: s) { return d }
         f.formatOptions = [.withInternetDateTime]
         return f.date(from: s)
+    }
+
+    private static func fastDate(_ raw: String) -> Date? {
+        var raw = raw
+        return raw.withUTF8 { b -> Date? in
+            let n = b.count
+            guard n >= 20 else { return nil }
+            func d2(_ i: Int) -> Int? { let a = Int(b[i]) - 48, c = Int(b[i + 1]) - 48; return (0...9).contains(a) && (0...9).contains(c) ? a * 10 + c : nil }
+            guard let y1 = d2(0), let y2 = d2(2), b[4] == 45, let mo = d2(5), b[7] == 45, let dd = d2(8), b[10] == 84 || b[10] == 32,
+                  let hh = d2(11), b[13] == 58, let mi = d2(14), b[16] == 58, let ss = d2(17) else { return nil }
+            var i = 19
+            var frac = 0.0
+            if i < n, b[i] == 46 {
+                i += 1
+                var scale = 0.1
+                while i < n, (48...57).contains(b[i]) { frac += Double(Int(b[i]) - 48) * scale; scale /= 10; i += 1 }
+            }
+            var offset = 0
+            if i < n, b[i] == 90 { i += 1 }
+            else if i + 5 < n + 0, b[i] == 43 || b[i] == 45 {
+                let sign = b[i] == 45 ? -1 : 1
+                guard let oh = d2(i + 1) else { return nil }
+                var om = 0
+                if i + 3 < n, b[i + 3] == 58 { guard let m = d2(i + 4) else { return nil }; om = m; i += 6 }
+                else if let m = d2(i + 3) { om = m; i += 5 }
+                else { return nil }
+                offset = sign * (oh * 3600 + om * 60)
+            } else { return nil }
+            guard i == n, (1...12).contains(mo), (1...31).contains(dd), hh < 24, mi < 60, ss < 61 else { return nil }
+            // Days since 1970-01-01 (proleptic Gregorian, Howard Hinnant's civil-from-days inverse).
+            let year = y1 * 100 + y2
+            let y = mo <= 2 ? year - 1 : year
+            let era = (y >= 0 ? y : y - 399) / 400
+            let yoe = y - era * 400
+            let doy = (153 * (mo + (mo > 2 ? -3 : 9)) + 2) / 5 + dd - 1
+            let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+            let days = era * 146097 + doe - 719468
+            return Date(timeIntervalSince1970: Double(days * 86400 + hh * 3600 + mi * 60 + ss - offset) + frac)
+        }
     }
 
     static func iso(_ d: Date) -> String {
@@ -137,12 +188,36 @@ actor APIClient {
         return APIError(code: status >= 500 ? "SERVER_UNREACHABLE" : "UNKNOWN", message: "", status: status)
     }
 
+    /// Identical GETs that overlap (two screens asking for the badges at launch) share one request. Any write forgets them,
+    /// so a read that starts after a write never joins a read that started before it.
+    private var inflight: [String: Task<Data, Error>] = [:]
+
     private func perform(_ method: String, _ path: String, body: Data?, contentType: String?, auth: Bool, retry: Bool) async throws -> Data {
+        guard method == "GET", body == nil, auth, retry else {
+            if method != "GET" { inflight.removeAll() }
+            return try await performOnce(method, path, body: body, contentType: contentType, auth: auth, retry: retry)
+        }
+        let key = L.code + path
+        if let t = inflight[key] { return try await joined(t) }
+        let t = Task { try await self.performOnce(method, path, body: body, contentType: contentType, auth: auth, retry: retry) }
+        inflight[key] = t
+        defer { if inflight[key] == t { inflight[key] = nil } }
+        return try await joined(t)
+    }
+
+    /// A caller that was cancelled while waiting (its screen went away) gets the same error a cancelled request always gave.
+    private func joined(_ t: Task<Data, Error>) async throws -> Data {
+        let data = try await t.value
+        if Task.isCancelled { throw APIError(code: "NETWORK_ERROR", message: "Cannot reach the server.", status: 0) }
+        return data
+    }
+
+    private func performOnce(_ method: String, _ path: String, body: Data?, contentType: String?, auth: Bool, retry: Bool) async throws -> Data {
         let (data, resp) = try await send(build(method, path, body: body, contentType: contentType, auth: auth))
         if (200..<300).contains(resp.statusCode) { return data }
         let err = decodeFailure(data, resp.statusCode)
         if resp.statusCode == 401, auth, retry, err.code == "TOKEN_EXPIRED", await refresh() {
-            return try await perform(method, path, body: body, contentType: contentType, auth: auth, retry: false)
+            return try await performOnce(method, path, body: body, contentType: contentType, auth: auth, retry: false)
         }
         if resp.statusCode == 401, auth, ["TOKEN_INVALID", "AUTH_REQUIRED", "TOKEN_EXPIRED"].contains(err.code) {
             Keychain.remove("access"); Keychain.remove("refresh"); onSignedOut?()
@@ -246,15 +321,6 @@ extension APIClient {
         }
     }
 
-    fileprivate func refreshForStream() async -> Bool {
-        guard let rt = Keychain.get("refresh") else { return false }
-        var req = URLRequest(url: URL(string: "/api/auth/refresh", relativeTo: Config.baseURL)!.absoluteURL)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try? JSONSerialization.data(withJSONObject: ["refresh_token": rt])
-        guard let (d, r) = try? await URLSession.shared.data(for: req), (r as? HTTPURLResponse)?.statusCode == 200,
-              let pair = (try? JSON.decoder.decode(Envelope<TokenPair>.self, from: d))?.data else { return false }
-        Keychain.set(pair.accessToken, for: "access"); Keychain.set(pair.refreshToken, for: "refresh")
-        return true
-    }
+    /// The stream renews through the same single flight as every other request (the server rotates refresh tokens).
+    fileprivate func refreshForStream() async -> Bool { await refresh() }
 }
