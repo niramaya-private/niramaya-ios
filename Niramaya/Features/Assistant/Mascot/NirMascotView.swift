@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The Nirmaya assistant's mascot: a soft pine body, a saffron ring orbiting it and eyes that carry the expression.
 ///
-/// One `TimelineView` (capped at 60 fps) steps `NirMascotEngine` and one `Canvas` draws the frame
+/// One `TimelineView` (60 fps while it moves, 30 fps when calm, stopped while the app is not active or the mascot is covered) steps `NirMascotEngine` and one `Canvas` draws the frame
 /// (`NirMascotDrawing`). Colours come from the design tokens (`NirMascotLook`). A finger on the mascot makes it
 /// look at the finger; a tap pokes it (quick pokes escalate, with haptics to match).
 /// Decorative for accessibility: the assistant's status line carries the meaning.
@@ -10,8 +10,13 @@ struct NirMascotView: View {
     /// The layout is `size * 1.72` square; the halo, ring and effects may draw past it.
     var size: CGFloat = 176
     var input: () -> NirMascotInput
+    /// True while something is drawn over the mascot (the chat sheet): nothing is stepped or drawn then.
+    var covered = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    /// 60 fps while it moves, 30 fps while it is calm (idle or asleep). Re-read twice a second, and raised at once by a finger.
+    @State private var fullRate = true
     @Environment(\.colorScheme) private var colorScheme
     @State private var ownEngine = NirMascotEngine()
     private let sharedEngine: NirMascotEngine?
@@ -21,8 +26,9 @@ struct NirMascotView: View {
     private var engine: NirMascotEngine { sharedEngine ?? ownEngine }
 
     /// Driven by the assistant, optionally with an engine the caller can nudge (typing, sending).
-    init(size: CGFloat = 176, engine: NirMascotEngine? = nil, input: @escaping () -> NirMascotInput) {
+    init(size: CGFloat = 176, engine: NirMascotEngine? = nil, covered: Bool = false, input: @escaping () -> NirMascotInput) {
         self.size = size
+        self.covered = covered
         self.input = input
         sharedEngine = engine
     }
@@ -33,7 +39,14 @@ struct NirMascotView: View {
             if reduceMotion {
                 TimelineView(.periodic(from: .now, by: 0.25)) { context in canvas(date: context.date) }
             } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { context in canvas(date: context.date) }
+                TimelineView(.animation(minimumInterval: fullRate ? 1.0 / 60.0 : 1.0 / 30.0, paused: covered || scenePhase != .active)) { context in canvas(date: context.date) }
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                let want = !engine.calm
+                if want != fullRate { fullRate = want }
+                try? await Task.sleep(for: .milliseconds(400))
             }
         }
         .frame(width: side, height: side)
@@ -51,6 +64,11 @@ struct NirMascotView: View {
         return Canvas(rendersAsynchronously: false) { context, canvasSize in
             NirMascotDrawing.lightStage = light
             NirMascotDrawing.draw(frame, R: R, look: look, in: &context, size: canvasSize)
+        } symbols: {
+            // Text is laid out once here, not once per frame inside the renderer (that was most of the cost while asleep).
+            Text("z").font(.system(size: NirMascotDrawing.glyphSize, weight: .heavy)).foregroundStyle(NirMascotDrawing.markColorFor(light: light)).tag(NirMascotDrawing.Glyph.z)
+            Text("?").font(.system(size: NirMascotDrawing.glyphSize, weight: .heavy)).foregroundStyle(NirMascotDrawing.markColorFor(light: light)).tag(NirMascotDrawing.Glyph.question)
+            Text("2").font(.system(size: NirMascotDrawing.glyphSize, weight: .bold)).foregroundStyle(.white).tag(NirMascotDrawing.Glyph.two)
         }
         .frame(width: canvasSide, height: canvasSide)
         .frame(width: size * 1.72, height: size * 1.72)
@@ -62,6 +80,7 @@ struct NirMascotView: View {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 if touchStart == nil { touchStart = value.startLocation; touchMoved = false }
+                if !fullRate { fullRate = true }
                 if hypot(value.translation.width, value.translation.height) > 10 { touchMoved = true }
                 engine.look(x: Double((value.location.x - side / 2) / (side * 0.35)),
                             y: Double((value.location.y - side / 2) / (side * 0.35)))
@@ -99,7 +118,21 @@ enum NirMascotDrawing {
     static var lightStage = false
     static var haloColor: Color { lightStage ? Color(mascotHex: 0x13745F) : Color(mascotHex: 0x58D3AE) }
     static let blushColor = Color(mascotHex: 0xFF8FA3)
-    static var markColor: Color { lightStage ? Color(mascotHex: 0x0E1A17) : Color(mascotHex: 0xEAF2EE) }
+    static var markColor: Color { markColorFor(light: lightStage) }
+    static func markColorFor(light: Bool) -> Color { light ? Color(mascotHex: 0x0E1A17) : Color(mascotHex: 0xEAF2EE) }
+
+    /// Letters are Canvas symbols: laid out once at `glyphSize`, then drawn scaled and faded with the context.
+    enum Glyph: Hashable { case z, question, two }
+    static let glyphSize: CGFloat = 100
+    /// Draws a symbol letter whose bottom leading (or centre) corner sits at `p`, scaled from `glyphSize` to `fontSize`.
+    private static func drawGlyph(_ g: Glyph, in stage: GraphicsContext, at p: CGPoint, fontSize: Double, opacity: Double, anchor: UnitPoint) {
+        guard let sym = stage.resolveSymbol(id: g) else { return }
+        var c = stage
+        c.opacity = stage.opacity * opacity
+        c.translateBy(x: p.x, y: p.y)
+        c.scaleBy(x: fontSize / Double(glyphSize), y: fontSize / Double(glyphSize))
+        c.draw(sym, at: .zero, anchor: anchor)
+    }
     static let pingBlue = Color(mascotHex: 0xE8B04A)
     static let bubbleBlue = Color(mascotHex: 0x0D6354)
     static let mouthColor = Color(mascotHex: 0x06231E)
@@ -174,9 +207,8 @@ enum NirMascotDrawing {
         // Error: a little question mark.
         if f.question > 0.01 {
             let fs = R * 0.45
-            let text = stage.resolve(Text("?").font(.system(size: fs, weight: .heavy))
-                .foregroundStyle(markColor.opacity((0.6 + 0.4 * sin(t * 3)) * f.question)))
-            stage.draw(text, at: CGPoint(x: c.x + R * 0.95, y: c.y - R * 0.8 + fs * 0.22), anchor: .bottomLeading)
+            drawGlyph(.question, in: stage, at: CGPoint(x: c.x + R * 0.95, y: c.y - R * 0.8 + fs * 0.22), fontSize: fs,
+                      opacity: (0.6 + 0.4 * sin(t * 3)) * f.question, anchor: .bottomLeading)
         }
 
         // Asleep: soft puffs of breath drift up and fade, and z's.
@@ -192,9 +224,8 @@ enum NirMascotDrawing {
         }
         if f.sleepZs > 0.01 {
             for z in NirMascotGeometry.sleepZs(center: c, R: R, t: t) {
-                let text = stage.resolve(Text("z").font(.system(size: z.size, weight: .heavy))
-                    .foregroundStyle(markColor.opacity(z.opacity * f.sleepZs)))
-                stage.draw(text, at: CGPoint(x: z.origin.x, y: z.origin.y + z.size * 0.22), anchor: .bottomLeading)
+                drawGlyph(.z, in: stage, at: CGPoint(x: z.origin.x, y: z.origin.y + z.size * 0.22), fontSize: z.size,
+                          opacity: z.opacity * f.sleepZs, anchor: .bottomLeading)
             }
         }
 
@@ -413,8 +444,7 @@ enum NirMascotDrawing {
         p.closeSubpath()
         bell.fill(p, with: .color(.white))
         bell.fill(circle(CGPoint(x: 0, y: R * 0.1), R * 0.025), with: .color(.white))
-        let count = ctx.resolve(Text("2").font(.system(size: R * 0.2, weight: .bold)).foregroundStyle(.white))
-        ctx.draw(count, at: CGPoint(x: w * 0.16, y: 0), anchor: .center)
+        drawGlyph(.two, in: ctx, at: CGPoint(x: w * 0.16, y: 0), fontSize: R * 0.2, opacity: 1, anchor: .center)
     }
 
     // MARK: Mic unavailable

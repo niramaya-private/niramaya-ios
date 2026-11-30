@@ -15,6 +15,8 @@ struct AskAgentView: View {
     let vm: AskVM
     let context: AskContext
     var openChat: () -> Void
+    /// The chat sheet is open over this screen: the mascot stops drawing until it closes.
+    var covered = false
 
     @State private var mascot = NirMascotEngine()
     @State private var synth = SyntheticVoiceBox()
@@ -120,7 +122,7 @@ struct AskAgentView: View {
     private var mascotView: some View {
         let compact = turn != nil || typing || !big
         let k: CGFloat = !big ? 0.5 : (compact ? 0.62 : 1)
-        return NirMascotView(size: 170, engine: mascot) { mascotInput() }
+        return NirMascotView(size: 170, engine: mascot, covered: covered) { mascotInput() }
             .scaleEffect(k)
             .frame(width: 170 * 1.72 * k, height: 170 * 1.72 * k * 0.9)
             .animation(reduce ? nil : .nirSpring(duration: 0.4, bounce: 0.15), value: compact)

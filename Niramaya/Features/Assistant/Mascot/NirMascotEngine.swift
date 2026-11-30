@@ -646,6 +646,8 @@ final class NirMascotEngine {
     private var typingNow = false
     private var yawn = 0.0
     private(set) var asleep = false
+    /// Nothing is moving fast: asleep, or idle with no habit, poke, finger, typing or blast going on. The view draws these frames at 30 fps.
+    private(set) var calm = false
     private var puffs: [NirMascotPuff] = []
     private var puffArmed = false
     // Angry and the blast.
@@ -896,6 +898,8 @@ final class NirMascotEngine {
         let quietListening = st == .listening && input.level < 0.08
         let canQuirk = !reduceMotion && (st == .idle || quietListening) && auto != .sleepy && faceOverride == nil
             && t - pokeT > Self.laughFor && t - pointerT > Self.pointerHold && !blasting && !pokes.angry(at: t)
+        calm = asleep || (st == .idle && quirk == nil && !blasting && !pokes.angry(at: t) && t - pokeT > Self.laughFor && t - pointerT > Self.pointerHold
+                          && !typingNow && faceOverride == nil && micOff < 0.02 && !reduceMotion)
         if let q = quirk {
             let over = t - q.start > q.kind.length
             if over || blasting || (!q.forced && (!canQuirk || (quietListening && !q.kind.subtle))) {

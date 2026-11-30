@@ -21,7 +21,7 @@ struct AskView: View {
     }
 
     var body: some View {
-        AskAgentView(vm: vm, context: context, openChat: openChat)
+        AskAgentView(vm: vm, context: context, openChat: openChat, covered: showChat)
             .sheet(isPresented: $showChat) {
                 AskChatView(vm: vm, context: context, close: { showChat = false }, voice: talkFromChat, debugSheet: debugSheet)
                     .presentationDetents([.large]).presentationDragIndicator(.visible)
