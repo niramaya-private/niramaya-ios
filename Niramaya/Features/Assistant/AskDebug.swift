@@ -4,7 +4,8 @@ import SwiftUI
 /// Debug only: canned conversations so every state of Ask can be looked at without calling the API.
 /// `-autovoicewav <path>` sends a recorded wav as if it had just been spoken, `-readaloud 1` switches Read answers aloud on.
 /// `-askdemo conv|long|steps|stepsdone|refusal|advice|emergency|translated|error|speaking|listening|voicemode|voicemodespeak|history|sources|empty`,
-/// `-asktype "text"` fills the composer, `-asksheet source|history` opens a sheet on top.
+/// `-asktype "text"` opens the typing composer on the mascot screen with that text, `-askchat 1` opens the conversation sheet,
+/// `-asksheet source|history` opens a sheet on top of it, `-askdemo sleeping` puts the mascot to sleep.
 /// A real answer from the API (Sarvam translation of the latest HbA1c answer, captured on 2026-11-30), kept here so the Punjabi screen can be looked at without a key.
 enum PunjabiSample {
     static var q = "ਮੇਰਾ ਆਖਰੀ HbA1c ਕੀ ਹੈ?"
@@ -44,7 +45,7 @@ enum AskDemo {
             for d in [2, 1, 0] { out.append(answer("What medicines am I taking? (question \(d))", days: d, mins: 30)); var s = AskTurn(question: "Thank you", createdAt: ago(d, 29)); s.outcome = .smalltalk; s.message = "You are welcome."; out.append(s) }
             out.append(answer("When is my next dose and what is it for, I forget the names of the tablets in the evening box", days: 0, mins: 2))
             return out
-        case "steps":
+        case "steps", "thinking":
             var t = AskTurn(question: "What did the doctor say in my last visit?", createdAt: ago(0, 0)); t.steps = [AskStep(id: "visit_summary", done: false)]; return [t]
         case "stepsdone": return [answer("What medicines am I taking?")]
         case "refusal":
@@ -90,27 +91,29 @@ extension AskView {
         if let p = Launch.value("-autovoice") { await vm.sendVoice(VoiceRecorder.fakeSpeech(p)) }
         if let p = Launch.value("-autovoicewav"), let d = FileManager.default.contents(atPath: p) { await vm.sendVoice(d) }   // a pre-recorded 16 kHz mono wav goes through the real recording path
         if Launch.has("-readaloud") { vm.readAloud = true }
-        if Launch.value("-asksheet") == "historyreal" { showHistory = true }
-        guard let name = Launch.value("-askdemo") else { return }
-        vm.turns = AskDemo.turns(name)
-        var wave: [Double] = []
-        for k in 0..<40 {
-            let x = Double(k)
-            let a: Double = abs(sin(x * 0.55))
-            let b: Double = abs(cos(x * 0.2))
-            wave.append(0.12 + 0.5 * a * (0.4 + 0.6 * b))
+        if Launch.value("-asksheet") == "historyreal" { debugSheet = "historyreal"; showChat = true }
+        if let name = Launch.value("-askdemo") {
+            vm.turns = AskDemo.turns(name)
+            var wave: [Double] = []
+            for k in 0..<40 {
+                let x = Double(k)
+                let a: Double = abs(sin(x * 0.55))
+                let b: Double = abs(cos(x * 0.2))
+                wave.append(0.12 + 0.5 * a * (0.4 + 0.6 * b))
+            }
+            switch name {
+            case "speaking", "speakingbar": vm.speaking = true; vm.syntheticVoice = true; vm.speakingTurn = vm.turns.last?.id; vm.speakProgress = 0.5; vm.phase = .speaking
+            case "listening": vm.recording = true; vm.phase = .listening; vm.bars = wave; vm.recordSeconds = 7; vm.level = 0.5
+            case "voicemode": vm.recording = true; vm.voiceMode = true; vm.phase = .listening; vm.bars = wave; vm.level = 0.5
+            case "voicemodespeak": vm.voiceMode = true; vm.speaking = true; vm.syntheticVoice = true; vm.speakingTurn = vm.turns.last?.id; vm.phase = .speaking; vm.bars = wave
+            case "steps", "thinking": vm.phase = .thinking
+            case "error": vm.phase = .error
+            default: break
+            }
         }
-        switch name {
-        case "speaking", "speakingbar": vm.speaking = true; vm.speakingTurn = vm.turns.last?.id; vm.speakProgress = 0.5; vm.phase = .speaking
-        case "listening": vm.recording = true; vm.phase = .listening; vm.bars = wave; vm.recordSeconds = 7
-        case "voicemode": vm.recording = true; vm.voiceMode = true; vm.phase = .listening; vm.bars = wave
-        case "voicemodespeak": vm.voiceMode = true; vm.speaking = true; vm.speakingTurn = vm.turns.last?.id; vm.phase = .speaking; vm.bars = wave
-        case "steps": vm.phase = .thinking
-        default: break
-        }
-        if let t = Launch.value("-asktype") { text = t }
-        if name == "history" || Launch.value("-asksheet") == "history" { AskHistory.shared.seed(AskDemo.history()); showHistory = true }
-        if name == "sources" || Launch.value("-asksheet") == "source" { source = (AskDemo.meds, 1) }
+        if Launch.value("-asksheet") == "history" || Launch.value("-askdemo") == "history" { AskHistory.shared.seed(AskDemo.history()); debugSheet = "history"; showChat = true }
+        if Launch.value("-asksheet") == "source" || Launch.value("-askdemo") == "sources" { debugSheet = "source"; showChat = true }
+        if Launch.has("-askchat") { showChat = true }
     }
 }
 #endif

@@ -29,10 +29,10 @@ enum AskLanguage {
     static func short(_ code: String) -> String { code == "auto" ? L.t("ask.lang.auto") : code.uppercased() }
 }
 
-/// "Read answers aloud", remembered on this phone.
+/// "Read answers aloud", remembered on this phone. On until the person switches it off: the assistant is a voice first.
 enum AskSettings {
     static let readAloudKey = "askReadAloud"
-    static var readAloud: Bool { get { UserDefaults.standard.bool(forKey: readAloudKey) } set { UserDefaults.standard.set(newValue, forKey: readAloudKey) } }
+    static var readAloud: Bool { get { UserDefaults.standard.object(forKey: readAloudKey) as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: readAloudKey) } }
 }
 
 /// What the app sends to POST /api/agent/run. The API decides everything else.
@@ -63,6 +63,8 @@ final class AskVM: NSObject, AVSpeechSynthesizerDelegate {
     var speakingTurn: UUID?
     var speakProgress: Double = 0
     var voiceMode = false
+    /// True while the phone's own voice (or a demo) is speaking: it has no level meter, so the mascot's mouth follows a synthetic envelope.
+    var syntheticVoice = false
     var language: String = UserDefaults.standard.string(forKey: AskLanguage.key) ?? "auto" {
         didSet { UserDefaults.standard.set(language, forKey: AskLanguage.key) }
     }
@@ -309,17 +311,18 @@ final class AskVM: NSObject, AVSpeechSynthesizerDelegate {
         let u = AVSpeechUtterance(string: text); u.voice = voice
         spokenLength = max(1, text.count)
         try? AVAudioSession.sharedInstance().setCategory(.playback); try? AVAudioSession.sharedInstance().setActive(true)
+        syntheticVoice = true
         synth.speak(u)
     }
 
     func stopSpeaking() {
         speaker.stop(); synth.stopSpeaking(at: .immediate)
-        speaking = false; speakingTurn = nil; speakProgress = 0
+        speaking = false; speakingTurn = nil; speakProgress = 0; syntheticVoice = false
         if !recording { stopMeter(); if phase == .speaking { phase = .idle } }
     }
 
     private func spokeToEnd() {
-        speaking = false; speakingTurn = nil; speakProgress = 0
+        speaking = false; speakingTurn = nil; speakProgress = 0; syntheticVoice = false
         if !recording { stopMeter() }
         phase = .idle
         if voiceMode { Task { try? await Task.sleep(for: .seconds(0.6)); await resumeHandsFree() } }
