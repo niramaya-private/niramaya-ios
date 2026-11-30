@@ -4,63 +4,20 @@ import SwiftUI
 final class TodayVM {
     var appointments: [Appointment] = []
     var plan: [CareItem] = []
-    var vitals: [VitalRow] = []
     var loading = false
-    var vitalsLoaded = false
 
     func load(offline: Bool) async {
         guard !offline else { return }
         loading = true; defer { loading = false }
-        appointments = ((try? await APIClient.shared.get("/api/appointments/mine", as: [Appointment].self)) ?? []).filter(\.isUpcoming).sorted { $0.startsAt < $1.startsAt }
-        plan = (try? await APIClient.shared.get("/api/patients/me/care-plan", as: CarePlan.self))?.items ?? plan
-        vitals = (try? await APIClient.shared.get("/api/patients/me/vitals?days=7&limit=1000", as: [VitalRow].self)) ?? vitals
-        vitalsLoaded = true
+        async let a = try? await APIClient.shared.get("/api/appointments/mine", as: [Appointment].self)
+        async let c = try? await APIClient.shared.get("/api/patients/me/care-plan", as: CarePlan.self)
+        let (appts, care) = await (a, c)
+        appointments = (appts ?? []).filter(\.isUpcoming).sorted { $0.startsAt < $1.startsAt }
+        plan = care?.items ?? plan
     }
 
     /// The first open item of the signed care plan.
     var goal: CareItem? { plan.first { $0.status != "done" } }
-
-    // Sums and latest values of what the API returned. Nothing is judged here.
-    var stepsToday: Int? {
-        let t = vitals.filter { $0.type == "steps" && Calendar.current.isDateInToday($0.measuredAt) }
-        return t.isEmpty ? nil : Int(t.reduce(0) { $0 + $1.value }.rounded())
-    }
-    /// Today's steps, or the most recent day that has any (shown with its date), never a made up zero.
-    var stepsLatest: (steps: Int, day: Date)? {
-        let cal = Calendar.current
-        guard let newest = vitals.filter({ $0.type == "steps" }).max(by: { $0.measuredAt < $1.measuredAt }) else { return nil }
-        let day = vitals.filter { $0.type == "steps" && cal.isDate($0.measuredAt, inSameDayAs: newest.measuredAt) }
-        return (Int(day.reduce(0) { $0 + $1.value }.rounded()), newest.measuredAt)
-    }
-    var heartRate: Int? { vitals.filter { $0.type == "heart_rate" }.max { $0.measuredAt < $1.measuredAt }.map { Int($0.value.rounded()) } }
-    var sleepHours: Double? { vitals.filter { $0.type == "sleep_hours" }.max { $0.measuredAt < $1.measuredAt }?.value }
-    /// One number per day for the last seven days, oldest first. A day with nothing on file is nil (a gap), never zero.
-    func daily(_ type: String, _ agg: ([Double]) -> Double) -> [Double?] {
-        let cal = Calendar.current
-        let start = cal.startOfDay(for: Date())
-        return (0..<7).reversed().map { back in
-            guard let day = cal.date(byAdding: .day, value: -back, to: start) else { return nil }
-            let rows = vitals.filter { $0.type == type && cal.isDate($0.measuredAt, inSameDayAs: day) }.map(\.value)
-            return rows.isEmpty ? nil : agg(rows)
-        }
-    }
-    var heartDaily: [Double?] { daily("heart_rate") { $0.reduce(0, +) / Double($0.count) } }
-    var sleepDaily: [Double?] { daily("sleep_hours") { $0.reduce(0, +) } }
-    var systolicDaily: [Double?] { daily("blood_pressure") { $0.reduce(0, +) / Double($0.count) } }
-    /// The newest blood pressure reading as the API stored it (systolic over diastolic). Nothing is judged here.
-    var bpLatest: (sys: Int, dia: Int?)? {
-        vitals.filter { $0.type == "blood_pressure" }.max { $0.measuredAt < $1.measuredAt }.map { (Int($0.value.rounded()), $0.value2.map { Int($0.rounded()) }) }
-    }
-    /// Steps per day for the last seven days, oldest first. A day with no steps on file is nil (a gap), never zero.
-    var stepsByDay: [Double?] {
-        let cal = Calendar.current
-        let start = cal.startOfDay(for: Date())
-        return (0..<7).reversed().map { back in
-            guard let day = cal.date(byAdding: .day, value: -back, to: start) else { return nil }
-            let rows = vitals.filter { $0.type == "steps" && cal.isDate($0.measuredAt, inSameDayAs: day) }
-            return rows.isEmpty ? nil : rows.reduce(0) { $0 + $1.value }
-        }
-    }
 }
 
 private enum TodayRoute: Hashable { case health, tasks }
@@ -172,11 +129,14 @@ struct TodayView: View {
 
     private func refresh() async {
         refreshTick += 1
-        await doses.load(offline: app.offline)
-        await vm.load(offline: app.offline)
-        await app.loadFlags()
-        await threads.load()
-        if !app.offline { await tasks.load() }
+        // Independent reads, all at once: the screen is ready after the slowest one, not after the sum.
+        let offline = app.offline
+        async let d: Void = doses.load(offline: offline)
+        async let t: Void = vm.load(offline: offline)
+        async let f: Void = app.loadFlags()
+        async let th: Void = threads.load()
+        async let ta: Void = { if !offline { await tasks.load() } }()
+        _ = await (d, t, f, th, ta)
     }
 
     // MARK: follow-ups due

@@ -89,8 +89,13 @@ struct CareHomeView: View {
         guard !app.offline else { return }
         async let a: [Appointment]? = try? await APIClient.shared.get("/api/appointments/mine", as: [Appointment].self)
         async let p: CarePlan? = try? await APIClient.shared.get("/api/patients/me/care-plan", as: CarePlan.self)
+        // The other four reads do not depend on these two or on each other: start them together.
+        async let t: Void = tasks.load()
+        async let r: Void = referrals.load()
+        async let f: Void = refills.load()
+        async let c: Void = caregivers.loadMine()
         appts = (await a) ?? appts; plan = (await p)?.items ?? plan; apptsLoaded = true
-        await tasks.load(); await referrals.load(); await refills.load(); await caregivers.loadMine()
+        _ = await (t, r, f, c)
     }
 
     // MARK: Coming up

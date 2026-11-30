@@ -33,6 +33,8 @@ final class TrendsVM {
     var loading = false
     var failed = false
     private var cache: [String: [TrendPoint]] = [:]
+    private static var dailyRouteMissing = false
+    private static let dayFormat: DateFormatter = { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = Config.tz; f.locale = Locale(identifier: "en_US_POSIX"); return f }()
 
     func invalidate() { cache = [:] }
 
@@ -43,8 +45,14 @@ final class TrendsVM {
         let cal = Calendar.current
         var perDay: [Date: (Double, Double?)] = [:]
         do {
-            if m == .steps, let days = try? await APIClient.shared.get("/api/patients/me/vitals/steps/daily?days=\(r.rawValue)", as: [StepDay].self) {
-                let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = Config.tz; f.locale = Locale(identifier: "en_US_POSIX")
+            var daily: [StepDay]?
+            if m == .steps, !Self.dailyRouteMissing {
+                do { daily = try await APIClient.shared.get("/api/patients/me/vitals/steps/daily?days=\(r.rawValue)", as: [StepDay].self) }
+                catch let e as APIError where e.status == 404 { Self.dailyRouteMissing = true }   // an older server: do not ask again this launch
+                catch {}
+            }
+            if let days = daily {
+                let f = Self.dayFormat
                 for d in days { if let dt = f.date(from: d.date) { perDay[cal.startOfDay(for: dt)] = (d.steps, nil) } }
             } else {
                 // The daily totals route may not exist on an older server: fall back to the readings (the newest 1000 of the range).

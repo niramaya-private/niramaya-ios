@@ -265,7 +265,9 @@ struct MedicineSheet: View {
 
     /// Taken of due for this medicine on each of the last seven days, as a percentage; a day with nothing due is a gap.
     private var week: [Double?] {
-        doses.week.map { day in
+        // Until the earlier days arrive (the sheet asks when it opens) the bars are seven gaps, so nothing jumps.
+        guard doses.week.count == 7 else { return Array(repeating: nil, count: 7) }
+        return doses.week.map { day in
             let m = day.doses.filter { $0.medicationId == med.id }
             guard !m.isEmpty else { return nil }
             return Double(m.filter { $0.status == "taken" }.count) / Double(m.count) * 100
@@ -305,6 +307,7 @@ struct MedicineSheet: View {
             .padding(.horizontal, KitLayout.gutter).padding(.top, 28).padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+        .task { if !app.offline { await doses.ensureWeek() } }
         .sheet(isPresented: $requestRefill) { RefillRequestSheet(med: med) { Task { await badges.refresh() } } }
         .confirmationDialog(Text("meds.stop.confirm"), isPresented: $confirmStop, titleVisibility: .visible) {
             Button("meds.stop", role: .destructive) { Task { await stop() } }

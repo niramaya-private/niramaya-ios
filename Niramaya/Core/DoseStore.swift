@@ -15,19 +15,33 @@ final class DoseStore {
     var optimistic: [String: String] = [:]
     var snoozeMinutes: [String: Int] = [:]
 
+    /// A load that is already running is joined, not repeated: the app starts one at sign in, and Today asks again a moment later.
+    private var loading: Task<Void, Never>?
+
     func load(offline: Bool) async {
+        if let t = loading { await t.value; return }
+        let t = Task { await self.loadNow(offline: offline) }
+        loading = t
+        await t.value
+        loading = nil
+    }
+
+    private func loadNow(offline: Bool) async {
         error = nil
         #if DEBUG
         if let n = Launch.value("-fakedoses").flatMap(Int.init) { if !loaded { loadFake(n) }; loaded = true; return }
         #endif
         if offline { restoreCache(); loaded = true; return }
+        // Today and the medicines are independent: ask for both at once.
+        async let medsReq = try? await APIClient.shared.get("/api/patients/me/medications", as: [Medication].self)
         do {
             today = try await APIClient.shared.get("/api/patients/me/doses", as: [Dose].self)
             cache(today)
-            meds = (try? await APIClient.shared.get("/api/patients/me/medications", as: [Medication].self)) ?? meds
+            meds = (await medsReq) ?? meds
             let current = today
             Task { await Reminders.schedule(current) }
-            await loadWeek()
+            // The earlier days are only for a medicine's seven day bars: fetched when one is opened, then kept fresh here.
+            week = weekLoaded ? await fetchWeek() + [DayDoses(day: Date(), doses: today)] : [DayDoses(day: Date(), doses: today)]
         } catch let e as APIError where e.code == "NETWORK_ERROR" { restoreCache() }
         catch { self.error = (error as? APIError).map { L.error($0.code, fallback: $0.message) } ?? error.localizedDescription }
         loaded = true
@@ -47,18 +61,31 @@ final class DoseStore {
     }
     #endif
 
-    private func loadWeek() async {
+    /// The six days before today, oldest first, fetched together.
+    private var weekLoaded = false
+
+    /// Called by the medicine sheet. The first call fetches the six earlier days (together); later loads keep them current.
+    func ensureWeek() async {
+        guard !weekLoaded else { return }
+        weekLoaded = true
+        week = await fetchWeek() + [DayDoses(day: Date(), doses: today)]
+    }
+
+    private func fetchWeek() async -> [DayDoses] {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = Config.tz
-        var out: [DayDoses] = []
-        for back in stride(from: 6, through: 1, by: -1) {
-            guard let d = cal.date(byAdding: .day, value: -back, to: Date()) else { continue }
+        let days: [(Date, String)] = stride(from: 6, through: 1, by: -1).compactMap { back in
+            guard let d = cal.date(byAdding: .day, value: -back, to: Date()) else { return nil }
             let c = cal.dateComponents([.year, .month, .day], from: d)
-            let ds = String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
-            let doses = (try? await APIClient.shared.get("/api/patients/me/doses?date=\(ds)", as: [Dose].self)) ?? []
-            out.append(DayDoses(day: d, doses: doses))
+            return (d, String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!))
         }
-        out.append(DayDoses(day: Date(), doses: today))
-        week = out
+        return await withTaskGroup(of: (Int, DayDoses).self) { group in
+            for (i, day) in days.enumerated() {
+                group.addTask { (i, DayDoses(day: day.0, doses: (try? await APIClient.shared.get("/api/patients/me/doses?date=\(day.1)", as: [Dose].self)) ?? [])) }
+            }
+            var out: [(Int, DayDoses)] = []
+            for await r in group { out.append(r) }
+            return out.sorted { $0.0 < $1.0 }.map(\.1)
+        }
     }
 
     func status(_ d: Dose) -> String {

@@ -41,7 +41,7 @@ struct NiramayaApp: App {
                 .modifier(CalmMotion())
                 .onChange(of: phase) { _, p in
                     if p == .background { toasts.flush(); doses.flushPending(toasts: toasts) }
-                    if p == .active, session.user != nil { messages.startPolling { app.offline }; badges.startPolling { app.offline }; realtime.start() }
+                    if p == .active, session.user != nil { messages.startPolling { app.offline || realtime.status == .open }; badges.startPolling { app.offline || realtime.status == .open }; realtime.start() }
                     if p != .active { messages.stopPolling(); badges.stopPolling(); realtime.stop() }
                     if p == .active, session.user != nil { Task { await HealthSyncCenter.shared.syncOnOpen(app) } }
                 }
@@ -50,12 +50,14 @@ struct NiramayaApp: App {
                 }
                 .task(id: session.user?.id) {
                     if session.user != nil {
+                        // Today's data starts loading now, while the profile loads and the splash plays. Today joins this load.
+                        Task { await doses.load(offline: app.offline) }
                         HealthSyncCenter.shared.startObserving(app)
                         #if DEBUG
                         if Launch.has("-writehealth") { try? await HealthSyncCenter.shared.writeSamples() }
                         #endif
                         realtime.badgeStore = badges; realtime.notifications = notifications
-                        if phase == .active { messages.startPolling { app.offline }; badges.startPolling { app.offline }; realtime.start() }
+                        if phase == .active { messages.startPolling { app.offline || realtime.status == .open }; badges.startPolling { app.offline || realtime.status == .open }; realtime.start() }
                     } else { realtime.reset(); messages.reset(); badges.reset(); threads.reset(); tasks.reset(); caregivers.reset(); referrals.reset(); notifications.reset() }
                 }
                 // The socket pushes the moment a row is committed: refresh what the Messages tab shows. Counts are applied by the client itself.
@@ -211,11 +213,10 @@ struct MainTabs: View {
         .fullScreenCover(isPresented: $app.showSafetyNotice) { SafetyNoticeView() }
         .fullScreenCover(item: Binding(get: { app.showAsk ? nil : app.emergency }, set: { app.emergency = $0 })) { info in EmergencyView(info: info) }
         .task {
-            await badges.refresh()
+            // The badge poller (started at sign in) reads the counts right away and Today reads the safety flags, so neither is asked for twice here.
             #if DEBUG
             DebugFakes.schedule(realtime)
             #endif
-            await app.loadFlags()
             // Anything queued while offline goes out first, then Today is read again so a sent dose is not shown as pending.
             if !doses.queue.isEmpty { await doses.flushQueue(); await doses.load(offline: false) }
             await HealthSyncCenter.shared.syncOnOpen(app)
