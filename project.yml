@@ -1,0 +1,54 @@
+name: Niramaya
+options:
+  bundleIdPrefix: app.niramaya
+  developmentLanguage: en
+  knownRegions: [en, hi, ml, ta, te, kn, bn, mr, Base]
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.21.0"
+    CURRENT_PROJECT_VERSION: "1"
+    API_BASE_URL: "http:/$()/localhost:8000"
+targets:
+  Niramaya:
+    type: application
+    platform: iOS
+    sources:
+      - path: Niramaya
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.niramaya.patient
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Niramaya
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Niramaya only reads your steps, heart rate, sleep, blood pressure, glucose and weight so your doctor can see how you are doing. It never writes to Apple Health and only reads what you allow.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Used only by the debug build to add sample readings. The released app never writes to Apple Health.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Niramaya listens only while you hold the microphone button to ask a question by voice.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Niramaya can turn your spoken question into text on this phone when the voice service is not available.
+        INFOPLIST_KEY_NSCameraUsageDescription: Take a photo of a lab report or prescription to add to your record.
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: Choose a lab report photo to add to your record.
+        CODE_SIGN_ENTITLEMENTS: Niramaya/Niramaya.entitlements
+        API_BASE_URL: "$(API_BASE_URL)"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Niramaya/Info.plist
+      properties:
+        API_BASE_URL: $(API_BASE_URL)
+        UIAppFonts: [Fraunces-SemiBold.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf, GeistMono-Medium.ttf, NotoSerifDevanagari-Bold.ttf, NotoSansDevanagari-Regular.ttf, NotoSansDevanagari-Bold.ttf]
+        UIUserInterfaceStyle: Light
+        UILaunchScreen:
+          UIColorName: LaunchPine
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoadsInWebContent: false
+schemes:
+  Niramaya:
+    build:
+      targets:
+        Niramaya: all
+    run:
+      config: Debug
